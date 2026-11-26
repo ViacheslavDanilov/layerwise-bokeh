@@ -93,6 +93,8 @@ read-only at `/data/library` and writes sequences to `/data/sequences`; both com
 is slower than natively on macOS, where Docker runs Linux in a virtual machine, as
 [docs/reference/api.md](docs/reference/api.md) says.
 
+[Deploy the demo as a container](docs/how-to/deploy-the-demo.md).
+
 ## Generate Your Own Dataset
 
 Five steps take you from the source images to written sequences or a training loop, each with
