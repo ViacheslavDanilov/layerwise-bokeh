@@ -16,7 +16,7 @@ The figures in the README and in `explanation/`, `reference/` and `how-to/`. Eac
 
 ## Style
 
-The diagrams follow the demo page ([DESIGN.md](../../DESIGN.md)): paper `#fafafa`, ink `#171717`, Geist Sans for names and Geist Mono for labels. The one accent, `#c2303f`, is the near end of the disparity colormap, and it marks the single focal element of a diagram.
+The diagrams follow the demo page ([DESIGN.md](../../DESIGN.md)): paper `#fafafa`, ink `#171717`, Geist Sans for names and Geist Mono for labels. The accent, `#c2303f`, is a red close to the near end of the disparity colormap, and it marks the focal element of a diagram. Blue, `#2e5aa8`, marks HTTP requests and downloads, in `demo-runtime` and `hf-dataset-layout`.
 
 ## Change one
 
