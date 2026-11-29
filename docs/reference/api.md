@@ -18,6 +18,8 @@ asked for again. Without torch, as in the API's own install, sequences come with
 
 Interactive docs are at `/docs` when the server is running.
 
+![The demo at run time: the page calls the API, which reads the libraries and writes sequences to a folder that is also its cache](../diagrams/demo-runtime.svg)
+
 ## Configuration
 
 Four environment variables configure the API, all optional. A fifth picks the device the

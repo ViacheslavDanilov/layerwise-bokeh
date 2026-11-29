@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The disparity axis: slots place frame 1 only</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #fafafa;
+      --color-ink:     #171717;
+      --color-muted:   #4d4d4d;
+      --color-accent:  #c2303f;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: 1.75rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Range chart · LayerWise</p>
+    <h1>The disparity axis: slots place frame 1 only</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="disparity-axis-title disparity-axis-desc">
+        <title id="disparity-axis-title">The disparity axis</title>
+        <desc id="disparity-axis-desc">Disparity runs from 0 (infinitely far) to 1 (against the lens); the background takes the bottom sliver, each object gets a slot of its own, and only frame 1 is held inside it.</desc>
+        <defs>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d4d4d"/></marker>
+      <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c2303f"/></marker>
+      <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#fafafa"/>
+
+        <path d="M 120 88 H 920" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="120" y1="82" x2="120" y2="94" stroke="#4d4d4d" stroke-width="1.2"/>
+        <text x="120" y="62" fill="#171717" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">0</text>
+        <text x="120" y="76" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">infinitely far</text>
+        <text x="920" y="62" fill="#171717" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600" text-anchor="end">1</text>
+        <text x="920" y="76" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">against the lens</text>
+        <rect x="472" y="68" width="96" height="12" rx="2" fill="#fafafa"/><text x="520" y="77" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LARGER = CLOSER</text>
+        <text x="520" y="108" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">disparity is roughly proportional to 1 / distance</text>
+        <line x1="532" y1="296" x2="532" y2="380" stroke="rgba(23,23,23,0.35)" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <line x1="548" y1="296" x2="548" y2="380" stroke="rgba(23,23,23,0.35)" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <line x1="532" y1="336" x2="548" y2="336" stroke="#4d4d4d" stroke-width="1"/>
+        <line x1="532" y1="332" x2="532" y2="340" stroke="#4d4d4d" stroke-width="1"/>
+        <line x1="548" y1="332" x2="548" y2="340" stroke="#4d4d4d" stroke-width="1"/>
+        <text x="524" y="339" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" text-anchor="end" letter-spacing="0.18em">GAP 0.02</text>
+        <path d="M 352 256 V 244 A 8 8 0 0 1 360 236 H 634 A 8 8 0 0 1 642 244 V 256" fill="none" stroke="#c2303f" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="457" y="216" width="80" height="12" rx="2" fill="#fafafa"/><text x="497" y="225" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LATER FRAMES</text>
+        <rect x="120" y="140" width="40" height="40" rx="6" fill="#fafafa"/>
+        <rect x="120" y="140" width="40" height="40" rx="6" fill="rgba(23,23,23,0.1)" stroke="#4d4d4d" stroke-width="1"/>
+        <text x="108" y="157" fill="#171717" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600" text-anchor="end">Background</text>
+        <text x="108" y="171" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">[0, 0.05]</text>
+        <rect x="160" y="256" width="372" height="40" rx="6" fill="#fafafa"/>
+        <rect x="160" y="256" width="372" height="40" rx="6" fill="rgba(23,23,23,0.03)" stroke="rgba(23,23,23,0.35)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="548" y="380" width="372" height="40" rx="6" fill="#fafafa"/>
+        <rect x="548" y="380" width="372" height="40" rx="6" fill="rgba(23,23,23,0.03)" stroke="rgba(23,23,23,0.35)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="108" y="273" fill="#171717" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600" text-anchor="end">Object 1</text>
+        <text x="108" y="287" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">[0.05, 0.515]</text>
+        <text x="108" y="397" fill="#171717" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600" text-anchor="end">Object 2</text>
+        <text x="108" y="411" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">[0.535, 1.00]</text>
+        <rect x="320" y="256" width="64" height="40" rx="4" fill="#fafafa"/>
+        <rect x="320" y="256" width="64" height="40" rx="4" fill="#ffffff" stroke="#171717" stroke-width="1.2"/>
+        <rect x="570" y="256" width="144" height="40" rx="4" fill="#fafafa"/>
+        <rect x="570" y="256" width="144" height="40" rx="4" fill="rgba(194,48,63,0.12)" stroke="#c2303f" stroke-width="1.2"/>
+        <rect x="736" y="380" width="64" height="40" rx="4" fill="#fafafa"/>
+        <rect x="736" y="380" width="64" height="40" rx="4" fill="#ffffff" stroke="#171717" stroke-width="1.2"/>
+        <text x="320" y="312" fill="#171717" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">FRAME 1</text>
+        <text x="320" y="324" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">active band: 0.08 wide by default</text>
+        <text x="570" y="312" fill="#171717" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">LAST FRAME</text>
+        <text x="570" y="324" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">outside its slot</text>
+        <text x="570" y="336" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">closer: the whole interval scales</text>
+        <text x="736" y="436" fill="#171717" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">FRAME 1</text>
+        <text x="736" y="448" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">active band</text>
+        <text x="120" y="508" fill="#171717" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500">The slot constrains frame 1 and nothing after it.</text>
+        <text x="120" y="526" fill="#4d4d4d" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">An object may move past another in depth, so collisions are checked, not impossible.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

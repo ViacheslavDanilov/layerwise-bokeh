@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sequence-layout-title sequence-layout-desc" id="sequence-layout-root">
+        <title id="sequence-layout-title">A generated sequence on disk</title>
+        <desc id="sequence-layout-desc">Stage B writes three required streams for every sequence (all_in_focus, alpha, disparity), optional streams only when a flag asks for them, and three dataset-level records in the output root.</desc>
+        <defs>
+      <style>#sequence-layout-root { --color-paper:   #fafafa;
+      --color-ink:     #171717;
+      --color-muted:   #4d4d4d;
+      --color-accent:  #c2303f;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #sequence-layout-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #sequence-layout-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#sequence-layout-root .diagram-container { overflow-x: visible; }
+}</style>
+      <marker id="sequence-layout-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d4d4d"/></marker>
+      <marker id="sequence-layout-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c2303f"/></marker>
+      <marker id="sequence-layout-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#fafafa"/>
+
+        <path d="M 268 308 H 312" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <path d="M 488 308 H 512" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <path d="M 540 92 H 520 A 8 8 0 0 0 512 100 V 520 A 8 8 0 0 0 520 528 H 540" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <path d="M 512 148 H 540" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <path d="M 512 204 H 540" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <path d="M 512 292 H 540" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <path d="M 512 362 H 540" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <path d="M 512 446 H 540" fill="none" stroke="#4d4d4d" stroke-width="1"/>
+        <rect x="40" y="260" width="228" height="96" rx="6" fill="#fafafa"/>
+        <rect x="40" y="260" width="228" height="96" rx="6" fill="#171717" stroke="#4d4d4d" stroke-width="1" fill-opacity="0.05"/>
+        <text x="56" y="286" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">&lt;output&gt;/</text>
+        <text x="56" y="308" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500">manifest.csv</text>
+        <text x="136" y="308" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">one row per sequence</text>
+        <text x="56" y="324" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500">objects.csv</text>
+        <text x="136" y="324" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">one row per object</text>
+        <text x="56" y="340" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500">run.json</text>
+        <text x="136" y="340" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">how the run was made</text>
+        <rect x="312" y="276" width="176" height="64" rx="6" fill="#fafafa"/>
+        <rect x="312" y="276" width="176" height="64" rx="6" fill="#c2303f" stroke="#c2303f" stroke-width="1.2" fill-opacity="0.07"/>
+        <text x="328" y="304" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">sequences/&lt;seq-id&gt;/</text>
+        <text x="328" y="322" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">4 digits: 0001, 0002</text>
+        <text x="540" y="56" fill="#171717" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">REQUIRED: EVERY SEQUENCE</text>
+        <text x="540" y="256" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">OPTIONAL: ONLY WHEN ASKED FOR</text>
+        <rect x="540" y="68" width="380" height="48" rx="6" fill="#fafafa"/>
+        <rect x="540" y="68" width="380" height="48" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="556" y="88" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">all_in_focus/</text>
+        <text x="556" y="106" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">PNG, RGB, uint8</text>
+        <text x="904" y="106" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">the composite, nothing blurred</text>
+        <rect x="540" y="124" width="380" height="48" rx="6" fill="#fafafa"/>
+        <rect x="540" y="124" width="380" height="48" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="556" y="144" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">alpha/</text>
+        <text x="556" y="162" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">TIFF, multi-page, uint8</text>
+        <text x="904" y="162" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">page k is object k's matte</text>
+        <rect x="540" y="180" width="380" height="48" rx="6" fill="#fafafa"/>
+        <rect x="540" y="180" width="380" height="48" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="556" y="200" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">disparity/</text>
+        <text x="556" y="218" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">PNG, I;16, uint16</text>
+        <text x="904" y="218" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">larger = closer</text>
+        <rect x="540" y="268" width="380" height="48" rx="6" fill="#fafafa"/>
+        <rect x="540" y="268" width="380" height="48" rx="6" fill="#171717" stroke="#171717" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.3"/>
+        <text x="556" y="288" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">layers/</text>
+        <rect x="844" y="278" width="60" height="14" rx="2" fill="#fafafa" stroke="#171717" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="874" y="288" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">--layers</text>
+        <text x="556" y="306" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">whole layers, paint_order.json</text>
+        <rect x="540" y="324" width="380" height="76" rx="6" fill="#fafafa"/>
+        <rect x="540" y="324" width="380" height="76" rx="6" fill="#171717" stroke="#171717" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.3"/>
+        <text x="556" y="344" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">PNG, RGB, uint16</text>
+        <rect x="732" y="334" width="172" height="14" rx="2" fill="#fafafa" stroke="#171717" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="818" y="344" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">--flow forward|backward|both</text>
+        <text x="556" y="368" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">flow/</text>
+        <text x="684" y="368" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">forward, both: all but the last frame</text>
+        <text x="556" y="388" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">flow_back/</text>
+        <text x="684" y="388" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">backward, both: all but the first frame</text>
+        <rect x="540" y="408" width="380" height="76" rx="6" fill="#fafafa"/>
+        <rect x="540" y="408" width="380" height="76" rx="6" fill="#171717" stroke="#171717" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.3"/>
+        <text x="556" y="428" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">PNG, L, uint8</text>
+        <rect x="704" y="418" width="200" height="14" rx="2" fill="#fafafa" stroke="#171717" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="804" y="428" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">--occlusion forward|backward|both</text>
+        <text x="556" y="452" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">occlusion/</text>
+        <text x="684" y="452" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">forward, both: all but the last frame</text>
+        <text x="556" y="472" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">occlusion_back/</text>
+        <text x="684" y="472" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">backward, both: all but the first frame</text>
+        <rect x="540" y="492" width="380" height="72" rx="6" fill="#fafafa"/>
+        <rect x="540" y="492" width="380" height="72" rx="6" fill="#171717" stroke="#171717" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.3"/>
+        <text x="556" y="512" fill="#171717" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600">bokeh/</text>
+        <rect x="768" y="502" width="136" height="14" rx="2" fill="#fafafa" stroke="#171717" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="836" y="512" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">--bokeh or render.run</text>
+        <text x="556" y="532" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">PNG, RGB, uint8</text>
+        <text x="556" y="550" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">focus.json beside the frames: what was in focus</text>
+      </svg>

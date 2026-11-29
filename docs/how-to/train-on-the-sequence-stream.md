@@ -30,6 +30,8 @@ uv sync --no-dev --extra loader
 
 ## 2. Download the library
 
+![The Hugging Face repository and the local layout that fetch and fetch-sequences download into](../diagrams/hf-dataset-layout.svg)
+
 **The library is on Hugging Face as
 [vdanilov/layerwise-bokeh](https://huggingface.co/datasets/vdanilov/layerwise-bokeh).** It holds 8,586
 cut-out foregrounds and 20,000 background photos in 115 GB of tar shards. Every `depth.png` holds

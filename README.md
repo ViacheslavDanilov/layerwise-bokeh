@@ -29,6 +29,12 @@ https://github.com/user-attachments/assets/41b6700c-166a-485c-983b-6d5fde7a4db5
 
 Stage A estimates depth once per image and stores the results as the asset library. Stage B samples objects, a background and depth trajectories from that library and writes sequences. Bokeh is rendered in the same pass, by our layered renderer, or again afterwards over written sequences that hold their layers. The web demo generates sequences on request. [docs/explanation/pipeline-explainer.md](docs/explanation/pipeline-explainer.md) walks through all of it.
 
+![The two stages: source images become a library in Stage A, Stage B turns the library into sequences with bokeh, and the stream and the demo API run Stage B too](docs/diagrams/pipeline-overview.svg)
+
+Our bokeh renderer blurs each layer of a frame on its own and stacks them again, so a blurred object in front thins out at its edges and shows what is behind it. [docs/explanation/layered-bokeh.md](docs/explanation/layered-bokeh.md) explains the method.
+
+![Three whole layers, the background and two objects, each blurred by its distance from the focus and stacked far to near](docs/diagrams/layered-bokeh.svg)
+
 ## Tech Stack
 
 | Category | Technologies |
@@ -101,6 +107,8 @@ from the test split, 79 GB, for evaluation.
 download the library into the layout Stage B reads, in about 20 minutes, train on its train
 split as step 5 does, and evaluate on the fixed set.
 
+![The Hugging Face repository: the library in train and test shards and the fixed set of 300 sequences, and the local layout each downloads into](docs/diagrams/hf-dataset-layout.svg)
+
 [cli](docs/reference/cli.md#layerwise_bokehlibraryhub-publish-or-download-a-library-and-its-fixed-set)
 says how the library is packed and published.
 
@@ -172,6 +180,8 @@ says how the library is packed and published.
      [cli](docs/reference/cli.md#layerwise_bokehscenesgenerate-stage-b) has every flag, and
      [dataset-layout](docs/reference/dataset-layout.md#stage-b-a-generated-sequence) every
      stream.
+
+   ![What a written sequence holds: three streams always, and layers, flow, occlusion and bokeh when asked for](docs/diagrams/sequence-layout.svg)
 
 5. **Or train on the fly.** `SequenceStream`, in `layerwise_bokeh.loader`, generates a new
    sequence from the library for every item a training loop asks for and writes nothing to

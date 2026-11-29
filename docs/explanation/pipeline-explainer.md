@@ -26,20 +26,7 @@ Two stages, split by cost. Stage A computes depth once per image, making it an a
 turns those assets into as many videos as you want, and its bokeh renderer blurs each video
 by its depth.
 
-```mermaid
-flowchart LR
-  pools["Source images<br/>MAGICK, BG-20K"] --> A["Stage A<br/>build the library"]
-  A --> lib[("library/<br/>color, matte, disparity")]
-  lib --> gen
-  subgraph B["Stage B"]
-    gen["generate sequences"] -->|layers| render["bokeh renderer"]
-  end
-  gen --> seq[("sequences/<br/>all_in_focus, alpha, disparity")]
-  render -->|"bokeh/"| seq
-  seq -.->|"layers/, to render again"| render
-  B -.-> stream["Sequence stream<br/>inside a training loop"]
-  B -.-> api["Demo API"]
-```
+![Source images become a library in Stage A; Stage B reads it and writes sequences, with the bokeh renderer inside; the stream and the demo API run Stage B too](../diagrams/pipeline-overview.svg)
 
 - **Stage A takes its depth estimator from a flag, and `render.run` its bokeh renderer.**
   Either can be a class of your own. Stage B's own pass, the stream and the API always use the
@@ -58,6 +45,8 @@ flowchart LR
 ## Stage A: build the library
 
 Run the depth estimator once per image, clean the result, and save it.
+
+![Stage A in four steps: composite on a neutral background, estimate depth, clean the trusted core, propagate to the full frame](../diagrams/stage-a-depth-cleanup.svg)
 
 ### 1. Composite on a neutral background
 
@@ -109,6 +98,8 @@ depth trajectory, check nothing collides, composite every frame.
 
 ### The disparity axis
 
+![The disparity ruler from 0 to 1: the background band, two object slots with a gap, and an object that leaves its slot after frame 1](../diagrams/disparity-axis.svg)
+
 Think of disparity as a ruler from 0 to 1. Zero is infinitely far, one is against the lens.
 **Larger means closer**, throughout the pipeline, since disparity is roughly proportional to
 `1 / distance`.
@@ -139,6 +130,8 @@ Letting objects leave their slots means two can end up at the same depth, so wha
 guaranteed by construction is now checked instead.
 
 ### How a trajectory is built
+
+![How a trajectory is sampled and checked: start interval, end pose, range check, interpolation, collision check, and the retry limits](../diagrams/trajectory-sampling.svg)
 
 1. Sample a start interval inside the object's slot.
 2. Sample an end pose. Its on-screen scale implies the end interval, which is *derived*,

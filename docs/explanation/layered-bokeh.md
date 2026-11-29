@@ -22,6 +22,8 @@ explains where its layers come from.
 
 ## Why layers
 
+![Three whole layers stacked far to near, with the blurred front object see-through at its edge](../diagrams/layered-bokeh.svg)
+
 **Blurring the all-in-focus frame gets object edges wrong.** A finger in front of a face, out
 of focus, should turn see-through at its edges, and the face should show through. The
 all-in-focus frame no longer holds the face behind the finger, so any method that works on it

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How the sequence stream hands out seeds</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #fafafa;
+      --color-ink:     #171717;
+      --color-muted:   #4d4d4d;
+      --color-accent:  #c2303f;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 1.75rem);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Swimlane · LayerWise</p>
+    <h1>How the sequence stream hands out seeds</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="stream-seeds-title stream-seeds-desc">
+        <title id="stream-seeds-title">How the sequence stream hands out seeds</title>
+        <desc id="stream-seeds-desc">Swimlane diagram: with one worker the stream takes seed, seed + 1 and so on; with three workers each takes every third seed, so no seed is used twice and a seed whose objects collide is skipped.</desc>
+        <defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d4d4d"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c2303f"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#fafafa"/>
+
+<text x="40" y="40" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">EXAMPLE · ONE WORKER, W = 1, SEED = 0</text>
+<text x="40" y="56" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">takes seed, seed + 1, seed + 2, ...: the seeds scenes.generate --seed writes</text>
+<!-- Lane dividers -->
+<line x1="40" y1="192" x2="920" y2="192" stroke="rgba(23,23,23,0.10)" stroke-width="0.8"/>
+<line x1="40" y1="264" x2="920" y2="264" stroke="rgba(23,23,23,0.10)" stroke-width="0.8"/>
+<line x1="40" y1="336" x2="920" y2="336" stroke="rgba(23,23,23,0.10)" stroke-width="0.8"/>
+<line x1="40" y1="408" x2="920" y2="408" stroke="rgba(23,23,23,0.10)" stroke-width="0.8"/>
+<!-- Column guides -->
+<line x1="246" y1="192" x2="246" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<line x1="330" y1="192" x2="330" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<line x1="414" y1="192" x2="414" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<line x1="498" y1="192" x2="498" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<line x1="582" y1="192" x2="582" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<line x1="666" y1="192" x2="666" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<line x1="750" y1="192" x2="750" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<line x1="834" y1="192" x2="834" y2="426" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="2,3"/>
+<!-- Stride arrows (behind cells) -->
+<path d="M 282,228 H 462" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 534,228 H 714" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 366,300 H 546" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 618,300 H 798" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 450,372 H 630" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="362" y="209" width="20" height="12" rx="2" fill="#fafafa"/>
+<text x="372" y="218" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">+3</text>
+<rect x="614" y="209" width="20" height="12" rx="2" fill="#fafafa"/>
+<text x="624" y="218" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">+3</text>
+<rect x="446" y="281" width="20" height="12" rx="2" fill="#fafafa"/>
+<text x="456" y="290" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">+3</text>
+<rect x="698" y="281" width="20" height="12" rx="2" fill="#fafafa"/>
+<text x="708" y="290" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">+3</text>
+<rect x="530" y="353" width="20" height="12" rx="2" fill="#fafafa"/>
+<text x="540" y="362" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">+3</text>
+<!-- Focal bracket -->
+<line x1="246" y1="436" x2="834" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="246" y1="426" x2="246" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="330" y1="426" x2="330" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="414" y1="426" x2="414" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="498" y1="426" x2="498" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="582" y1="426" x2="582" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="666" y1="426" x2="666" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="750" y1="426" x2="750" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<line x1="834" y1="426" x2="834" y2="436" stroke="#c2303f" stroke-width="1.2"/>
+<text x="540.0" y="464" fill="#c2303f" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Workers never repeat each other: each seed goes to exactly one worker</text>
+<!-- W = 1 bar -->
+<rect x="208" y="72" width="664" height="44" rx="6" fill="#fafafa"/>
+<rect x="208" y="72" width="664" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<line x1="288" y1="82" x2="288" y2="106" stroke="rgba(23,23,23,0.20)" stroke-width="0.8"/>
+<line x1="372" y1="82" x2="372" y2="106" stroke="rgba(23,23,23,0.20)" stroke-width="0.8"/>
+<line x1="456" y1="82" x2="456" y2="106" stroke="rgba(23,23,23,0.20)" stroke-width="0.8"/>
+<line x1="540" y1="82" x2="540" y2="106" stroke="rgba(23,23,23,0.20)" stroke-width="0.8"/>
+<line x1="624" y1="82" x2="624" y2="106" stroke="rgba(23,23,23,0.20)" stroke-width="0.8"/>
+<line x1="708" y1="82" x2="708" y2="106" stroke="rgba(23,23,23,0.20)" stroke-width="0.8"/>
+<line x1="792" y1="82" x2="792" y2="106" stroke="rgba(23,23,23,0.20)" stroke-width="0.8"/>
+<text x="246" y="99" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 0</text>
+<text x="330" y="99" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 1</text>
+<text x="414" y="99" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 2</text>
+<text x="498" y="99" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 3</text>
+<rect x="546" y="78" width="72" height="32" rx="4" fill="rgba(23,23,23,0.02)" stroke="rgba(23,23,23,0.20)" stroke-width="0.8" stroke-dasharray="4,3"/>
+<text x="582" y="91" fill="#666666" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 4</text>
+<text x="582" y="106" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">skipped</text>
+<text x="666" y="99" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 5</text>
+<text x="750" y="99" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 6</text>
+<text x="834" y="99" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 7</text>
+<text x="880" y="99" fill="#666666" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">...</text>
+<text x="40" y="98" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">WORKER 0</text>
+<!-- W = 3 lanes -->
+<text x="40" y="160" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">EXAMPLE · THREE WORKERS, W = 3, SEED = 0</text>
+<text x="40" y="176" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">worker w takes seed + w, seed + w + W, seed + w + 2W, ...</text>
+<text x="40" y="226" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">WORKER 0</text>
+<text x="40" y="240" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">seeds 0, 3, 6, ...</text>
+<rect x="210" y="206" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="210" y="206" width="72" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="246" y="233" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 0</text>
+<rect x="462" y="206" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="462" y="206" width="72" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="498" y="233" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 3</text>
+<rect x="714" y="206" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="714" y="206" width="72" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="750" y="233" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 6</text>
+<text x="794" y="232" fill="#666666" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">...</text>
+<text x="40" y="298" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">WORKER 1</text>
+<text x="40" y="312" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">seeds 1, 4, 7, ...</text>
+<rect x="294" y="278" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="294" y="278" width="72" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="330" y="305" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 1</text>
+<rect x="546" y="278" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="546" y="278" width="72" height="44" rx="6" fill="rgba(23,23,23,0.02)" stroke="rgba(23,23,23,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="582" y="297" fill="#666666" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 4</text>
+<text x="582" y="312" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">skipped</text>
+<rect x="798" y="278" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="798" y="278" width="72" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="834" y="305" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 7</text>
+<text x="878" y="304" fill="#666666" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">...</text>
+<text x="40" y="370" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">WORKER 2</text>
+<text x="40" y="384" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">seeds 2, 5, 8, ...</text>
+<rect x="378" y="350" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="378" y="350" width="72" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="414" y="377" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 2</text>
+<rect x="630" y="350" width="72" height="44" rx="6" fill="#fafafa"/>
+<rect x="630" y="350" width="72" height="44" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="666" y="377" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">seed 5</text>
+<text x="710" y="376" fill="#666666" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">...</text>
+<!-- Legend strip -->
+<line x1="40" y1="492" x2="920" y2="492" stroke="rgba(23,23,23,0.10)" stroke-width="0.8"/>
+<text x="40" y="508" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="524" width="14" height="10" rx="2" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+<text x="60" y="532" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Seed a worker takes</text>
+<rect x="232" y="524" width="14" height="10" rx="2" fill="rgba(23,23,23,0.02)" stroke="rgba(23,23,23,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="252" y="532" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Skipped: its objects cannot be placed without colliding</text>
+<line x1="596" y1="528" x2="624" y2="528" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="632" y="532" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Next seed of the same worker, W further on</text>
+<text x="40" y="558" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">NOTE</text>
+<text x="84" y="558" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Every new iterator starts again at seed, so a loop that re-creates its iterator each epoch sees the same sequences.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Layered bokeh: each layer blurred on its own</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #fafafa;
+      --color-ink:     #171717;
+      --color-muted:   #4d4d4d;
+      --color-accent:  #c2303f;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: 1.75rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Exploded axonometric · LayerWise</p>
+    <h1>Layered bokeh: each layer blurred on its own</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="layered-bokeh-title layered-bokeh-desc">
+        <title id="layered-bokeh-title">Layered bokeh: each layer blurred on its own</title>
+        <desc id="layered-bokeh-desc">A frame is a stack of whole layers, the background and each object with its alpha and disparity; the renderer blurs each layer by its distance from the focus and stacks them far to near, so a blurred object in front turns see-through at its edges.</desc>
+        <defs>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d4d4d"/></marker>
+      <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c2303f"/></marker>
+      <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#fafafa"/>
+
+        <line data-role="trace" x1="240" y1="404" x2="240" y2="196" stroke="rgba(23,23,23,0.3)" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <line data-role="trace" x1="560" y1="404" x2="560" y2="196" stroke="rgba(23,23,23,0.3)" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <g data-part="background">
+        <polygon points="400,320 560,400 400,480 240,400" fill="#ffffff"/>
+        <polygon points="240,400 400,480 400,488 240,408" fill="#ffffff"/>
+        <polygon points="560,400 400,480 400,488 560,408" fill="#ffffff"/>
+        <polygon points="400,320 560,400 400,480 240,400" fill="rgba(23,23,23,0.06)"/>
+        <polygon points="240,400 400,480 400,488 240,408" fill="rgba(23,23,23,0.07)"/>
+        <polygon points="560,400 400,480 400,488 560,408" fill="rgba(23,23,23,0.15)"/>
+        <ellipse cx="400" cy="336" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="368" cy="352" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="336" cy="368" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="304" cy="384" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="272" cy="400" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="432" cy="352" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="400" cy="368" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="368" cy="384" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="336" cy="400" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="304" cy="416" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="464" cy="368" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="432" cy="384" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="400" cy="400" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="368" cy="416" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="336" cy="432" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="496" cy="384" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="464" cy="400" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="432" cy="416" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="400" cy="432" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="368" cy="448" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="528" cy="400" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="496" cy="416" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="464" cy="432" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="432" cy="448" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <ellipse cx="400" cy="464" rx="2.1" ry="1.06" fill="rgba(23,23,23,0.35)"/>
+        <polyline points="240,400 400,480 560,400" fill="none" stroke="rgba(23,23,23,0.55)" stroke-width="0.8"/>
+        <line x1="400" y1="480" x2="400" y2="488" stroke="rgba(23,23,23,0.55)" stroke-width="0.8"/>
+        <polygon points="400,320 560,400 560,408 400,488 240,408 240,400" fill="none" stroke="#171717" stroke-width="1.2" stroke-linejoin="round"/>
+        </g>
+        <g data-part="object-a">
+        <polygon points="400,216 560,296 400,376 240,296" fill="rgba(23,23,23,0.025)"/>
+        <polygon points="240,296 400,376 400,384 240,304" fill="rgba(23,23,23,0.07)"/>
+        <polygon points="560,296 400,376 400,384 560,304" fill="rgba(23,23,23,0.15)"/>
+        <ellipse cx="336" cy="296" rx="56.57" ry="28.28" fill="rgba(23,23,23,0.38)" stroke="#171717" stroke-width="1.2"/>
+        <polyline points="240,296 400,376 560,296" fill="none" stroke="rgba(23,23,23,0.55)" stroke-width="0.8"/>
+        <line x1="400" y1="376" x2="400" y2="384" stroke="rgba(23,23,23,0.55)" stroke-width="0.8"/>
+        <polygon points="400,216 560,296 560,304 400,384 240,304 240,296" fill="none" stroke="#171717" stroke-width="1.2" stroke-linejoin="round"/>
+        </g>
+        <line data-role="see-through" x1="350.8" y1="212.85" x2="350.8" y2="316.85" stroke="rgba(23,23,23,0.55)" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <circle cx="350.8" cy="316.85" r="2" fill="#171717"/>
+        <line data-role="see-through" x1="329.09" y1="192" x2="329.09" y2="296" stroke="rgba(23,23,23,0.55)" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <circle cx="329.09" cy="296" r="2" fill="#171717"/>
+        <g data-part="object-b">
+        <polygon points="400,112 560,192 400,272 240,192" fill="rgba(23,23,23,0.025)"/>
+        <polygon points="240,192 400,272 400,280 240,200" fill="rgba(23,23,23,0.07)"/>
+        <polygon points="560,192 400,272 400,280 560,200" fill="rgba(23,23,23,0.15)"/>
+        <ellipse cx="380" cy="192" rx="50.91" ry="25.46" fill="rgba(23,23,23,0.07)"/>
+        <ellipse cx="380" cy="192" rx="46.67" ry="23.33" fill="rgba(23,23,23,0.08)"/>
+        <ellipse cx="380" cy="192" rx="42.43" ry="21.21" fill="rgba(23,23,23,0.09)"/>
+        <ellipse cx="380" cy="192" rx="38.18" ry="19.09" fill="rgba(23,23,23,0.1)"/>
+        <ellipse cx="380" cy="192" rx="33.94" ry="16.97" fill="rgba(23,23,23,0.12)"/>
+        <ellipse cx="380" cy="192" rx="29.7" ry="14.85" fill="rgba(23,23,23,0.14)"/>
+        <ellipse cx="380" cy="192" rx="25.46" ry="12.73" fill="rgba(23,23,23,0.72)"/>
+        <ellipse cx="380" cy="192" rx="50.91" ry="25.46" fill="none" stroke="#c2303f" stroke-width="1" stroke-dasharray="3,3"/>
+        <polyline points="240,192 400,272 560,192" fill="none" stroke="rgba(23,23,23,0.55)" stroke-width="0.8"/>
+        <line x1="400" y1="272" x2="400" y2="280" stroke="rgba(23,23,23,0.55)" stroke-width="0.8"/>
+        <polygon points="400,112 560,192 560,200 400,280 240,200 240,192" fill="none" stroke="#171717" stroke-width="1.2" stroke-linejoin="round"/>
+        </g>
+        <line data-role="leader" x1="566" y1="196" x2="608" y2="196" stroke="rgba(23,23,23,0.4)" stroke-width="0.8"/>
+        <circle cx="560" cy="196" r="2" fill="#171717"/>
+        <text x="620" y="201" fill="#171717" font-size="16" font-family="'Geist', system-ui, sans-serif" font-weight="600">Object B</text>
+        <text x="620" y="217" fill="#4d4d4d" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">color, alpha, disparity</text>
+        <text x="620" y="231" fill="#4d4d4d" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">in front of the focus: blurred</text>
+        <line data-role="leader" x1="566" y1="300" x2="608" y2="300" stroke="rgba(23,23,23,0.4)" stroke-width="0.8"/>
+        <circle cx="560" cy="300" r="2" fill="#171717"/>
+        <text x="620" y="305" fill="#171717" font-size="16" font-family="'Geist', system-ui, sans-serif" font-weight="600">Object A</text>
+        <text x="620" y="321" fill="#4d4d4d" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">color, alpha, disparity</text>
+        <text x="620" y="335" fill="#4d4d4d" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">at the focus: sharp</text>
+        <line data-role="leader" x1="566" y1="404" x2="608" y2="404" stroke="rgba(23,23,23,0.4)" stroke-width="0.8"/>
+        <circle cx="560" cy="404" r="2" fill="#171717"/>
+        <text x="620" y="409" fill="#171717" font-size="16" font-family="'Geist', system-ui, sans-serif" font-weight="600">Background</text>
+        <text x="620" y="425" fill="#4d4d4d" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">color, disparity</text>
+        <text x="620" y="439" fill="#4d4d4d" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">behind the focus: blurred</text>
+        <text x="620" y="160" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">EVERY LAYER IS WHOLE</text>
+        <path d="M 56 488 V 144" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="56" y="130" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.18em">NEAR</text>
+        <text x="56" y="508" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.18em">FAR</text>
+        <rect x="64" y="312" width="72" height="12" rx="2" fill="#fafafa"/>
+        <text x="70" y="321" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">PAINT ORDER</text>
+        <text x="40" y="44" fill="#171717" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500">A blurred object in front goes see-through at its edges,</text>
+        <text x="40" y="60" fill="#4d4d4d" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">and the layer behind shows through.</text>
+        <text x="40" y="80" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Blurring the all-in-focus frame cannot do this.</text>
+        <path d="M 216 90 Q 250 150 380 166.54" fill="none" stroke="rgba(23,23,23,0.4)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="380" cy="166.54" r="2" fill="#171717"/>
+        <text x="240" y="530" fill="#171717" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500">blur radius = strength × |d − focus|</text>
+        <text x="240" y="546" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">d is a pixel's disparity; radius in pixels at 1024 pixels wide</text>
+        <rect x="620" y="452" width="104" height="104" rx="2" fill="#ffffff"/>
+        <rect x="620" y="452" width="104" height="104" rx="2" fill="rgba(23,23,23,0.06)" stroke="#171717" stroke-width="1.2"/>
+        <circle cx="630.4" cy="462.4" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="630.4" cy="483.2" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="630.4" cy="504" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="630.4" cy="524.8" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="630.4" cy="545.6" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="651.2" cy="462.4" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="651.2" cy="483.2" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="651.2" cy="504" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="651.2" cy="524.8" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="651.2" cy="545.6" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="672" cy="462.4" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="672" cy="483.2" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="672" cy="504" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="672" cy="524.8" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="672" cy="545.6" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="692.8" cy="462.4" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="692.8" cy="483.2" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="692.8" cy="504" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="692.8" cy="524.8" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="692.8" cy="545.6" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="713.6" cy="462.4" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="713.6" cy="483.2" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="713.6" cy="504" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="713.6" cy="524.8" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="713.6" cy="545.6" r="1" fill="rgba(23,23,23,0.35)"/>
+        <circle cx="660.3" cy="511.8" r="26" fill="rgba(23,23,23,0.38)" stroke="#171717" stroke-width="1.2"/>
+        <circle cx="680.45" cy="511.8" r="23.4" fill="rgba(23,23,23,0.07)"/>
+        <circle cx="680.45" cy="511.8" r="21.45" fill="rgba(23,23,23,0.08)"/>
+        <circle cx="680.45" cy="511.8" r="19.5" fill="rgba(23,23,23,0.09)"/>
+        <circle cx="680.45" cy="511.8" r="17.55" fill="rgba(23,23,23,0.1)"/>
+        <circle cx="680.45" cy="511.8" r="15.6" fill="rgba(23,23,23,0.12)"/>
+        <circle cx="680.45" cy="511.8" r="13.65" fill="rgba(23,23,23,0.14)"/>
+        <circle cx="680.45" cy="511.8" r="11.7" fill="rgba(23,23,23,0.72)"/>
+        <circle cx="680.45" cy="511.8" r="23.4" fill="none" stroke="#c2303f" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="744" y="476" fill="#171717" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">THE LAYERS, STACKED</text>
+        <text x="744" y="496" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">A's crisp edge shows</text>
+        <text x="744" y="510" fill="#666666" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">through B's faded rim</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
