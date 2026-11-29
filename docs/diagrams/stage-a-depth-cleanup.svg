@@ -120,7 +120,7 @@
         <rect x="754" y="340" width="112" height="112" rx="4" fill="none" stroke="#d4d4d4" stroke-width="1"/>
         </g>
         <text x="40" y="489" fill="#4d4d4d" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">SAVES</text>
-        <path data-role="bypass" d="M370,496 V508 Q370,516 378,516 H802 Q810,516 810,508 V498" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#stage-a-depth-cleanup-arrow)"/>
+        <path data-role="bypass" d="M426,430 H434 Q440,430 440,436 V508 Q440,516 448,516 H802 Q810,516 810,508 V498" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#stage-a-depth-cleanup-arrow)"/>
         <rect x="556" y="510" width="68" height="12" rx="2" fill="#fafafa"/>
         <text x="590.0" y="519" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BACKGROUNDS</text>
         <rect x="98" y="476" width="104" height="20" rx="4" fill="none" stroke="rgba(23,23,23,0.35)" stroke-width="1" stroke-dasharray="4,3"/>
