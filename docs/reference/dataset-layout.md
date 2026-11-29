@@ -85,6 +85,8 @@ sequence stream's `split` take `train`, `test` or `all`.
 
 Written by `layerwise_bokeh.scenes.generate`. This is the layout `render.run`, the preview packer and the API read.
 
+![The files of a generated sequence: three streams always, and layers, flow, occlusion and bokeh when asked for](../diagrams/sequence-layout.svg)
+
 ```
 <output>/
 ├── manifest.csv

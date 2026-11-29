@@ -240,6 +240,8 @@ An item at 1024 pixels holds four times the bytes.
 
 Worker `w` of `W` takes seeds `seed + w`, `seed + w + W`, `seed + w + 2W`, and so on.
 
+![Seeds dealt to three workers: each seed goes to exactly one worker, and a skipped seed is not taken by another](../diagrams/stream-seeds.svg)
+
 - **Workers never repeat each other.** Each seed goes to exactly one worker.
 - **A run is reproducible.** The same `seed` and the same `num_workers` give the same stream,
   in the same order unless the `DataLoader` runs with `in_order=False`.

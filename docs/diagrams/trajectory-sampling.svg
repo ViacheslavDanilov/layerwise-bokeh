@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trajectory-sampling-title trajectory-sampling-desc" id="trajectory-sampling-root">
+        <title id="trajectory-sampling-title">How a trajectory is sampled and checked</title>
+        <desc id="trajectory-sampling-desc">A trajectory is built per object from a start interval and a derived end interval, redrawn when it leaves the valid range, then checked for collisions across all objects and resampled until none overlap in alpha and disparity.</desc>
+        <defs>
+      <style>#trajectory-sampling-root { --color-paper:  #fafafa;
+      --color-ink:    #171717;
+      --color-muted:  #4d4d4d;
+      --color-accent: #c2303f;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace; }
+      #trajectory-sampling-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #trajectory-sampling-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#trajectory-sampling-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="trajectory-sampling-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d4d4d"/></marker>
+          <marker id="trajectory-sampling-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c2303f"/></marker>
+          <marker id="trajectory-sampling-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+
+        </defs>
+
+        <rect width="100%" height="100%" fill="#fafafa"/>
+
+        <g transform="translate(48 0)">
+          <rect x="268" y="16" width="756" height="416" rx="8" fill="#171717" stroke="rgba(23,23,23,0.10)" stroke-width="0.8" fill-opacity="0.02"/>
+          <rect x="600" y="20" width="92" height="12" rx="2" fill="#fafafa"/>
+          <text x="646.0" y="29" fill="#666666" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">FOR EACH OBJECT</text>
+          <path d="M480,112 V136" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M480,200 V232" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M480,328 V360" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M640,280 H760" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M880,312 V376 Q880,384 872,384 H600" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M480,408 V464" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M480,560 V592" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M640,512 H760" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M320,280 H300 Q292,280 292,272 V176 Q292,168 300,168 H360" fill="none" stroke="#4d4d4d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#trajectory-sampling-arrow)"/>
+          <path d="M320,512 H228 Q220,512 220,504 V88 Q220,80 228,80 H360" fill="none" stroke="#4d4d4d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#trajectory-sampling-arrow)"/>
+          <rect x="486" y="339" width="28" height="12" rx="2" fill="#fafafa"/>
+          <text x="490" y="348" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">YES</text>
+          <rect x="486" y="571" width="20" height="12" rx="2" fill="#fafafa"/>
+          <text x="490" y="580" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">NO</text>
+          <rect x="660" y="260" width="80" height="12" rx="2" fill="#fafafa"/>
+          <text x="700" y="269" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TRIES RUN OUT</text>
+          <rect x="660" y="492" width="80" height="12" rx="2" fill="#fafafa"/>
+          <text x="700" y="501" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TRIES RUN OUT</text>
+          <rect x="222" y="219" width="64" height="12" rx="2" fill="#fafafa"/>
+          <text x="282" y="228" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">NO: REDRAW</text>
+          <rect x="228" y="492" width="104" height="12" rx="2" fill="#fafafa"/>
+          <text x="328" y="501" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.06em">YES: RESAMPLE ALL</text>
+          <circle cx="600" cy="168" r="2" fill="#171717"/>
+          <path d="M636,168 H602" fill="none" stroke="#171717" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="644" y="164" fill="#171717" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">end interval = start interval × ratio</text>
+          <text x="644" y="182" fill="#171717" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ratio = scale_end / scale_start</text>
+          <circle cx="560" cy="536" r="2" fill="#171717"/>
+          <path d="M656,596 Q612,590 563,538" fill="none" stroke="#171717" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="664" y="600" fill="#171717" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">A 2D overlap alone is fine:</text>
+          <text x="664" y="618" fill="#171717" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">that is just occlusion.</text>
+          <rect x="360" y="48" width="240" height="64" rx="6" fill="#fafafa"/>
+          <rect x="360" y="48" width="240" height="64" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+          <text x="480.0" y="75.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sample a start interval</text>
+          <text x="480.0" y="92.0" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">inside the object's slot</text>
+          <rect x="360" y="136" width="240" height="64" rx="6" fill="#fafafa"/>
+          <rect x="360" y="136" width="240" height="64" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+          <text x="480.0" y="163.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sample an end pose</text>
+          <text x="480.0" y="180.0" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">its interval is derived, not sampled</text>
+          <polygon points="480,232 640,280 480,328 320,280" fill="#fafafa"/>
+          <polygon points="480,232 640,280 480,328 320,280" fill="#ffffff" stroke="#171717" stroke-width="1" stroke-linejoin="round"/>
+          <text x="480.0" y="278.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">End interval inside</text>
+          <text x="480.0" y="294.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[0.05, 1.0]?</text>
+          <rect x="360" y="360" width="240" height="48" rx="6" fill="#fafafa"/>
+          <rect x="360" y="360" width="240" height="48" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+          <text x="480.0" y="388" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Interpolate every frame</text>
+          <polygon points="480,464 640,512 480,560 320,512" fill="#fafafa"/>
+          <polygon points="480,464 640,512 480,560 320,512" fill="#c2303f" stroke="#c2303f" stroke-width="1.2" stroke-linejoin="round" fill-opacity="0.07"/>
+          <text x="480.0" y="501.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Two objects overlap in</text>
+          <text x="480.0" y="517.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">alpha AND disparity interval</text>
+          <text x="480.0" y="531.0" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">on any frame?</text>
+          <rect x="360" y="592" width="240" height="48" rx="24" fill="#fafafa"/>
+          <rect x="360" y="592" width="240" height="48" rx="24" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+          <text x="480.0" y="620" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Composite the frames</text>
+          <rect x="760" y="248" width="240" height="64" rx="6" fill="#fafafa"/>
+          <rect x="760" y="248" width="240" height="64" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+          <text x="880.0" y="275.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Hold the start scale</text>
+          <text x="880.0" y="292.0" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">after 100 tries</text>
+          <rect x="760" y="480" width="240" height="64" rx="32" fill="#fafafa"/>
+          <rect x="760" y="480" width="240" height="64" rx="32" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+          <text x="880.0" y="507.0" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Skip the sequence</text>
+          <text x="880.0" y="524.0" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">after 50 tries, not written</text>
+        </g>
+        <line x1="40" y1="664" x2="1240" y2="664" stroke="rgba(23,23,23,0.10)" stroke-width="0.8"/>
+        <text x="40" y="686" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="675" width="28" height="16" rx="4" fill="#ffffff" stroke="#171717"/>
+        <text x="156" y="686" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Step</text>
+        <polygon points="214,673 228,683 214,693 200,683" fill="#ffffff" stroke="#171717" stroke-linejoin="round"/>
+        <text x="236" y="686" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Check</text>
+        <rect x="292" y="675" width="28" height="16" rx="8" fill="#ffffff" stroke="#171717"/>
+        <text x="328" y="686" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">End</text>
+        <path d="M372,683 H400" fill="none" stroke="#4d4d4d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#trajectory-sampling-arrow)"/>
+        <text x="412" y="686" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Retry</text>
+        <text x="1240" y="686" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="end">manifest.csv records n_range_fallbacks and n_rejections for each written sequence.</text>
+        <text x="1240" y="702" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="end">A skipped sequence has no manifest row; its seed is listed in run.json.</text>
+      </svg>

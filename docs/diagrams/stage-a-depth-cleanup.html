@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How Stage A cleans a foreground's depth</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #fafafa;   /* Paper White */
+      --color-ink:    #171717;   /* Obsidian */
+      --color-muted:  #4d4d4d;   /* Charcoal */
+      --color-accent: #c2303f;   /* Spectral red, the near end of the disparity map */
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: 1.75rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet. Must come after the
+       svg rule above. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Stage A · Depth cleanup</p>
+    <h1>How Stage A cleans a foreground's depth</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="stage-a-depth-cleanup-title stage-a-depth-cleanup-desc">
+        <title id="stage-a-depth-cleanup-title">How Stage A cleans a foreground's depth</title>
+        <desc id="stage-a-depth-cleanup-desc">Four steps build a foreground's disparity map: composite it on neutral noise, estimate depth, keep only the trusted core, then propagate that depth to the full frame.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d4d4d"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c2303f"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <radialGradient id="stage-a-depth-cleanup-field" cx="50%" cy="52%" r="62%">
+            <stop offset="0" stop-color="#f5f5f5"/>
+            <stop offset="1" stop-color="#d4d4d4"/>
+          </radialGradient>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#fafafa"/>
+
+        <g aria-hidden="true">
+          <rect x="40" y="156" width="220" height="48" fill="rgba(23,23,23,0.05)" data-role="rail" data-step="composite" data-index="1"/>
+          <rect x="260" y="156" width="220" height="48" fill="rgba(23,23,23,0.09)" data-role="rail" data-step="estimate" data-index="2"/>
+          <rect x="480" y="156" width="220" height="48" fill="rgba(194,48,63,0.08)" data-role="rail" data-step="clean" data-index="3" data-focal="true"/>
+          <line x1="480" y1="156" x2="700" y2="156" stroke="#c2303f" stroke-width="1"/>
+          <line x1="480" y1="204" x2="700" y2="204" stroke="#c2303f" stroke-width="1"/>
+          <rect x="700" y="156" width="220" height="48" fill="rgba(23,23,23,0.09)" data-role="rail" data-step="propagate" data-index="4"/>
+        </g>
+        <rect x="104" y="40" width="92" height="12" rx="2" fill="none" stroke="#666666" stroke-opacity="0.6" stroke-width="0.8"/>
+        <text x="150" y="49" fill="#666666" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOREGROUNDS ONLY</text>
+        <rect x="302" y="40" width="136" height="12" rx="2" fill="none" stroke="#666666" stroke-opacity="0.6" stroke-width="0.8"/>
+        <text x="370" y="49" fill="#666666" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOREGROUNDS + BACKGROUNDS</text>
+        <rect x="544" y="40" width="92" height="12" rx="2" fill="none" stroke="#666666" stroke-opacity="0.6" stroke-width="0.8"/>
+        <text x="590" y="49" fill="#666666" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOREGROUNDS ONLY</text>
+        <rect x="764" y="40" width="92" height="12" rx="2" fill="none" stroke="#666666" stroke-opacity="0.6" stroke-width="0.8"/>
+        <text x="810" y="49" fill="#666666" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOREGROUNDS ONLY</text>
+        <g font-family="'Geist Mono', ui-monospace, monospace" font-size="8" font-weight="600" letter-spacing="0.14em" text-anchor="middle">
+          <text x="150" y="84" fill="#4d4d4d" data-role="number" data-step="composite">01</text><line x1="150" y1="104" x2="150" y2="136" stroke="#d4d4d4"/>
+          <text x="370" y="84" fill="#4d4d4d" data-role="number" data-step="estimate">02</text><line x1="370" y1="104" x2="370" y2="136" stroke="#d4d4d4"/>
+          <text x="590" y="84" fill="#c2303f" data-role="number" data-step="clean">03</text><line x1="590" y1="104" x2="590" y2="136" stroke="#c2303f"/>
+          <text x="810" y="84" fill="#4d4d4d" data-role="number" data-step="propagate">04</text><line x1="810" y1="104" x2="810" y2="136" stroke="#d4d4d4"/>
+        </g>
+        <g aria-hidden="true" fill="#fafafa" stroke-width="1">
+          <circle cx="150" cy="180" r="36" stroke="#171717" data-role="medallion" data-step="composite"/>
+          <circle cx="370" cy="180" r="36" stroke="#171717" data-role="medallion" data-step="estimate"/>
+          <circle cx="590" cy="180" r="36" fill="#fafafa" stroke="none"/>
+          <circle cx="590" cy="180" r="36" fill="rgba(194,48,63,0.07)" stroke="#c2303f" data-role="medallion" data-step="clean" data-focal="true"/>
+          <circle cx="810" cy="180" r="36" stroke="#171717" data-role="medallion" data-step="propagate"/>
+        </g>
+        <g aria-hidden="true" fill="none" stroke="#171717" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(129 159) scale(1.75)" stroke-width="0.95"><path d="M12 4l-8 4l8 4l8 -4l-8 -4"/><path d="M4 12l8 4l8 -4"/><path d="M4 16l8 4l8 -4"/></g>
+          <g transform="translate(349 159) scale(1.75)" stroke-width="0.95"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="8" y="8" width="8" height="8" rx="0.5"/><path d="M3.6 3.6l4.4 4.4"/><path d="M20.4 3.6l-4.4 4.4"/><path d="M3.6 20.4l4.4 -4.4"/><path d="M20.4 20.4l-4.4 -4.4"/></g>
+          <g transform="translate(569 159) scale(1.75)" stroke-width="0.95" stroke="#c2303f"><circle cx="12" cy="12" r="9.5" stroke-dasharray="2 2.6"/><circle cx="12" cy="12" r="5.5"/><path d="M9.6 12.2l1.8 1.8l3.2 -3.6"/></g>
+          <g transform="translate(789 159) scale(1.75)" stroke-width="0.95"><circle cx="12" cy="12" r="2"/><path d="M14.4 9.6l5.6 -5.6"/><path d="M16 4h4v4"/><path d="M9.6 9.6l-5.6 -5.6"/><path d="M8 4h-4v4"/><path d="M9.6 14.4l-5.6 5.6"/><path d="M4 16v4h4"/><path d="M14.4 14.4l5.6 5.6"/><path d="M16 20h4v-4"/></g>
+        </g>
+        <text x="150" y="268" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Composite</text>
+        <text x="150" y="296" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Paste the cut-out onto</text>
+        <text x="150" y="316" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">low-frequency noise</text>
+        <text x="370" y="268" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Estimate depth</text>
+        <text x="370" y="296" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Model returns disparity:</text>
+        <text x="370" y="316" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">brighter means closer</text>
+        <text x="590" y="268" fill="#c2303f" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Clean the trusted core</text>
+        <text x="590" y="296" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Erode alpha; drop pixels</text>
+        <text x="590" y="316" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">below the 2nd percentile</text>
+        <text x="810" y="268" fill="#171717" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Propagate to the full frame</text>
+        <text x="810" y="296" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Take the nearest trusted</text>
+        <text x="810" y="316" fill="#4d4d4d" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">depth, then blur lightly</text>
+        <g aria-hidden="true">
+        <rect x="94" y="340" width="112" height="112" rx="4" fill="#f2f2f2"/>
+        <circle cx="124" cy="366" r="22" fill="rgba(23,23,23,0.06)"/>
+        <circle cx="178" cy="376" r="18" fill="rgba(23,23,23,0.06)"/>
+        <circle cx="120" cy="424" r="20" fill="rgba(23,23,23,0.06)"/>
+        <circle cx="174" cy="430" r="20" fill="rgba(23,23,23,0.06)"/>
+        <circle cx="150" cy="404" r="28" fill="rgba(23,23,23,0.06)"/>
+        <line x1="132.7" y1="391.6" x2="124.2" y2="389.4" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <line x1="135.8" y1="384.2" x2="125.4" y2="376.8" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <line x1="140.7" y1="378.8" x2="135.6" y2="371.1" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <line x1="147.5" y1="375.9" x2="145.5" y2="363.0" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <line x1="154.4" y1="376.4" x2="156.5" y2="368.6" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <line x1="161.1" y1="380.4" x2="169.2" y2="370.9" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <line x1="165.7" y1="387.0" x2="174.4" y2="382.7" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <line x1="167.7" y1="393.9" x2="175.3" y2="392.7" stroke="rgba(23,23,23,0.65)" stroke-width="1"/>
+        <path d="M 118,446 L 118,436 Q 118,420 140,416 A 18 22 0 1 1 160,416 Q 182,420 182,436 L 182,446 Z" fill="#ffffff" stroke="rgba(23,23,23,0.65)" stroke-width="1" stroke-linejoin="round"/>
+        <rect x="94" y="340" width="112" height="112" rx="4" fill="none" stroke="#d4d4d4" stroke-width="1"/>
+        <rect x="314" y="340" width="112" height="112" rx="4" fill="#f2f2f2"/>
+        <rect x="314" y="340" width="112" height="112" rx="4" fill="rgba(23,23,23,0.30)"/>
+        <line x1="352.7" y1="391.6" x2="344.2" y2="389.4" stroke="#f5f5f5" stroke-width="1"/>
+        <line x1="355.8" y1="384.2" x2="345.4" y2="376.8" stroke="#f5f5f5" stroke-width="1"/>
+        <line x1="360.7" y1="378.8" x2="355.6" y2="371.1" stroke="#f5f5f5" stroke-width="1"/>
+        <line x1="367.5" y1="375.9" x2="365.5" y2="363.0" stroke="#f5f5f5" stroke-width="1"/>
+        <line x1="374.4" y1="376.4" x2="376.5" y2="368.6" stroke="#f5f5f5" stroke-width="1"/>
+        <line x1="381.1" y1="380.4" x2="389.2" y2="370.9" stroke="#f5f5f5" stroke-width="1"/>
+        <line x1="385.7" y1="387.0" x2="394.4" y2="382.7" stroke="#f5f5f5" stroke-width="1"/>
+        <line x1="387.7" y1="393.9" x2="395.3" y2="392.7" stroke="#f5f5f5" stroke-width="1"/>
+        <path d="M 338,446 L 338,436 Q 338,420 360,416 A 18 22 0 1 1 380,416 Q 402,420 402,436 L 402,446 Z" fill="#f5f5f5"/>
+        <circle cx="337" cy="380" r="2.4" fill="#171717"/>
+        <circle cx="359" cy="367" r="2.4" fill="#171717"/>
+        <circle cx="378" cy="361" r="2.4" fill="#171717"/>
+        <circle cx="397" cy="372" r="2.4" fill="#171717"/>
+        <circle cx="346" cy="407" r="2.4" fill="#171717"/>
+        <circle cx="392" cy="404" r="2.4" fill="#171717"/>
+        <circle cx="343" cy="439" r="2.4" fill="#171717"/>
+        <rect x="314" y="340" width="112" height="112" rx="4" fill="none" stroke="#d4d4d4" stroke-width="1"/>
+        <rect x="534" y="340" width="112" height="112" rx="4" fill="#f2f2f2"/>
+        <path d="M 558,446 L 558,436 Q 558,420 580,416 A 18 22 0 1 1 600,416 Q 622,420 622,436 L 622,446 Z" fill="none" stroke="rgba(23,23,23,0.45)" stroke-width="1" stroke-dasharray="3,2"/>
+        <path d="M 566.3,438.2 L 566.3,430.8 Q 566.3,419 582.6,416 A 13.3 16.3 0 1 1 597.4,416 Q 613.7,419 613.7,430.8 L 613.7,438.2 Z" fill="rgba(194,48,63,0.07)" stroke="#c2303f" stroke-width="1.2" stroke-linejoin="round"/>
+        <circle cx="594" cy="404" r="2.4" fill="#fafafa" stroke="rgba(23,23,23,0.6)" stroke-width="0.8" stroke-dasharray="2,1.5"/>
+        <circle cx="581" cy="428" r="2.4" fill="#fafafa" stroke="rgba(23,23,23,0.6)" stroke-width="0.8" stroke-dasharray="2,1.5"/>
+        <rect x="534" y="340" width="112" height="112" rx="4" fill="none" stroke="#d4d4d4" stroke-width="1"/>
+        <rect x="754" y="340" width="112" height="112" rx="4" fill="#f2f2f2"/>
+        <rect x="754" y="340" width="112" height="112" rx="4" fill="url(#stage-a-depth-cleanup-field)"/>
+        <path d="M 786.3,438.2 L 786.3,430.8 Q 786.3,419 802.6,416 A 13.3 16.3 0 1 1 817.4,416 Q 833.7,419 833.7,430.8 L 833.7,438.2 Z" fill="none" stroke="rgba(23,23,23,0.35)" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="754" y="340" width="112" height="112" rx="4" fill="none" stroke="#d4d4d4" stroke-width="1"/>
+        </g>
+        <text x="40" y="489" fill="#4d4d4d" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">SAVES</text>
+        <path data-role="bypass" d="M370,496 V508 Q370,516 378,516 H802 Q810,516 810,508 V498" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="556" y="510" width="68" height="12" rx="2" fill="#fafafa"/>
+        <text x="590.0" y="519" fill="#666666" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BACKGROUNDS</text>
+        <rect x="98" y="476" width="104" height="20" rx="4" fill="none" stroke="rgba(23,23,23,0.35)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="150" y="489.5" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">depth_input.png</text>
+        <rect x="322" y="476" width="96" height="20" rx="4" fill="none" stroke="rgba(23,23,23,0.35)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="370" y="489.5" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">depth_raw.png</text>
+        <rect x="554" y="476" width="72" height="20" rx="4" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="590" y="489.5" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">meta.json</text>
+        <rect x="774" y="476" width="72" height="20" rx="4" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="810" y="489.5" fill="#171717" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">depth.png</text>
+        <line x1="40" y1="536" x2="920" y2="536" stroke="rgba(23,23,23,0.10)" stroke-width="0.8"/>
+        <text x="40" y="558" fill="#4d4d4d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
+        <circle cx="120" cy="555" r="8" fill="#fafafa" stroke="#171717"/>
+        <text x="136" y="558" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Step</text>
+        <circle cx="192" cy="555" r="8" fill="rgba(194,48,63,0.07)" stroke="#c2303f"/>
+        <text x="208" y="558" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Focal step</text>
+        <rect x="276" y="547" width="28" height="16" rx="4" fill="#ffffff" stroke="#171717"/>
+        <text x="312" y="558" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">File Stage B reads</text>
+        <rect x="428" y="547" width="28" height="16" rx="4" fill="none" stroke="rgba(23,23,23,0.35)" stroke-dasharray="4,3"/>
+        <text x="464" y="558" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Optional diagnostic file</text>
+        <text x="920" y="558" fill="#4d4d4d" font-size="8.5" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Backgrounds are full-frame already: step 2 output is saved as depth.png.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

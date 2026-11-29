@@ -11,6 +11,7 @@ Two kinds of document live here, and the split is what `.gitignore` encodes.
 | `explanation/` | how things work and why: the pipeline, the datasets, the methods we evaluated | no shell commands |
 | `how-to/` | runbooks, one task each. Every command in one has been run | starts from a goal |
 | `reference/` | lookup material: the on-disk contract, CLI flags, schemas | you look things up, not read it through |
+| `diagrams/` | the figures the pages embed, each as an HTML source and its SVG export | not a page: pages link to it |
 | `adr/` | one decision per file, recorded during grilling, with the alternatives it beat | hard to reverse, surprising without context, a real trade-off |
 
 **One home per fact.** A command, a format, a default belongs to exactly one page; everything
