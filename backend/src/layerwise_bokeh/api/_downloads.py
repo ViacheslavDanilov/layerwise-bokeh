@@ -35,9 +35,12 @@ COLUMNS = 3
 _GAP = 1 / 64
 _BAND = 0.09
 _FONT = 0.045
-#: x264's CRF for the one extra encode: the sources are already CRF 17 to 51 by the
-#: demo's quality, and a second pass at 16 adds little to them.
-_CRF = 16
+#: x264's CRF for the one extra encode. The sources are CRF 17, so this pass is where the
+#: grid could lose more than they did; at 12 it adds little, and the captions stay sharp.
+#: Measured on 2026-12-04 against a lossless composition of the same five sources, 512 px
+#: panes: CRF 16 gave 315 KB and 53.5 dB, CRF 12 gave 465 KB and 55.2 dB. That clip was
+#: synthetic shapes, so the sizes say little about photographs.
+_CRF = 12
 
 _INK = (31, 35, 40)
 _PAPER = (255, 255, 255)

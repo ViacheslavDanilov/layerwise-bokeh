@@ -455,7 +455,7 @@ tile out and the order of the rest holds. Occlusion is the mask over the frames,
 disparity uses the default colormap. `downloads.grid` in the sequence response names the URL,
 with `?download=true`, which saves it as `layerwise-bokeh_<id>_grid.mp4`.
 
-The grid is composed from the streams' own videos, so it costs one more encode (CRF 16, level
+The grid is composed from the streams' own videos, so it costs one more encode (CRF 12, level
 5.1) and no frame is read again. It is cached as `grid.mp4` next to the frames and made again
 when one of its source videos is newer. Answers 404 for an unknown sequence.
 
