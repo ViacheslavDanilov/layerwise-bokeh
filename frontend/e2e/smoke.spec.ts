@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
@@ -65,14 +65,21 @@ function runBackend(script: string, ...args: string[]) {
   ]);
 }
 
-/** Write bokeh into the sequence on screen, as a renderer would: the API here renders none of
- *  its own, as without torch, so the stream is faked into the sequence on disk. */
-async function fakeBokeh(page: Page) {
-  const id = await page
+/** The id of the sequence on screen. */
+function sequenceId(page: Page) {
+  return page
     .getByRole("group", { name: "Sequence on screen" })
     .getByText(/^[0-9a-f]{16}$/)
     .innerText();
-  runBackend("tests/api/fake_bokeh.py", path.join(SEQUENCES, id));
+}
+
+/** Write bokeh into the sequence on screen, as a renderer would: the API here renders none of
+ *  its own, as without torch, so the stream is faked into the sequence on disk. */
+async function fakeBokeh(page: Page) {
+  runBackend(
+    "tests/api/fake_bokeh.py",
+    path.join(SEQUENCES, await sequenceId(page)),
+  );
 }
 
 /** The streams of the panes, left to right. */
@@ -732,6 +739,10 @@ test("stops the button, scale, and timer during the full bar hold", async ({
               n_objects: 2,
               object_colors: ["#ff0000", "#00ff00"],
               streams: {},
+              downloads: {
+                grid: "/sequences/0123456789abcdef/grid.mp4?download=true",
+                archive: "/sequences/0123456789abcdef/videos.zip",
+              },
             },
           },
         ]
@@ -2857,19 +2868,19 @@ test("fits two occlusion panes in different rows on the screen", async ({
 });
 
 /**
- * The zoom makes the transport wider, up to 743 px on one line. The column takes that
- * width where the work area has it, so the transport stays on one line under panes that
- * need less. Only a narrower work area wraps it, and the page still fits the window then.
- * The panes leave room for a second line only when there is one. A small pane in a 1100
- * px window sits centered in the wider column, well inside it, and the page does not
- * scroll across.
+ * The zoom and the Download menu make the transport wider, up to 791 px on one line. The
+ * column takes that width where the work area has it, so the transport stays on one line
+ * under panes that need less. Only a narrower work area wraps it, and the page still fits
+ * the window then. The panes leave room for a second line only when there is one. A small
+ * pane in a 1100 px window sits centered in the wider column, well inside it, and the page
+ * does not scroll across.
  */
 test("keeps the transport on one line wherever the work area allows", async ({
   page,
 }) => {
   test.slow();
   // Tall enough for five panes of 200 px at least in two rows.
-  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.setViewportSize({ width: 1140, height: 900 });
   await openPage(page);
   await generateSequence(page);
   const bar = page.getByRole("button", { name: "Play" }).locator("xpath=..");
@@ -2889,7 +2900,7 @@ test("keeps the transport on one line wherever the work area allows", async ({
     page.getByRole("button", { name: "All streams shown" }),
   ).toBeVisible();
   await expect.poll(layout).toEqual({ lines: 1, overflow: 0 });
-  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.setViewportSize({ width: 1100, height: 900 });
   await expect.poll(layout).toEqual({ lines: 2, overflow: 0 });
 
   // One pane, held to the window's height, is as large in a work area too narrow for the
@@ -2915,7 +2926,7 @@ test("keeps the transport on one line wherever the work area allows", async ({
       .toBe(true);
     return height;
   };
-  expect(await sizeAt(1050)).toBe(await sizeAt(1200));
+  expect(await sizeAt(1070)).toBe(await sizeAt(1200));
 
   // A small pane in a 1100 px window is narrower than the transport needs for one line, so
   // the column is wider than it is and the pane sits in the middle of it. The transport
@@ -2936,4 +2947,225 @@ test("keeps the transport on one line wherever the work area allows", async ({
       };
     })
     .toEqual({ small: true, centered: true, oneLine: true, overflow: 0 });
+});
+
+/**
+ * A pane's download button saves the video that pane plays, as it shows it, and the
+ * transport's menu saves the grid video and the zip of every video. Each file arrives under
+ * the name the API gives it, which the page reads from Content-Disposition, and holds the
+ * file the API sent.
+ */
+test("downloads a pane's video, the grid and the zip under the API's names", async ({
+  page,
+}) => {
+  test.slow();
+  await openPage(page);
+  await generateSequence(page);
+  const id = await sequenceId(page);
+  const prefix = `layerwise-bokeh_${id}`;
+
+  const saved = async (press: () => Promise<void>) => {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      press(),
+    ]);
+    return {
+      name: download.suggestedFilename(),
+      bytes: readFileSync((await download.path())!),
+    };
+  };
+
+  // The pane's own stream, then the colormap it is switched to.
+  const first = await saved(() =>
+    page.getByRole("button", { name: "Download All in focus video" }).click(),
+  );
+  expect(first.name).toBe(`${prefix}_all_in_focus.mp4`);
+  // An mp4 starts with its ftyp box, after four bytes of size.
+  expect(first.bytes.subarray(4, 8).toString()).toBe("ftyp");
+
+  const pane = page.locator("figure").filter({
+    has: page.getByRole("combobox", { name: "Stream" }).getByText("Disparity"),
+  });
+  await pane.getByRole("combobox", { name: "Colormap" }).click();
+  await page.getByRole("option", { name: "Gray" }).click();
+  expect(
+    (
+      await saved(() =>
+        page.getByRole("button", { name: "Download Disparity video" }).click(),
+      )
+    ).name,
+  ).toBe(`${prefix}_disparity_grey.mp4`);
+
+  // The occlusion mask opens on its overlay, and that is the video it downloads.
+  await addPaneFor(page, "Occlusion");
+  expect(
+    (
+      await saved(() =>
+        page.getByRole("button", { name: "Download Occlusion video" }).click(),
+      )
+    ).name,
+  ).toBe(`${prefix}_occlusion_overlay.mp4`);
+
+  // The menu, opened with the mouse for the grid and with the keyboard for the zip.
+  const menu = page.getByRole("button", { name: "Download", exact: true });
+  const grid = await saved(async () => {
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Grid video" }).click();
+  });
+  expect(grid.name).toBe(`${prefix}_grid.mp4`);
+  expect(grid.bytes.subarray(4, 8).toString()).toBe("ftyp");
+
+  await expect(menu).toBeFocused();
+  const zip = await saved(async () => {
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("menuitem", { name: "Grid video" }),
+    ).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      page.getByRole("menuitem", { name: "All videos (.zip)" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+  });
+  expect(zip.name).toBe(`${prefix}_videos.zip`);
+  expect(zip.bytes.subarray(0, 2).toString()).toBe("PK");
+  await expect(menu).toBeFocused();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+});
+
+/**
+ * The server may be encoding when a download is asked for, so the button says it is
+ * preparing, stays on the keyboard focus, and a second press asks for nothing more. Neither
+ * the pane's header nor the transport moves meanwhile.
+ */
+test("marks a slow download busy and ignores a second press", async ({
+  page,
+}) => {
+  await openPage(page);
+  await generateSequence(page);
+
+  let requests = 0;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    /\/(disparity\.mp4|grid\.mp4)\?.*download=true/,
+    async (route) => {
+      requests++;
+      await gate;
+      await route.continue();
+    },
+  );
+
+  const boxes = (locator: Locator) =>
+    locator.evaluate((el) =>
+      Array.from(el.children, (child) => {
+        const { x, y, width, height } = child.getBoundingClientRect();
+        return [x, y, width, height];
+      }),
+    );
+  const header = page
+    .getByRole("figure", { name: "Disparity pane" })
+    .locator("figcaption");
+  const bar = page.getByRole("button", { name: "Play" }).locator("xpath=..");
+  const headerBefore = await boxes(header);
+  const barBefore = await boxes(bar);
+
+  const button = page.getByRole("button", { name: "Download Disparity video" });
+  const finished = page.waitForEvent("download");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  await expect(button).toHaveAttribute(
+    "title",
+    "Preparing the Disparity video",
+  );
+  await expect(page.getByRole("status")).toHaveText(
+    "Preparing the Disparity video",
+  );
+  expect(await boxes(header)).toEqual(headerBefore);
+  // Playwright's own click waits for an enabled button, which a busy one is not.
+  await button.click({ force: true });
+  await button.click({ force: true });
+
+  // The menu is busy on its own, with the grid.
+  const menu = page.getByRole("button", { name: "Download", exact: true });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Grid video" }).click();
+  await expect(menu).toHaveAttribute("aria-busy", "true");
+  await expect(menu).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText(
+    "Preparing the Disparity video. Preparing the grid video",
+  );
+  expect(await boxes(bar)).toEqual(barBefore);
+  await menu.click({ force: true });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  release();
+  await finished;
+  await expect(button).toHaveAttribute("aria-busy", "false");
+  await expect(menu).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByRole("status")).toHaveText("");
+  // One request each, however many presses.
+  expect(requests).toBe(2);
+});
+
+/**
+ * A download that fails says why, in the API's words, without moving a pane, and goes when
+ * dismissed or when the next download starts.
+ */
+test("shows why a download failed and lets it be dismissed", async ({
+  page,
+}) => {
+  await openPage(page);
+  await generateSequence(page);
+  let fail = true;
+  await page.route(/\/videos\.zip$/, (route) =>
+    fail
+      ? route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: "Sequence not found" }),
+        })
+      : route.continue(),
+  );
+  const panes = page.locator("figure");
+  const place = () =>
+    panes.evaluateAll((els) =>
+      els.map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x, y, width, height];
+      }),
+    );
+  const before = await place();
+
+  const menu = page.getByRole("button", { name: "Download", exact: true });
+  const failed = page
+    .getByRole("main")
+    .getByRole("alert")
+    .filter({ hasText: "Could not download" });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "All videos (.zip)" }).click();
+  await expect(failed).toHaveText(
+    "Could not download the zip of all videos. Sequence not found",
+  );
+  expect(await place()).toEqual(before);
+  await expect(menu).toHaveAttribute("aria-busy", "false");
+  await expect(menu).toBeFocused();
+
+  await page
+    .getByRole("button", { name: "Dismiss the download error" })
+    .click();
+  await expect(failed).toHaveCount(0);
+
+  // Asked again, it fails the same way, and the next download that starts clears it.
+  await menu.click();
+  await page.getByRole("menuitem", { name: "All videos (.zip)" }).click();
+  await expect(failed).toHaveCount(1);
+  fail = false;
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download All in focus video" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/_all_in_focus\.mp4$/);
+  await expect(failed).toHaveCount(0);
 });

@@ -38,6 +38,15 @@ export type StreamInfo = {
   overlay_backward: string | null;
 };
 
+/** Where a sequence's downloads are, relative to the API like `StreamInfo.url`. Both are
+ *  attachments. */
+export type Downloads = {
+  /** One video of every stream, in the Hub card's layout. */
+  grid: string;
+  /** A zip of every stream's video and the grid. */
+  archive: string;
+};
+
 export type Sequence = {
   id: string;
   /** The id of the library it came from, which the picker may since have left. */
@@ -54,6 +63,7 @@ export type Sequence = {
    *  rather than keeping a copy of the palette, so it cannot drift from the video. */
   object_colors: string[];
   streams: Record<string, StreamInfo>;
+  downloads: Downloads;
 };
 
 /** One step of a generation as the API reports it, and how far it has got. */
@@ -258,4 +268,72 @@ export function streamUrl(
     url.searchParams.set("colormap", colormap);
   }
   return url.toString();
+}
+
+/**
+ * `url` as an attachment: asked with `download=true`, the API names the file and sends it
+ * with `Content-Disposition: attachment`, which a link to another origin cannot ask for
+ * with its `download` attribute, since a browser ignores that across origins.
+ */
+export function downloadUrl(url: string): string {
+  const attachment = new URL(url, BASE);
+  attachment.searchParams.set("download", "true");
+  return attachment.toString();
+}
+
+// How long a saved file's object URL is kept after the click, rather than revoked at once:
+// a browser may start reading the file a moment after the click returns.
+const OBJECT_URL_MS = 40_000;
+
+/** The file name in a response's `Content-Disposition`, if the browser lets the page see it. */
+function attachmentName(response: Response): string | null {
+  const header = response.headers.get("content-disposition") ?? "";
+  const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header)?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      // Not valid percent-encoding: the plain name, if there is one, is the next best.
+    }
+  }
+  return /filename\s*=\s*"?([^";]+)"?/i.exec(header)?.[1] ?? null;
+}
+
+/**
+ * Save what the API sends at `url` as a file: a path the API listed, such as
+ * `Sequence.downloads`, or an absolute URL from `downloadUrl`.
+ *
+ * The first request for a grid or a zip waits while the server encodes it, up to tens of
+ * seconds. A plain link would leave the person to guess whether anything happened, and a
+ * failure would replace the page with the API's JSON. So the file is fetched here: the
+ * caller can show that it is under way and say why it failed, and the name is the API's.
+ */
+export async function saveDownload(url: string): Promise<void> {
+  const target = new URL(url, BASE);
+  let response: Response;
+  try {
+    response = await fetch(target);
+  } catch (cause) {
+    unreachable(cause);
+  }
+  if (!response.ok) await readError(response);
+  let file: Blob;
+  try {
+    file = await response.blob();
+  } catch (cause) {
+    throw new ApiError(
+      `Lost the API at ${BASE} while it sent the file. (${String(cause)})`,
+    );
+  }
+  const href = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = href;
+  // The URL's own last segment when the header is hidden from the page or missing.
+  link.download =
+    attachmentName(response) ?? target.pathname.split("/").pop() ?? "download";
+  // In the document, which Firefox needs to follow the click.
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(href), OBJECT_URL_MS);
 }

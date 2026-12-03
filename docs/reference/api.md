@@ -193,9 +193,16 @@ curl -X POST http://localhost:8000/sequences \
       "backward": "/sequences/499a2ad706800460/occlusion_back.mp4",
       "overlay_backward": "/sequences/499a2ad706800460/occlusion_back.mp4?overlay=true"
     }
+  },
+  "downloads": {
+    "grid": "/sequences/499a2ad706800460/grid.mp4?download=true",
+    "archive": "/sequences/499a2ad706800460/videos.zip"
   }
 }
 ```
+
+**`downloads` names the two downloads of the whole sequence**, `grid` and `archive`, as paths
+below. A client builds no URL of its own for them.
 
 **Each entry of `streams` is stream info: how the stream can be displayed, not only where it
 is.** `colormaps` is empty when the stream has one rendering, as every stream but
@@ -429,8 +436,35 @@ writes) and `grey` are two renderings of one stream. Each is cached as its own f
 parameter is dropped rather than forking that stream's cache into identical copies. An unknown name
 answers 422 and lists the ones that exist.
 
+**`?download=true` asks for the file as an attachment**, named
+`layerwise-bokeh_<id>_<stream>.mp4`, with `_<colormap>` after the stream for a colormap other
+than the default and `_overlay` for an occlusion mask drawn over the frames. The API answers
+with `Content-Disposition: attachment`, because a browser ignores the `download` attribute of a
+link to another origin. CORS exposes the header, so a page can read the name. Without the
+parameter the file is served as before.
+
 Answers 404 for an unknown sequence, an unknown stream, or an id that is not a 16-character hex
 hash.
+
+## `GET /sequences/{id}/grid.mp4`
+
+Serves every stream of the sequence in one H.264 video, laid out as the Hub card's preview
+video is: three panes to a row, in the fixed order All in focus, Bokeh, Occlusion, Alpha,
+Disparity, Optical flow, each under its name on white. A stream the sequence lacks leaves its
+tile out and the order of the rest holds. Occlusion is the mask over the frames, in cyan, and
+disparity uses the default colormap. `downloads.grid` in the sequence response names the URL,
+with `?download=true`, which saves it as `layerwise-bokeh_<id>_grid.mp4`.
+
+The grid is composed from the streams' own videos, so it costs one more encode (CRF 16, level
+5.1) and no frame is read again. It is cached as `grid.mp4` next to the frames and made again
+when one of its source videos is newer. Answers 404 for an unknown sequence.
+
+## `GET /sequences/{id}/videos.zip`
+
+Serves a zip of the grid's streams, each as `<stream>.mp4`, and `grid.mp4`. The videos are
+stored, not compressed, since H.264 does not shrink. It is always an attachment, named
+`layerwise-bokeh_<id>_videos.zip`, cached as `videos.zip` and made again when a member is
+newer. `downloads.archive` in the sequence response names the URL.
 
 ## What a sequence looks like on disk
 

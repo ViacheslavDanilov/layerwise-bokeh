@@ -64,19 +64,39 @@ Disabled controls reduce opacity. Keyboard focus remains visible through the foc
 
 ### Outline and Ghost Buttons
 
-Playback and Add pane use outline buttons. Pane actions and the sidebar toggle use ghost
-buttons. Muted hover backgrounds show interaction without adding decorative color.
+Playback, the zoom, Download and Add pane use outline buttons. Pane actions and the sidebar
+toggle use ghost buttons. Muted hover backgrounds show interaction without adding decorative
+color.
 
 ### Inputs, Selects, and Sliders
 
 Parameter controls share compact sizing, Hairline borders, and visible focus rings.
-Select menus use white popover surfaces. Sliders use monochrome tracks and thumbs.
+Select and dropdown menus use white popover surfaces. Sliders use monochrome tracks and
+thumbs.
 
 ### Video Panes
 
 Each stream sits in a square white pane with a Hairline border and a 6px radius.
 Its stream picker and pane actions sit above it. Data legends sit below it.
 The panes share playback controls so viewers can compare the same frame across streams.
+A pane's actions are a grip, a Download button and Close, all small ghost icons in Stone.
+Download is flush right in the header, with Close beside it, and is there in every pane, so
+a pane's header holds still when another pane opens or Download turns busy.
+
+### Download
+
+Each pane's Download button saves the video that pane plays, in the colormap, over the frames
+and in the direction it shows. One Download menu in the transport, an outline icon button
+beside the zoom, saves the grid video or a zip of every video; its items carry a one-line
+hint in Stone, and its popover opens upward from the bar.
+
+The server may encode a file the first time it is asked for, so a download is not instant.
+While one is under way its button swaps the icon for a spinner, reads `aria-busy`, shows the
+progress cursor and ignores another press; a screen reader hears what is being prepared. The
+spinner stops with reduced motion enabled. A failure shows the API's reason in the error
+treatment above the transport, on the right, which floats over the panes rather than move
+them, and stays until it is dismissed or the next download starts. A finished download shows
+nothing: the browser's own download list is the confirmation.
 
 ### Progress
 
