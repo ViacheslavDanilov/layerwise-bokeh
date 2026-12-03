@@ -37,13 +37,17 @@ _BAND = 0.09
 _FONT = 0.045
 #: x264's CRF for the one extra encode. The sources are CRF 17, so this pass is where the
 #: grid could lose more than they did; at 12 it adds little, and the captions stay sharp.
-#: Measured on 2026-12-04 against a lossless composition of the same five sources, 512 px
-#: panes: CRF 16 gave 315 KB and 53.5 dB, CRF 12 gave 465 KB and 55.2 dB. That clip was
-#: synthetic shapes, so the sizes say little about photographs.
+#: Measured once against a lossless composition of the same five sources, 512 px panes:
+#: CRF 16 gave 315 KB and 53.5 dB, CRF 12 gave 465 KB and 55.2 dB. That clip was synthetic
+#: shapes, so the sizes say little about photographs.
 _CRF = 12
 
 _INK = (31, 35, 40)
 _PAPER = (255, 255, 255)
+
+
+class GridError(RuntimeError):
+    """The encoder refused to compose the grid; the message is its own."""
 
 
 def grid_streams(available: Sequence[str]) -> list[str]:
@@ -152,6 +156,9 @@ def build_grid(sources: Sequence[tuple[str, Path]], out_path: Path, fps: int) ->
             "mp4",
             str(out_path),
         ]
-        subprocess.run(command, check=True, capture_output=True, text=True)
+        try:
+            subprocess.run(command, check=True, capture_output=True, text=True)
+        except subprocess.CalledProcessError as exc:
+            raise GridError(exc.stderr.strip()[-400:] or "ffmpeg failed") from exc
     finally:
         page.unlink(missing_ok=True)

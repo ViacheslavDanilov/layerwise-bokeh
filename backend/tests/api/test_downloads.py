@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import os
+import threading
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -13,6 +14,9 @@ import pytest
 from fake_bokeh import render_fake_bokeh
 from fastapi.testclient import TestClient
 from test_endpoints import SEQUENCE_BODY, client_of  # noqa: F401  (a fixture)
+
+from layerwise_bokeh.api import _downloads
+from layerwise_bokeh.api import main as api_main
 
 
 @pytest.fixture
@@ -150,3 +154,97 @@ def test_a_sequence_that_is_not_there_has_no_downloads(
     client: TestClient, name: str
 ) -> None:
     assert client.get(f"/sequences/0123456789abcdef/{name}").status_code == 404
+
+
+def test_the_grid_lays_streams_out_in_the_cards_order() -> None:
+    every = ["alpha", "bokeh", "flow", "all_in_focus", "occlusion", "disparity"]
+    assert _downloads.grid_streams(every) == [
+        "all_in_focus",
+        "bokeh",
+        "occlusion",
+        "alpha",
+        "disparity",
+        "flow",
+    ]
+    assert _downloads.grid_streams(["flow", "alpha", "all_in_focus"]) == [
+        "all_in_focus",
+        "alpha",
+        "flow",
+    ]
+
+
+def test_panes_sit_three_to_a_row_under_their_captions() -> None:
+    size = 512
+    gap, band, width, height = _downloads._layout(size, 6)
+    assert width == 3 * size + 4 * gap
+    assert height == 2 * (band + size) + gap
+    # The fourth pane starts the second row, under its own caption band.
+    assert _downloads._corner(0, size, gap, band) == (gap, gap + band)
+    assert _downloads._corner(3, size, gap, band) == (gap, gap + 2 * band + size)
+    assert _downloads._layout(size, 2)[2] == 2 * size + 3 * gap
+
+
+def test_an_empty_stream_folder_leaves_its_tile_out_of_the_grid(
+    client: TestClient, tmp_path: Path
+) -> None:
+    sid = _sequence(client)
+    (tmp_path / "sequences" / sid / "bokeh").mkdir()
+    assert client.get(f"/sequences/{sid}/grid.mp4").status_code == 200
+
+
+def test_the_archive_is_made_again_when_a_video_changed(
+    client: TestClient, tmp_path: Path
+) -> None:
+    sid = _sequence(client)
+    sequence_dir = tmp_path / "sequences" / sid
+    client.get(f"/sequences/{sid}/videos.zip")
+    archive = sequence_dir / "videos.zip"
+    before = archive.stat().st_mtime_ns
+    later = archive.stat().st_mtime + 10
+    os.utime(sequence_dir / "alpha.mp4", (later, later))
+    client.get(f"/sequences/{sid}/videos.zip")
+    assert archive.stat().st_mtime_ns != before
+
+
+def test_a_grid_the_encoder_refuses_says_why(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sid = _sequence(client)
+
+    def refuse(*_: object) -> None:
+        raise _downloads.GridError("Invalid argument")
+
+    monkeypatch.setattr(api_main, "build_grid", refuse)
+    response = client.get(f"/sequences/{sid}/grid.mp4")
+    assert response.status_code == 500
+    assert "Invalid argument" in response.json()["detail"]
+
+
+def test_simultaneous_requests_build_the_grid_once(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sid = _sequence(client)
+    client.get(f"/sequences/{sid}/alpha.mp4")
+    builds: list[int] = []
+    real = api_main.build_grid
+
+    def counted(*args: object) -> None:
+        builds.append(1)
+        real(*args)
+
+    monkeypatch.setattr(api_main, "build_grid", counted)
+    codes: list[int] = []
+    threads = [
+        threading.Thread(
+            target=lambda: codes.append(
+                client.get(f"/sequences/{sid}/grid.mp4").status_code
+            )
+        )
+        for _ in range(4)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert codes == [200] * 4
+    assert len(builds) == 1

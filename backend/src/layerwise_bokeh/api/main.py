@@ -43,7 +43,7 @@ from pydantic import (
     model_validator,
 )
 
-from layerwise_bokeh.api._downloads import build_grid, grid_streams
+from layerwise_bokeh.api._downloads import GridError, build_grid, grid_streams
 from layerwise_bokeh.api._library import (
     DuplicateLibraryError,
     LibrarySummary,
@@ -511,26 +511,51 @@ def _stale(target: Path, sources: list[Path]) -> bool:
     )
 
 
-def _write_atomically(target: Path, suffix: str, write: Callable[[Path], None]) -> None:
-    """Write ``target`` beside itself and rename it into place.
+_BUILD_LOCKS: dict[Path, threading.Lock] = {}
+_BUILD_LOCKS_GUARD = threading.Lock()
 
-    A second request arriving mid-write then either waits for nothing or serves a complete
+
+def _ensure_file(
+    target: Path,
+    suffix: str,
+    sources: list[Path],
+    write: Callable[[Path], None],
+) -> None:
+    """Make ``target`` with ``write`` unless it is there and newer than ``sources``.
+
+    One build per file at a time: a second request for the same file waits for the first and
+    then finds it made, instead of running the encoder again. The file is written beside
+    itself and renamed into place, so a request that does not wait still serves a complete
     file. Writing straight to ``target`` leaves a path that exists but is half-written, and
     ``is_file()`` cannot tell the difference. Two panes showing one stream, or a reload
     during the first encode, both reach this.
     """
-    with tempfile.NamedTemporaryFile(
-        dir=target.parent,
-        prefix=f".{target.stem}-",
-        suffix=suffix,
-        delete=False,
-    ) as handle:
-        partial = Path(handle.name)
-    try:
-        write(partial)
-        os.replace(partial, target)
-    finally:
-        partial.unlink(missing_ok=True)
+    if not _stale(target, sources):
+        return
+    with _BUILD_LOCKS_GUARD:
+        lock = _BUILD_LOCKS.setdefault(target, threading.Lock())
+    with lock:
+        if not _stale(target, sources):
+            return
+        with tempfile.NamedTemporaryFile(
+            dir=target.parent,
+            prefix=f".{target.stem}-",
+            suffix=suffix,
+            delete=False,
+        ) as handle:
+            partial = Path(handle.name)
+        try:
+            write(partial)
+            os.replace(partial, target)
+        finally:
+            partial.unlink(missing_ok=True)
+
+
+def _rendering(colormap: str, over_frames: bool) -> str:
+    """The name of a stream's rendering when it is not the default one, else empty."""
+    if over_frames:
+        return "overlay"
+    return "" if colormap == DEFAULT_COLORMAP else colormap
 
 
 def _stream_video(
@@ -546,15 +571,14 @@ def _stream_video(
     again replaces bokeh/ whole, and the encode of the first render would otherwise be
     served for good.
     """
-    suffix = "" if colormap == DEFAULT_COLORMAP else f".{colormap}"
-    if over_frames:
-        suffix = _OVERLAY_SUFFIX
+    rendering = _rendering(colormap, over_frames)
+    suffix = _OVERLAY_SUFFIX if over_frames else f".{rendering}" if rendering else ""
     video = sequence_dir / f"{stream}{suffix}.mp4"
     frames_dir = sequence_dir / stream
-    if not _stale(video, [frames_dir] if frames_dir.is_dir() else []):
-        return video
     frames = list_stream_frames(sequence_dir, stream)
     if not frames:
+        if video.is_file():
+            return video
         raise HTTPException(
             status_code=404,
             detail=f"sequence {sequence_dir.name} has no {stream}",
@@ -562,9 +586,10 @@ def _stream_video(
     background = (
         list_stream_frames(sequence_dir, "all_in_focus") if over_frames else None
     )
-    _write_atomically(
+    _ensure_file(
         video,
         ".mp4",
+        [frames_dir] if frames_dir.is_dir() else [],
         lambda partial: encode_stream(
             frames,
             partial,
@@ -596,28 +621,31 @@ def _download_name(sequence_id: str, stream: str, variant: str = "") -> str:
     return f"layerwise-bokeh_{sequence_id}_{stream}{variant}.mp4"
 
 
-#: How each stream appears in the grid and the archive: the occlusion mask over the frames,
-#: in cyan, and every other stream as the demo's pane opens it.
-_GRID_OVERLAY = frozenset({OCCLUSION})
-
-
 def _grid_sources(sequence_dir: Path) -> list[tuple[str, Path]]:
-    """Each stream of the grid with its video, encoding the ones not yet encoded."""
+    """Each stream of the grid with its video, encoding the ones not yet encoded.
+
+    The occlusion mask is the one drawn over the frames, in cyan; every other stream is as
+    the demo's pane opens it. A stream whose folder holds no frames leaves its tile out.
+    """
     return [
-        (
-            stream,
-            _stream_video(sequence_dir, stream, over_frames=stream in _GRID_OVERLAY),
-        )
+        (stream, _stream_video(sequence_dir, stream, over_frames=stream == OCCLUSION))
         for stream in grid_streams(video_streams(sequence_dir))
+        if list_stream_frames(sequence_dir, stream)
     ]
 
 
 def _grid_video(sequence_dir: Path, sources: list[tuple[str, Path]]) -> Path:
     grid = sequence_dir / "grid.mp4"
-    if _stale(grid, [video for _, video in sources]):
-        _write_atomically(
-            grid, ".mp4", lambda partial: build_grid(sources, partial, _FPS)
-        )
+
+    def write(partial: Path) -> None:
+        try:
+            build_grid(sources, partial, _FPS)
+        except GridError as exc:
+            raise HTTPException(
+                status_code=500, detail=f"could not compose the grid: {exc}"
+            ) from exc
+
+    _ensure_file(grid, ".mp4", [video for _, video in sources], write)
     return grid
 
 
@@ -650,14 +678,13 @@ def read_sequence_archive(
     sources = _grid_sources(sequence_dir)
     members = [*sources, ("grid", _grid_video(sequence_dir, sources))]
     archive = sequence_dir / "videos.zip"
-    if _stale(archive, [video for _, video in members]):
 
-        def write(partial: Path) -> None:
-            with zipfile.ZipFile(partial, "w", zipfile.ZIP_STORED) as bundle:
-                for stream, video in members:
-                    bundle.write(video, f"{stream}.mp4")
+    def write(partial: Path) -> None:
+        with zipfile.ZipFile(partial, "w", zipfile.ZIP_STORED) as bundle:
+            for stream, video in members:
+                bundle.write(video, f"{stream}.mp4")
 
-        _write_atomically(archive, ".zip", write)
+    _ensure_file(archive, ".zip", [video for _, video in members], write)
     return FileResponse(
         archive,
         media_type="application/zip",
