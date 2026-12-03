@@ -171,6 +171,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=list(settings.cors_origins),
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["content-type"],
+        # A page on another origin can read the saved file's name only if it is exposed.
+        expose_headers=["content-disposition"],
     )
     application.include_router(router)
     return application

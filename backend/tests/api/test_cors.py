@@ -35,6 +35,12 @@ def test_a_configured_origin_is_allowed(tmp_path: Path) -> None:
     assert response.headers.get("access-control-allow-origin") == "https://lab.example"
 
 
+def test_the_name_of_a_download_is_readable_from_the_page(tmp_path: Path) -> None:
+    client = _client(tmp_path, ("https://lab.example",))
+    response = client.get("/health", headers={"Origin": "https://lab.example"})
+    assert response.headers["access-control-expose-headers"] == "content-disposition"
+
+
 def test_an_origin_that_was_not_configured_is_refused(tmp_path: Path) -> None:
     client = _client(tmp_path, ("https://lab.example",))
     response = client.get("/health", headers={"Origin": "http://evil.example"})
