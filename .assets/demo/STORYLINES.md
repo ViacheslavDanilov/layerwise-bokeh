@@ -111,9 +111,9 @@ six panes at once.
 - **Size and objects.** 1024 x 1024 and two objects to two, set off camera before the film
   starts and left alone, so on camera only the estimator and the seed change. At 1024 px
   the 4x zoom shows the hair at better than one video pixel to a screen pixel.
-- **Three panes to start, and a picture that moves.** The app opens a pane for every stream
-  but Occlusion, so a first sequence shows five. Before the recording starts, off camera,
-  the page is set to 1024 x 1024 and two objects to two, and generates an earlier sequence
+- **Three panes to start, and a picture that moves.** At the time of the shoot the app
+  opened a pane for every stream but Occlusion, so a first sequence showed five. Before the
+  recording starts, off camera, the page is set to 1024 x 1024 and two objects to two, and generates an earlier sequence
   from the same library with those settings (seed 6, `da2-base`: a falcon and a taxi over
   the same lake, without the woman, so the opener does not give her away). Its Alpha and
   Optical flow panes are closed, and it plays. The app keeps a closed pane closed while the
