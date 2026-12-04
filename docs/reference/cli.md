@@ -282,9 +282,9 @@ install, and so does `hf upload-large-folder`. The card names Depth Anything V2 
 uv run python -m layerwise_bokeh.library.hub pack --library-root data/library/da2-large \
   --output data/library-packed
 uv run python -m layerwise_bokeh.library.hub preview --library-root data/library/da2-large \
-  --packed data/library-packed --foregrounds 6M__6MV7SSxmwd 0S__0SUuLNXyEz 3n__3nqLIHRgfa \
+  --packed data/library-packed --foregrounds 8V__8V95zPFQAb 0S__0SUuLNXyEz 3n__3nqLIHRgfa \
   ID__IDbo1YsCOt --backgrounds train__h_a415d5e8 train__h_a7671d5b testval__h_ea29ed84 \
-  --seeds 1005 1033 1050
+  --opening data/library_demo/da2-large 245 --seeds 1005 1033
 uv run python -m layerwise_bokeh.library.hub stage --packed data/library-packed \
   --output data/library-staged --every 5
 hf upload-large-folder vdanilov/layerwise-bokeh data/library-staged --repo-type dataset \
