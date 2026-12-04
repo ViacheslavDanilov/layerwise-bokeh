@@ -1,9 +1,11 @@
 """The preview of a published library: what its items hold, and what Stage B makes of them.
 
-The figure, about 2,500 pixels wide, has two sections under a heading and a rule. Up to
-four foregrounds sit two to a row, each on a blue-tinted card as ``rgb.png`` over a
-checkerboard, ``alpha.png`` and ``depth.png`` inside the matte; up to three backgrounds sit
-in one row, each on a green-tinted card as ``rgb.png`` and ``depth.png``. The video plays
+The figure, about 2,500 pixels wide, has two sections under a heading and a rule. The Hub
+shows it about a third of that wide, so its text is drawn about twice as large as the
+panels alone would call for. Up to four foregrounds sit two to a row, each on a
+blue-tinted card as ``rgb.png`` over a checkerboard, ``alpha.png`` and ``depth.png``
+inside the matte; up to three backgrounds sit in one row, each on a green-tinted card as
+``rgb.png`` and ``depth.png``. The video plays
 sequences that Stage B generates from the library at 1024 pixels, in the six panes the
 demo leaves them: all in focus, bokeh and occlusion above, the objects' mattes, disparity
 and forward optical flow below, with a dot for each sequence under them. Disparity is drawn with
@@ -46,9 +48,11 @@ WIDTH = 2 * _FG_CARD + CARD_GAP + 2 * MARGIN
 #: Three background cards to a row, each of two panels, as wide in all as the foregrounds.
 BG_PANEL = (WIDTH - 2 * MARGIN - 2 * CARD_GAP - 3 * (GAP + 2 * PAD)) // 6
 #: A panel's caption, a section's heading with its rule, and the legend, in pixels high.
-CAPTION = 32
-HEADING = 70
-LEGEND = 56
+CAPTION = 60
+HEADING = 112
+LEGEND = 92
+#: A panel's caption size, as wide as "Disparity depth.png" may be in the narrowest panel.
+CAPTION_FONT = 38
 MAX_BYTES = 3 * 10**6
 #: The figure's items, unless they are given.
 N_FOREGROUNDS = 4
@@ -62,8 +66,10 @@ VIDEO_FRAMES = 96
 FPS = 24
 #: The video's gap between panels, its caption band and the band of its dots.
 VIDEO_GAP = 16
-VIDEO_CAPTION = 64
-VIDEO_DOTS = 36
+VIDEO_CAPTION = 120
+VIDEO_DOTS = 64
+#: The caption's size in pixels, which the Hub's card shows at a third of its width.
+VIDEO_FONT = 64
 
 _INK = (31, 35, 40)
 _MUTED = (110, 118, 128)
@@ -164,7 +170,7 @@ def _background(library_root: Path, asset_id: str) -> list[Image.Image]:
 
 def _heading(draw: ImageDraw.ImageDraw, top: int, title: str, note: str) -> int:
     """A section's title, a muted note after it and a rule under both; return the next top."""
-    title_font = _font(34)
+    title_font = _font(66)
     # Pillow's own font has no bold, so a thin stroke in the ink stands in for it.
     draw.text(
         (MARGIN, top),
@@ -174,9 +180,9 @@ def _heading(draw: ImageDraw.ImageDraw, top: int, title: str, note: str) -> int:
         stroke_width=1,
         stroke_fill=_INK,
     )
-    left = MARGIN + draw.textlength(title, font=title_font) + 16
-    draw.text((left, top + 10), note, fill=_MUTED, font=_font(22))
-    draw.line((MARGIN, top + 52, WIDTH - MARGIN, top + 52), fill=_RULE, width=2)
+    left = MARGIN + draw.textlength(title, font=title_font) + 24
+    draw.text((left, top + 24), note, fill=_MUTED, font=_font(38))
+    draw.line((MARGIN, top + 88, WIDTH - MARGIN, top + 88), fill=_RULE, width=2)
     return top + HEADING
 
 
@@ -200,12 +206,12 @@ def _card(
         outline=colors[1],
         width=2,
     )
-    font = _font(20)
+    font = _font(CAPTION_FONT)
     for k, (panel, (what, name)) in enumerate(zip(panels, captions, strict=True)):
         x = left + PAD + k * (side + GAP)
         draw.text((x, top + PAD), what, fill=_INK, font=font)
         draw.text(
-            (x + draw.textlength(what, font=font) + 8, top + PAD),
+            (x + draw.textlength(what, font=font) + 12, top + PAD),
             name,
             fill=_MUTED,
             font=font,
@@ -216,14 +222,70 @@ def _card(
 
 def _legend(canvas: Image.Image, draw: ImageDraw.ImageDraw, top: int) -> None:
     """A Spectral_r bar from far to near, centered under the sections, at ``top``."""
-    width, height = 320, 14
-    font = _font(20)
+    width, height = 480, 24
+    font = _font(36)
     ramp = np.tile(np.linspace(0.0, 1.0, width, dtype=np.float32), (height, 1))
     left = (canvas.width - width) // 2
     middle = top + height // 2
     canvas.paste(Image.fromarray(apply_colormap(ramp)), (left, top))
-    draw.text((left - 10, middle), "far", fill=_MUTED, font=font, anchor="rm")
-    draw.text((left + width + 10, middle), "near", fill=_MUTED, font=font, anchor="lm")
+    draw.text((left - 16, middle), "far", fill=_MUTED, font=font, anchor="rm")
+    draw.text((left + width + 16, middle), "near", fill=_MUTED, font=font, anchor="lm")
+
+
+def _compose_preview(
+    foregrounds: Sequence[Sequence[Image.Image]],
+    backgrounds: Sequence[Sequence[Image.Image]],
+    n_foregrounds: int,
+    n_backgrounds: int,
+) -> Image.Image:
+    """Draw the figure from the panels of each item: three per foreground, two per
+    background. ``n_foregrounds`` and ``n_backgrounds`` are the counts the headings name.
+    """
+    fg_rows = (len(foregrounds) + 1) // 2
+    fg_card = CAPTION + PANEL + 2 * PAD
+    bg_card = CAPTION + BG_PANEL + 2 * PAD
+    height = (
+        MARGIN
+        + HEADING
+        + fg_rows * (fg_card + CARD_GAP)
+        + 16
+        + HEADING
+        + bg_card
+        + LEGEND
+    )
+    canvas = Image.new("RGB", (WIDTH, height), _PAPER)
+    draw = ImageDraw.Draw(canvas)
+    top = _heading(
+        draw,
+        MARGIN,
+        "Foregrounds",
+        f"{n_foregrounds:,} foregrounds, each with a matte and disparity",
+    )
+    for k, panels in enumerate(foregrounds):
+        left = MARGIN + (k % 2) * (_FG_CARD + CARD_GAP)
+        row_top = top + (k // 2) * (fg_card + CARD_GAP)
+        _card(canvas, draw, left, row_top, list(panels), _FG_CAPTIONS, _FG_COLORS)
+    top += fg_rows * (fg_card + CARD_GAP) + 16
+    top = _heading(
+        draw, top, "Backgrounds", f"{n_backgrounds:,} photos, each with disparity"
+    )
+    left = MARGIN
+    for panels in backgrounds:
+        width = _card(canvas, draw, left, top, list(panels), _BG_CAPTIONS, _BG_COLORS)
+        left += width + CARD_GAP
+    _legend(canvas, draw, top + bg_card + 28)
+    return canvas
+
+
+def _save_figure(canvas: Image.Image, path: Path) -> None:
+    """Write ``canvas`` as the JPEG ``path``, at the best quality that fits ``MAX_BYTES``."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for quality in range(92, 40, -4):
+        buffer = io.BytesIO()
+        canvas.save(buffer, "JPEG", quality=quality, optimize=True, progressive=True)
+        if buffer.tell() <= MAX_BYTES:
+            break
+    path.write_bytes(buffer.getvalue())
 
 
 def write_preview(
@@ -244,62 +306,13 @@ def write_preview(
             f"the figure holds {N_FOREGROUNDS} foregrounds and {N_BACKGROUNDS} "
             "backgrounds at most"
         )
-    fg_rows = (len(fg_ids) + 1) // 2
-    fg_card = CAPTION + PANEL + 2 * PAD
-    bg_card = CAPTION + BG_PANEL + 2 * PAD
-    height = (
-        MARGIN
-        + HEADING
-        + fg_rows * (fg_card + CARD_GAP)
-        + 16
-        + HEADING
-        + bg_card
-        + LEGEND
+    canvas = _compose_preview(
+        [_foreground(library_root, asset_id) for asset_id in fg_ids],
+        [_background(library_root, asset_id) for asset_id in bg_ids],
+        len(all_fg),
+        len(all_bg),
     )
-    canvas = Image.new("RGB", (WIDTH, height), _PAPER)
-    draw = ImageDraw.Draw(canvas)
-    top = _heading(
-        draw,
-        MARGIN,
-        "Foregrounds",
-        f"{len(all_fg):,} foregrounds, each with a matte and disparity",
-    )
-    for k, asset_id in enumerate(fg_ids):
-        left = MARGIN + (k % 2) * (_FG_CARD + CARD_GAP)
-        row_top = top + (k // 2) * (fg_card + CARD_GAP)
-        _card(
-            canvas,
-            draw,
-            left,
-            row_top,
-            _foreground(library_root, asset_id),
-            _FG_CAPTIONS,
-            _FG_COLORS,
-        )
-    top += fg_rows * (fg_card + CARD_GAP) + 16
-    top = _heading(
-        draw, top, "Backgrounds", f"{len(all_bg):,} photos, each with disparity"
-    )
-    left = MARGIN
-    for asset_id in bg_ids:
-        width = _card(
-            canvas,
-            draw,
-            left,
-            top,
-            _background(library_root, asset_id),
-            _BG_CAPTIONS,
-            _BG_COLORS,
-        )
-        left += width + CARD_GAP
-    _legend(canvas, draw, top + bg_card + 22)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    for quality in range(92, 40, -4):
-        buffer = io.BytesIO()
-        canvas.save(buffer, "JPEG", quality=quality, optimize=True, progressive=True)
-        if buffer.tell() <= MAX_BYTES:
-            break
-    path.write_bytes(buffer.getvalue())
+    _save_figure(canvas, path)
 
 
 def _sequence(library_root: Path, seed: int) -> Iterator[dict[str, np.ndarray]]:
@@ -361,6 +374,67 @@ def _sequence(library_root: Path, seed: int) -> Iterator[dict[str, np.ndarray]]:
         }
 
 
+def _video_geometry() -> tuple[int, int, int]:
+    """``(row, width, height)`` of a video frame: a row of panes under their captions."""
+    row = VIDEO_CAPTION + VIDEO_PANEL
+    return row, 3 * VIDEO_PANEL + 4 * VIDEO_GAP, 2 * row + VIDEO_DOTS
+
+
+def _video_corner(k: int) -> tuple[int, int]:
+    """The top-left of pane ``k``'s picture, three to a row, under its caption band."""
+    row = VIDEO_CAPTION + VIDEO_PANEL
+    return (
+        VIDEO_GAP + (k % 3) * (VIDEO_PANEL + VIDEO_GAP),
+        (k // 3) * row + VIDEO_CAPTION,
+    )
+
+
+def _video_page(n: int, n_sequences: int) -> np.ndarray:
+    """The frame's white page: each pane's caption, and a dot for each sequence, the
+    ``n``-th filled, as uint8 RGB.
+    """
+    row, width, height = _video_geometry()
+    page = Image.new("RGB", (width, height), _PAPER)
+    draw = ImageDraw.Draw(page)
+    font = _font(VIDEO_FONT)
+    for k, caption in enumerate(_VIDEO_CAPTIONS):
+        left, top = _video_corner(k)
+        draw.text(
+            (left + VIDEO_PANEL // 2, top - VIDEO_CAPTION // 2),
+            caption,
+            fill=_INK,
+            font=font,
+            anchor="mm",
+        )
+    middle = 2 * row + VIDEO_DOTS // 2
+    for k in range(n_sequences):
+        x = width // 2 + round((k - (n_sequences - 1) / 2) * 46)
+        fill = _INK if k == n else _RULE
+        draw.ellipse((x - 12, middle - 12, x + 12, middle + 12), fill=fill)
+    return np.asarray(page)
+
+
+def _video_writer(path: Path) -> Any:
+    """An H.264 High writer at 24 frames per second, as every preview video is encoded."""
+    import imageio.v2 as iio
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # `cast` because imageio's writer is typed as an abstract base class but the
+    # concrete subclass exposes `append_data`.
+    return cast(
+        Any,
+        iio.get_writer(
+            path,
+            fps=FPS,
+            codec="libx264",
+            quality=None,
+            output_params=["-crf", "22", "-profile:v", "high", "-level:v", "5.1"],
+            pixelformat="yuv420p",
+            macro_block_size=1,
+        ),
+    )
+
+
 def write_video(library_root: Path, path: Path, seeds: Sequence[int] = SEEDS) -> None:
     """Write the sequences ``seeds`` of the library at ``library_root`` to the MP4 ``path``.
 
@@ -368,56 +442,14 @@ def write_video(library_root: Path, path: Path, seeds: Sequence[int] = SEEDS) ->
     for each sequence, the one playing filled. The sequences need torch and the encoder
     imageio's ffmpeg, which the ``library`` extra installs.
     """
-    import imageio.v2 as iio
-
-    row = VIDEO_CAPTION + VIDEO_PANEL
-    width = 3 * VIDEO_PANEL + 4 * VIDEO_GAP
-    height = 2 * row + VIDEO_DOTS
-    font = _font(30)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # `cast` because imageio's writer is typed as an abstract base class but the
-    # concrete subclass exposes `append_data`.
-    writer = cast(
-        Any,
-        iio.get_writer(
-            path,
-            fps=FPS,
-            codec="libx264",
-            quality=None,
-            output_params=["-crf", "22", "-profile:v", "high"],
-            pixelformat="yuv420p",
-            macro_block_size=1,
-        ),
-    )
-
-    def corner(k: int) -> tuple[int, int]:
-        """The top-left of pane ``k``, three to a row."""
-        return VIDEO_GAP + (k % 3) * (VIDEO_PANEL + VIDEO_GAP), (k // 3) * row
-
-    with writer:
+    with _video_writer(path) as writer:
         for n, seed in enumerate(seeds):
-            page = Image.new("RGB", (width, height), _PAPER)
-            draw = ImageDraw.Draw(page)
-            for k, caption in enumerate(_VIDEO_CAPTIONS):
-                left, top = corner(k)
-                draw.text(
-                    (left + VIDEO_PANEL // 2, top + VIDEO_CAPTION // 2),
-                    caption,
-                    fill=_INK,
-                    font=font,
-                    anchor="mm",
-                )
-            middle = 2 * row + VIDEO_DOTS // 2
-            for k in range(len(seeds)):
-                x = width // 2 + round((k - (len(seeds) - 1) / 2) * 28)
-                fill = _INK if k == n else _RULE
-                draw.ellipse((x - 7, middle - 7, x + 7, middle + 7), fill=fill)
-            blank = np.asarray(page)
+            blank = _video_page(n, len(seeds))
             for panes in _sequence(library_root, seed):
                 frame = blank.copy()
                 for k, caption in enumerate(_VIDEO_CAPTIONS):
-                    left, top = corner(k)
-                    frame[
-                        top + VIDEO_CAPTION : top + row, left : left + VIDEO_PANEL
-                    ] = panes[caption]
+                    left, top = _video_corner(k)
+                    frame[top : top + VIDEO_PANEL, left : left + VIDEO_PANEL] = panes[
+                        caption
+                    ]
                 writer.append_data(frame)

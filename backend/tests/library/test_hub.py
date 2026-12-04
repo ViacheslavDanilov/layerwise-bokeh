@@ -729,3 +729,44 @@ def test_a_fetched_shard_is_marked_by_its_path_in_the_repository(
         f"sequences-test-00000.tar.{size}.done"
     ]
     assert list_backgrounds(library) == ["testval__h_c", "train__h_a", "train__h_b"]
+
+
+def test_every_caption_fits_the_panel_it_sits_over() -> None:
+    from PIL import ImageFont
+
+    from layerwise_bokeh.library import _preview
+
+    font = ImageFont.load_default(size=_preview.CAPTION_FONT)
+    for panel, captions in (
+        (_preview.PANEL, _preview._FG_CAPTIONS),
+        (_preview.BG_PANEL, _preview._BG_CAPTIONS),
+    ):
+        for what, name in captions:
+            # The two words as the card draws them: the second after a 12 px gap.
+            assert font.getlength(what) + 12 + font.getlength(name) <= panel, what
+    video = ImageFont.load_default(size=_preview.VIDEO_FONT)
+    for caption in _preview._VIDEO_CAPTIONS:
+        # The video's own panel, 1024 px: the fixture above shrinks it for speed.
+        assert video.getlength(caption) <= 1024, caption
+
+
+def test_the_video_lays_its_panes_inside_the_frame_without_overlap() -> None:
+    from layerwise_bokeh.library import _preview
+
+    row, width, height = _preview._video_geometry()
+    boxes = []
+    for k in range(len(_preview._VIDEO_CAPTIONS)):
+        left, top = _preview._video_corner(k)
+        boxes.append(
+            (left, top, left + _preview.VIDEO_PANEL, top + _preview.VIDEO_PANEL)
+        )
+    for left, top, right, bottom in boxes:
+        assert (
+            0 <= left
+            and right <= width
+            and 0 <= top
+            and bottom <= height - _preview.VIDEO_DOTS
+        )
+    # Each picture sits under its caption band, so the second row starts a whole row down.
+    assert boxes[3][1] - boxes[0][1] == row
+    assert width % 2 == 0 and height % 2 == 0
