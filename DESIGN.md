@@ -64,9 +64,9 @@ Disabled controls reduce opacity. Keyboard focus remains visible through the foc
 
 ### Outline and Ghost Buttons
 
-Playback, the zoom, Download and Add pane use outline buttons. Pane actions and the sidebar
-toggle use ghost buttons. Muted hover backgrounds show interaction without adding decorative
-color.
+Playback, Zoom out, Zoom in, Download and Add pane use outline buttons. The zoom factor between
+the zoom buttons, pane actions and the sidebar toggle use ghost buttons. Muted hover
+backgrounds show interaction without adding decorative color.
 
 ### Inputs, Selects, and Sliders
 

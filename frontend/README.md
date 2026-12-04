@@ -89,7 +89,8 @@ without rebuilding.
   the zip the first time they are asked for, which takes seconds to tens of seconds, so the
   button shows a spinner and ignores another press until the file arrives; a failure shows the
   API's reason above the transport until it is dismissed. The files are named
-  `layerwise-bokeh_<id>_<stream>.mp4`, `..._grid.mp4` and `..._videos.zip`, by the API.
+  `layerwise-bokeh_<id>_<stream>.mp4`, with `_grey` or `_overlay` after the stream for those
+  renderings, `..._grid.mp4` and `..._videos.zip`, by the API.
 - **Arrange**: drag a pane by the grip in its header to a place between panes, where a
   line shows where it will go, or focus the grip and press the left or right arrow;
   playback goes on in step.
