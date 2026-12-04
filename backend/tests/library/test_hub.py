@@ -5,28 +5,23 @@ from __future__ import annotations
 import io
 import json
 import shutil
-import sys
 import tarfile
 from pathlib import Path
 
 import numpy as np
 import pytest
+from fixture_library import build_library
+from huggingface_hub import DatasetCard
+from huggingface_hub.errors import EntryNotFoundError
 from PIL import Image
 
-# The fixture library lives with the API tests, which use it too.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "api"))
-
-from fixture_library import build_library  # noqa: E402
-from huggingface_hub import DatasetCard  # noqa: E402
-from huggingface_hub.errors import EntryNotFoundError  # noqa: E402
-
-from layerwise_bokeh.core._library import (  # noqa: E402
+from layerwise_bokeh.core._library import (
     list_backgrounds,
     list_foregrounds,
 )
-from layerwise_bokeh.core._split import listed_test_foregrounds  # noqa: E402
-from layerwise_bokeh.library import hub  # noqa: E402
-from layerwise_bokeh.scenes.generate import generate_dataset  # noqa: E402
+from layerwise_bokeh.core._split import listed_test_foregrounds
+from layerwise_bokeh.library import hub
+from layerwise_bokeh.scenes.generate import generate_dataset
 
 
 @pytest.fixture

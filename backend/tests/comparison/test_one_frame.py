@@ -2,18 +2,12 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
 import torch
+from run_ours_one_frame import render_frame
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "comparison"))
-
-from run_ours_one_frame import render_frame  # noqa: E402
-
-from layerwise_bokeh.layered import LayeredFrame, render_sequence  # noqa: E402
+from layerwise_bokeh.layered import LayeredFrame, render_sequence
 
 SIZE = 64
 

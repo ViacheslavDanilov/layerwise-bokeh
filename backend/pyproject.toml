@@ -69,6 +69,10 @@ python-version = "3.13"
 include = ["src"]
 exclude = ["venv", ".venv", "tests"]
 
+[tool.pytest.ini_options]
+# The API tests' fixture library, and the comparison scripts the tests import by name.
+pythonpath = ["tests/api", "../comparison"]
+
 [tool.ruff]
 target-version = "py313"
 # The Depth Anything 3 worker runs under that model's own Python 3.12, so pyupgrade must

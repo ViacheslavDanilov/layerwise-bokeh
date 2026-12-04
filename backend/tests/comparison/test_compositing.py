@@ -3,16 +3,10 @@ edit to MPIB's ray-tracing kernel, without their CUDA stacks."""
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "comparison"))
-
-from common import GAMMA, composite_near_to_far  # noqa: E402
-from mpib_kernel import per_ray_kernel  # noqa: E402
+from common import GAMMA, composite_near_to_far
+from mpib_kernel import per_ray_kernel
 
 #: The shape of MPIB's kernel around what the edit touches: the per-pixel sums, the loop over
 #: aperture samples, the loop over layers nearest first, and the division at the end.

@@ -4,20 +4,15 @@ from __future__ import annotations
 
 import csv
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
+from bench_speed import build, main, read_frames, resample
+from fixture_library import build_library
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "comparison"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "api"))
-
-import torch  # noqa: E402
-from bench_speed import build, main, read_frames, resample  # noqa: E402
-from fixture_library import build_library  # noqa: E402
-
-from layerwise_bokeh.scenes.generate import generate_dataset  # noqa: E402
+from layerwise_bokeh.scenes.generate import generate_dataset
 
 SIZE = 128
 FRAMES = 3

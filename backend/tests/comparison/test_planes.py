@@ -2,15 +2,9 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "comparison"))
-
-from planes import MIN_DISPARITY, fit_plane  # noqa: E402
+from planes import MIN_DISPARITY, fit_plane
 
 
 def _grid(h: int = 16, w: int = 24) -> tuple[np.ndarray, np.ndarray]:
