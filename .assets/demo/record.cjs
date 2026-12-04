@@ -1,3 +1,6 @@
+// Drives the app as it was at baf0b75 (#189), when the film was shot. Since #197 a new sequence opens all
+// six panes at once in the Hub card's order, so the pane steps below (close two, add three, two drags)
+// no longer fit the current app.
 // Records the real demo at DEMO_URL (default http://localhost:3000) through a CDP screencast: JPEG frames with wall-clock timestamps.
 // The window is 1920 x 1080 CSS px, the film's 16:9, on a 2x screen, so the frames are 3840 x 2160
 // and the app fills them edge to edge. The scale is the screen's (--force-device-scale-factor), not
