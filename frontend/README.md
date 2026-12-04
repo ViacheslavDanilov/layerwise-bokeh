@@ -51,9 +51,7 @@ without rebuilding.
 - **Generate**: one call, with one bar for the whole of it. The API names its steps first:
   choosing the trajectories, composing and writing the frames, and rendering the bokeh. The
   bar fills by their counts, beside the step under way, and stays full where it filled for
-  half a second before the sequence is shown. On an Apple M3 Pro at the page's defaults, 80
-  frames at 512 px with two to four objects, it took 6.1 to 7.3 seconds, and 12.0 to 15.4 with
-  the bokeh. Asking twice for the same sequence returns it in milliseconds, because the
+  half a second before the sequence is shown. Asking twice for the same sequence returns it in milliseconds, because the
   sequence id is a hash and the directory on disk is the cache. Each pane says it is preparing
   its video until the API starts sending it, since the API encodes a stream the first time it
   is asked for, and says so if the video fails to load.
