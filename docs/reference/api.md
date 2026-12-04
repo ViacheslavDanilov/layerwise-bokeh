@@ -11,9 +11,7 @@ Six endpoints. They mount the libraries Stage A built and generate Stage B seque
 from whichever library a request names.
 
 **A generated sequence comes with its bokeh, when torch is installed.** The API renders it in
-the same request with the layered renderer, so `POST /sequences` takes longer: on an Apple M3
-Pro, 80 frames at 512 pixels with four to five objects took 8 to 14 s without bokeh and 16 to
-25 s with it, optical flow included in both. A sequence cached without bokeh gets it when it is
+the same request with the layered renderer, so `POST /sequences` takes longer. A sequence cached without bokeh gets it when it is
 asked for again. Without torch, as in the API's own install, sequences come without bokeh.
 
 Interactive docs are at `/docs` when the server is running.
@@ -224,8 +222,8 @@ backward flow, the occlusion mask and the backward occlusion mask. Generation wr
 cached sequence generated before that gets the ones it lacks on its next request, in one
 pass, each whole or not at all.
 
-Writing the motion streams adds to the generation time, and the backward flow and the occlusion
-mask add to it again. The cost grows with the frame size and count.
+Writing the motion streams adds to the generation time, which grows with the frame size and
+count.
 
 **Generation holds one frame at a time:** it writes each frame as it composes it, motion
 streams included, so without bokeh its peak barely grows with the frame count. Measured on an Apple M3 Pro
@@ -268,8 +266,7 @@ The cap of 64 is four times the default, because a wider blur takes longer to re
 call blocks while it renders.
 
 `cached` says whether this request generated the sequence or found it. A cache hit answers at
-once, unless it adds what a cached sequence lacks: the bokeh, or the motion streams, each in
-one pass.
+once, unless it adds what a cached sequence lacks: the bokeh, the motion streams or both.
 
 **Without NDJSON, the call blocks while it generates.**
 

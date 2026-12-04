@@ -231,9 +231,9 @@ If a folder's semantics changed, update the `AGENTS.md` in every folder you touc
 Run what the root `AGENTS.md` verification table lists for the layers you touched, and
 report what the commands printed. Never claim done without output.
 
-Generation throughput matters here (it sets how long a sequence takes to make),
-so when a change touches the render or I/O path, use `benchmark` and put the measured
-before/after in the PR. A format migration that quietly triples write time is a regression
+Generation throughput matters here: a slower render or write path makes every sequence, and
+so a whole dataset, take longer. When a change touches the render or I/O path, use
+`benchmark` and put the measured before/after in the PR. A format migration that quietly triples write time is a regression
 even though every test passes.
 
 The browser pass and the doc pass happen in `/bokeh-review`. The PR's `## Verified` lists
