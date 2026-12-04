@@ -160,11 +160,12 @@ def homography_flow(h_now: np.ndarray, h_next: np.ndarray, size: int) -> np.ndar
     """
     step = h_next @ np.linalg.inv(h_now)
     centers = np.arange(size, dtype=np.float64) + 0.5
-    x, y = np.meshgrid(centers, centers)
+    # Broadcast, rather than two (size, size) grids of the same centers.
+    x, y = centers[None, :], centers[:, None]
     w = step[2, 0] * x + step[2, 1] * y + step[2, 2]
     u = (step[0, 0] * x + step[0, 1] * y + step[0, 2]) / w - x
     v = (step[1, 0] * x + step[1, 1] * y + step[1, 2]) / w - y
-    return np.dstack([u, v]).astype(np.float32)
+    return np.stack([u, v], axis=-1).astype(np.float32)
 
 
 def warp_pillow(img: Image.Image, h: np.ndarray, out_size: int) -> Image.Image:

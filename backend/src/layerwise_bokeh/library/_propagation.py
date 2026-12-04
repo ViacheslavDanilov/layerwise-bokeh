@@ -61,8 +61,10 @@ def propagate_disparity(
     if not valid.any():
         return disp.copy()
 
-    _, indices = distance_transform_edt(~valid, return_indices=True)
-    propagated = disp[indices[0], indices[1]].astype(np.float32)
+    indices = distance_transform_edt(
+        ~valid, return_distances=False, return_indices=True
+    )
+    propagated = disp[indices[0], indices[1]]
 
     blurred = gaussian_filter(propagated, blur_sigma)
     propagated[~valid] = blurred[~valid]
