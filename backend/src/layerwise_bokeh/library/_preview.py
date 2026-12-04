@@ -1,8 +1,8 @@
 """The preview of a published library: what its items hold, and what Stage B makes of them.
 
 The figure, about 2,500 pixels wide, has two sections under a heading and a rule. The Hub
-shows it about a third of that wide, so its text is drawn two to three times larger than
-the panels alone would call for. Up to four foregrounds sit two to a row, each on a
+shows it about a third of that wide, so its text is drawn about twice as large as the
+panels alone would call for. Up to four foregrounds sit two to a row, each on a
 blue-tinted card as ``rgb.png`` over a checkerboard, ``alpha.png`` and ``depth.png``
 inside the matte; up to three backgrounds sit in one row, each on a green-tinted card as
 ``rgb.png`` and ``depth.png``. The video plays
