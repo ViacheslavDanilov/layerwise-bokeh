@@ -9,8 +9,9 @@ Four environment variables, all optional:
 
 ``CORS_ORIGINS``
     Comma-separated origins allowed to call the API from a browser. Defaults to the dev
-    frontend, ``http://localhost:3000``. The page and the API are always on different
-    ports, so without this every request from the browser is refused.
+    frontend under both of its names, ``http://localhost:3000`` and
+    ``http://127.0.0.1:3000``. The page and the API are always on different ports, so
+    without this every request from the browser is refused.
 
 ``LAYERWISE_BOKEH_LIBRARY``
     Where the libraries are, when it is not ``$LAYERWISE_BOKEH_DATA_ROOT/library``. Either one
