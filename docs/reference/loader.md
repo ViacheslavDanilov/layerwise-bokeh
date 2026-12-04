@@ -155,12 +155,13 @@ it back. Rendered on the GPU, it costs little beyond carrying the layers out of 
 workers.** To measure it on your machine, the way the next section measures:
 
 `python -m layerwise_bokeh.loader.benchmark --library-root <library> --streams rgb,object_alphas,layers,focus --gpu-bokeh --device cuda`
-runs this measurement, with the run flags the next section lists and `--size 1024` for the
-larger frames. The [CLI reference](cli.md#layerwise_bokehloaderbenchmark-sequence-stream-throughput)
+runs this measurement, with the run flags the next section lists and `--size 1024` for
+1024-pixel frames. The [CLI reference](cli.md#layerwise_bokehloaderbenchmark-sequence-stream-throughput)
 lists every flag.
 
-- **The workers cannot keep up.** The bokeh dominates an item's time, and a worker holds the
-  frames and the bokeh at once, so more workers run the machine out of memory sooner.
+- **The workers cannot keep up.** The bokeh dominates an item's time, and each worker holds
+  the item's layers and its bokeh, rendered 8 frames at a time, so more workers run the
+  machine out of memory sooner.
 - **One worker is slower than none.** A `DataLoader` worker runs PyTorch on one thread, while
   the training process renders on every core.
 - **The GPU route keeps most of the throughput.** The layers alone cost nearly all of the
@@ -217,14 +218,12 @@ An item at 1024 pixels holds four times the bytes.
 
 - **Generating the scene is most of the cost.** RGB alone is a little faster than the default
   four; adding the layers costs more, for carrying them out of the workers.
-- **Four times the pixels take three to five times as long**, the most with the bokeh in the
-  workers.
-- **More workers help until memory runs out.** The training process alone is slowest, and
-  throughput rises with 1, 4, 8 and 16 workers.
+- **More workers help until memory runs out**, past the single worker that is slower than
+  none.
 - **With small batches, let the loader take them out of order.** A `DataLoader` hands batches
   over in worker order, so a slow scene holds back those other workers have finished. With
-  `in_order=False`, batches of 1 come about as fast as batches of 4 in order. The workers
-  generate the same seeds; only the order they arrive in is no longer fixed.
+  `in_order=False`, small batches arrive faster. The workers generate the same seeds; only
+  the order they arrive in is no longer fixed.
 - **Memory is what the layers really cost.** A `DataLoader` keeps `prefetch_factor` batches per
   worker in shared memory, 2 by default, so 4 workers with layers at 1024 pixels can hold 8
   items of 3.2 GiB, about 26 GiB. Fewer workers, a smaller `prefetch_factor` or fewer frames
