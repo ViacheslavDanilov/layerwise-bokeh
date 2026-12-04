@@ -90,8 +90,8 @@ docker compose up api
 The containers are `layerwise-bokeh-api` and `layerwise-bokeh-web`. `api` mounts the libraries
 read-only at `/data/library` and writes sequences to `/data/sequences`; both come from
 `LAYERWISE_BOKEH_DATA_ROOT`, which defaults to `backend/data`. Generating a sequence in the container
-costs roughly half again what it costs natively. The numbers are in
-[docs/reference/api.md](docs/reference/api.md).
+is slower than natively on macOS, where Docker runs Linux in a virtual machine, as
+[docs/reference/api.md](docs/reference/api.md) says.
 
 ## Generate Your Own Dataset
 

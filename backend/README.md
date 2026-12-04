@@ -62,7 +62,7 @@ uv run python -m layerwise_bokeh.scenes.generate \
   --count 4 --frames 80 --size 512 --seed 0
 ```
 
-**17 s** for 4 sequences of 80 frames. Rerun it with a different `--seed` or `--count` without
+Rerun it with a different `--seed` or `--count` without
 touching Stage A. `--size` need not match the library's: Stage B maps each asset onto the
 frame, so a smaller library is only upscaled.
 
@@ -147,4 +147,4 @@ type-checking, linting, and formatting commands.
 ## API Endpoints
 
 [The API reference](../docs/reference/api.md) documents the endpoints, request and response
-formats, defaults, and measured timings.
+formats, defaults, and memory figures.

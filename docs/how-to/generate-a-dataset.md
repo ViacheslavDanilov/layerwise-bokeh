@@ -302,7 +302,6 @@ uv run --extra render python -m layerwise_bokeh.render.run --data-root data/demo
   --renderer layered
 ```
 
-
 ---
 
 ## Clean up
