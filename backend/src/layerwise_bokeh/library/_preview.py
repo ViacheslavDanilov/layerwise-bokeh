@@ -1,8 +1,8 @@
 """The preview of a published library: what its items hold, and what Stage B makes of them.
 
 The figure, about 2,500 pixels wide, has two sections under a heading and a rule. The Hub
-shows it about a third of that wide, so its text is drawn about twice as large as the
-panels alone would call for. Up to four foregrounds sit two to a row, each on a
+shows it about a third of that wide, so its text is drawn about one and a half times as
+large as the panels alone would call for. Up to four foregrounds sit two to a row, each on a
 blue-tinted card as ``rgb.png`` over a checkerboard, ``alpha.png`` and ``depth.png``
 inside the matte; up to three backgrounds sit in one row, each on a green-tinted card as
 ``rgb.png`` and ``depth.png``. The video plays
@@ -48,11 +48,11 @@ WIDTH = 2 * _FG_CARD + CARD_GAP + 2 * MARGIN
 #: Three background cards to a row, each of two panels, as wide in all as the foregrounds.
 BG_PANEL = (WIDTH - 2 * MARGIN - 2 * CARD_GAP - 3 * (GAP + 2 * PAD)) // 6
 #: A panel's caption, a section's heading with its rule, and the legend, in pixels high.
-CAPTION = 60
-HEADING = 112
-LEGEND = 92
+CAPTION = 46
+HEADING = 90
+LEGEND = 72
 #: A panel's caption size, as wide as "Disparity depth.png" may be in the narrowest panel.
-CAPTION_FONT = 38
+CAPTION_FONT = 28
 MAX_BYTES = 3 * 10**6
 #: The figure's items, unless they are given.
 N_FOREGROUNDS = 4
@@ -66,10 +66,10 @@ VIDEO_FRAMES = 96
 FPS = 24
 #: The video's gap between panels, its caption band and the band of its dots.
 VIDEO_GAP = 16
-VIDEO_CAPTION = 120
-VIDEO_DOTS = 64
+VIDEO_CAPTION = 92
+VIDEO_DOTS = 50
 #: The caption's size in pixels, which the Hub's card shows at a third of its width.
-VIDEO_FONT = 64
+VIDEO_FONT = 46
 
 _INK = (31, 35, 40)
 _MUTED = (110, 118, 128)
@@ -170,7 +170,7 @@ def _background(library_root: Path, asset_id: str) -> list[Image.Image]:
 
 def _heading(draw: ImageDraw.ImageDraw, top: int, title: str, note: str) -> int:
     """A section's title, a muted note after it and a rule under both; return the next top."""
-    title_font = _font(66)
+    title_font = _font(48)
     # Pillow's own font has no bold, so a thin stroke in the ink stands in for it.
     draw.text(
         (MARGIN, top),
@@ -180,9 +180,9 @@ def _heading(draw: ImageDraw.ImageDraw, top: int, title: str, note: str) -> int:
         stroke_width=1,
         stroke_fill=_INK,
     )
-    left = MARGIN + draw.textlength(title, font=title_font) + 24
-    draw.text((left, top + 24), note, fill=_MUTED, font=_font(38))
-    draw.line((MARGIN, top + 88, WIDTH - MARGIN, top + 88), fill=_RULE, width=2)
+    left = MARGIN + draw.textlength(title, font=title_font) + 18
+    draw.text((left, top + 17), note, fill=_MUTED, font=_font(30))
+    draw.line((MARGIN, top + 70, WIDTH - MARGIN, top + 70), fill=_RULE, width=2)
     return top + HEADING
 
 
@@ -211,7 +211,7 @@ def _card(
         x = left + PAD + k * (side + GAP)
         draw.text((x, top + PAD), what, fill=_INK, font=font)
         draw.text(
-            (x + draw.textlength(what, font=font) + 12, top + PAD),
+            (x + draw.textlength(what, font=font) + 10, top + PAD),
             name,
             fill=_MUTED,
             font=font,
@@ -223,7 +223,7 @@ def _card(
 def _legend(canvas: Image.Image, draw: ImageDraw.ImageDraw, top: int) -> None:
     """A Spectral_r bar from far to near, centered under the sections, at ``top``."""
     width, height = 480, 24
-    font = _font(36)
+    font = _font(28)
     ramp = np.tile(np.linspace(0.0, 1.0, width, dtype=np.float32), (height, 1))
     left = (canvas.width - width) // 2
     middle = top + height // 2
