@@ -167,7 +167,7 @@ changed.
 | Write code | `tdd` | vendored |
 | Decide the shape of a module's interface | `codebase-design` | vendored |
 | Check a diff against the repo rules and the spec | `two-axis-review` | vendored |
-| Find bugs in a diff, and a second opinion from a different model | `agy` with `gemini-4-argon-high`, read-only, as root `AGENTS.md` shows; `/code-review` for bugs when agy is missing, fails, returns nothing or is out of quota | CLI, built-in |
+| Find bugs in a diff, and a second opinion from a different model | `agy` with `gemini-4-neon-high`, read-only, as root `AGENTS.md` shows; `/code-review` for bugs when agy is missing, fails, returns nothing or is out of quota | CLI, built-in |
 | Click through a UI | `qa` (own branch, fixes) / `qa-only` (report only) | gstack |
 | Prove a change did not cost runtime | `benchmark` | gstack |
 | Sync the docs to what a branch actually shipped | `document-release` | gstack |
