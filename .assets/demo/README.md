@@ -172,12 +172,13 @@ are built here from the same source images. From `backend/`, with the lab reacha
 The script drives the app as the film was shot, at `baf0b75` (#189). Since #197 a new
 sequence opens all six panes at once, in the Hub card's order, which is the order the film
 ends on. The script's steps do not fit that: it closes Alpha and Optical flow before the
-take, so the take's sequence opens in four panes, not the three it counts on, and its third
-Add pane click meets a button that is already disabled at six panes. Its two drags would
-then undo an order that is already the final one. The film on GitHub shows the earlier app and is the
-finished film, so it is not shot again. To remake it, check out `baf0b75` in a separate
-copy of the repository and run the steps below from there; a take against the current app
-needs the script's pane steps rewritten, and the film's voice lines and timings with them.
+take, so the take's sequence opens in four panes, not the three it counts on, and its
+third Add pane click meets a button that is already disabled at six panes. Its two drags
+would then do nothing, since the order is already the film's final one. The film on GitHub
+shows the earlier app and is the finished film, so it is not shot again. To remake it,
+check out `baf0b75` in a separate copy of the repository and run the steps below from
+there; a take against the current app needs the script's pane steps rewritten, and the
+film's voice lines and timings with them.
 
 The demo must run on that library: `make api LIBRARY=backend/data/library_demo` and `make web`
 from the repository root, which serve the API on `http://localhost:8000` and the page on
