@@ -20,7 +20,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { GenerationStep, Sequence } from "@/lib/api";
-import { streamUrl } from "@/lib/api";
+import { downloadUrl, streamUrl } from "@/lib/api";
 import { decodeFrames, frameTime } from "@/lib/frames";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,12 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { colormapName, DepthLegend } from "./depth-legend";
+import {
+  DownloadMenu,
+  DownloadNotice,
+  PaneDownload,
+  useDownloads,
+} from "./download";
 import { FlowLegend } from "./flow-legend";
 import { GenerationProgress } from "./generation-progress";
 import { ObjectLegend } from "./object-legend";
@@ -70,9 +76,9 @@ const MIN_FIT_PX = 200;
 const MIN_PANE_PX = 280;
 // The column of sequence info, panes and transport is never narrower than this where the
 // work area allows. The info row and the transport have no fixed width, so the column also
-// takes the width of each on one line (`Space.info`, `Space.transport`): with the zoom, the
-// transport needs 685 to 743 px, as "Add pane" reads. Narrower panes sit in the middle of
-// the column.
+// takes the width of each on one line (`Space.info`, `Space.transport`): with the zoom and
+// the Download menu, the transport needs 733 to 791 px, as "Add pane" reads. Narrower panes
+// sit in the middle of the column.
 const MIN_COLUMN_PX = 640;
 
 // Independent <video> elements drift apart as they play -- measured at about 1.75
@@ -469,6 +475,7 @@ export function Viewer({
     new Map(),
   );
   const [copied, setCopied] = useState(false);
+  const downloads = useDownloads();
   const grid = useRef<HTMLDivElement>(null);
   const info = useRef<HTMLDivElement>(null);
   const transport = useRef<HTMLDivElement>(null);
@@ -1107,7 +1114,7 @@ export function Viewer({
                   <SelectTrigger
                     aria-label="Stream"
                     size="sm"
-                    className="min-w-0"
+                    className="mr-auto min-w-0"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -1120,21 +1127,32 @@ export function Viewer({
                   </SelectContent>
                 </Select>
 
-                {panes.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Close ${label(stream)} pane`}
-                    title="Close"
-                    className="text-muted-foreground ml-auto"
-                    onClick={() =>
-                      setPanes((c) => c.filter((p) => p.key !== pane.key))
-                    }
-                  >
-                    <X />
-                  </Button>
-                )}
+                {/* Flush right whether or not Close is there, so the header holds still
+                    when a second pane opens. The picker takes the free space and these
+                    buttons take back the header's gap, which a pane at its narrowest cannot
+                    spare: each has 6px of room around its icon. */}
+                <div className="-ml-2 flex shrink-0 items-center">
+                  <PaneDownload
+                    what={`${label(stream)} video`}
+                    url={downloadUrl(src)}
+                    downloads={downloads}
+                  />
+                  {panes.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Close ${label(stream)} pane`}
+                      title="Close"
+                      className="text-muted-foreground"
+                      onClick={() =>
+                        setPanes((c) => c.filter((p) => p.key !== pane.key))
+                      }
+                    >
+                      <X />
+                    </Button>
+                  )}
+                </div>
               </figcaption>
 
               {/* Zoomed in, a drag moves the view and a double-click goes back to the
@@ -1369,109 +1387,120 @@ export function Viewer({
           position slider a few pixels wide. The slider and its counter wrap together.
           Held at the bottom of the window, so it stays in reach when the panes take two
           rows and the page scrolls. */}
-      <div
-        ref={transport}
-        className="bg-background sticky bottom-0 z-10 flex flex-wrap items-center gap-4 py-3"
-      >
-        {/* The symbols every player uses, named for screen readers and on hover. The width
-            stays what the words needed, so nothing beside it moves. */}
-        <Button
-          type="button"
-          variant="outline"
-          className="w-24"
-          aria-label={playing ? "Pause" : "Play"}
-          title={playing ? "Pause" : "Play"}
-          onClick={togglePlay}
-        >
-          {playing ? <Pause /> : <Play />}
-        </Button>
-        <Select
-          value={String(speed)}
-          onValueChange={(v) => changeSpeed(Number(v))}
-        >
-          <SelectTrigger aria-label="Playback speed" className="w-20">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SPEEDS.map((s) => (
-              <SelectItem key={s} value={String(s)}>
-                {s}&times;
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Position
-          frames={sequence.frames}
-          duration={duration}
-          time={time}
-          playing={playing}
-          scrub={scrub}
-          videos={videos}
-          scrubbing={scrubRef}
-          onScrub={scrubTo}
-          onEndScrub={endScrub}
-          onStep={stepTo}
-        />
-        {/* The hint on the group, which a disabled button would not show on hover. */}
+      <div className="sticky bottom-0 z-10">
+        <DownloadNotice downloads={downloads} />
         <div
-          role="group"
-          aria-label="Zoom"
-          title="Pinch, or scroll with Ctrl or ⌘ held, over a pane to zoom; double-click a pane to zoom in or back. Zoomed in, drag or scroll to look around. The + and - keys zoom, 0 shows the whole frame."
-          className="flex items-center gap-1"
+          ref={transport}
+          className="bg-background flex flex-wrap items-center gap-4 py-3"
         >
+          {/* The symbols every player uses, named for screen readers and on hover. The width
+            stays what the words needed, so nothing beside it moves. */}
           <Button
             type="button"
             variant="outline"
-            size="icon-sm"
-            aria-label="Zoom out"
-            className="size-8"
-            disabled={zoom <= 1}
-            onClick={() =>
-              changeView(zoomAbout(view.current, view.current.zoom / ZOOM_STEP))
-            }
+            className="w-24"
+            aria-label={playing ? "Pause" : "Play"}
+            title={playing ? "Pause" : "Play"}
+            onClick={togglePlay}
           >
-            <ZoomOut />
+            {playing ? <Pause /> : <Play />}
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            aria-label={`Zoom ${zoomLabel(zoom)}, show the whole frame`}
-            className="text-muted-foreground w-12 font-mono text-xs tabular-nums"
-            disabled={zoom <= 1}
-            onClick={() => changeView(WHOLE_FRAME)}
+          <Select
+            value={String(speed)}
+            onValueChange={(v) => changeSpeed(Number(v))}
           >
-            {zoomLabel(zoom)}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            aria-label="Zoom in"
-            className="size-8"
-            disabled={zoom >= MAX_ZOOM}
-            onClick={() =>
-              changeView(zoomAbout(view.current, view.current.zoom * ZOOM_STEP))
-            }
+            <SelectTrigger aria-label="Playback speed" className="w-20">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SPEEDS.map((s) => (
+                <SelectItem key={s} value={String(s)}>
+                  {s}&times;
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Position
+            frames={sequence.frames}
+            duration={duration}
+            time={time}
+            playing={playing}
+            scrub={scrub}
+            videos={videos}
+            scrubbing={scrubRef}
+            onScrub={scrubTo}
+            onEndScrub={endScrub}
+            onStep={stepTo}
+          />
+          {/* The hint on the group, which a disabled button would not show on hover. */}
+          <div
+            role="group"
+            aria-label="Zoom"
+            title="Pinch, or scroll with Ctrl or ⌘ held, over a pane to zoom; double-click a pane to zoom in or back. Zoomed in, drag or scroll to look around. The + and - keys zoom, 0 shows the whole frame."
+            className="flex items-center gap-1"
           >
-            <ZoomIn />
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label="Zoom out"
+              className="size-8"
+              disabled={zoom <= 1}
+              onClick={() =>
+                changeView(
+                  zoomAbout(view.current, view.current.zoom / ZOOM_STEP),
+                )
+              }
+            >
+              <ZoomOut />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={`Zoom ${zoomLabel(zoom)}, show the whole frame`}
+              className="text-muted-foreground w-12 font-mono text-xs tabular-nums"
+              disabled={zoom <= 1}
+              onClick={() => changeView(WHOLE_FRAME)}
+            >
+              {zoomLabel(zoom)}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label="Zoom in"
+              className="size-8"
+              disabled={zoom >= MAX_ZOOM}
+              onClick={() =>
+                changeView(
+                  zoomAbout(view.current, view.current.zoom * ZOOM_STEP),
+                )
+              }
+            >
+              <ZoomIn />
+            </Button>
+          </div>
+          {/* The sequence's videos, beside the zoom, which also acts on every pane at once. */}
+          {names.length > 0 && (
+            <DownloadMenu sequence={sequence} downloads={downloads} />
+          )}
+          {/* Here rather than beside the panes, where it took a column's width from them. */}
+          {names.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={addPane}
+              disabled={unshown === undefined || panes.length >= MAX_PANES}
+              className="text-muted-foreground border-dashed"
+            >
+              {unshown === undefined
+                ? "All streams shown"
+                : panes.length >= MAX_PANES
+                  ? `${MAX_PANES} panes at most`
+                  : "Add pane"}
+            </Button>
+          )}
         </div>
-        {/* Here rather than beside the panes, where it took a column's width from them. */}
-        {names.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addPane}
-            disabled={unshown === undefined || panes.length >= MAX_PANES}
-            className="text-muted-foreground border-dashed"
-          >
-            {unshown === undefined
-              ? "All streams shown"
-              : panes.length >= MAX_PANES
-                ? `${MAX_PANES} panes at most`
-                : "Add pane"}
-          </Button>
-        )}
       </div>
     </div>
   );

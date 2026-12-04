@@ -7,7 +7,7 @@ related: [cli, dataset-layout, generate-a-dataset]
 
 # HTTP API reference
 
-Four endpoints. They mount the libraries Stage A built and generate Stage B sequences on demand,
+Six endpoints. They mount the libraries Stage A built and generate Stage B sequences on demand,
 from whichever library a request names.
 
 **A generated sequence comes with its bokeh, when torch is installed.** The API renders it in
@@ -193,9 +193,16 @@ curl -X POST http://localhost:8000/sequences \
       "backward": "/sequences/499a2ad706800460/occlusion_back.mp4",
       "overlay_backward": "/sequences/499a2ad706800460/occlusion_back.mp4?overlay=true"
     }
+  },
+  "downloads": {
+    "grid": "/sequences/499a2ad706800460/grid.mp4?download=true",
+    "archive": "/sequences/499a2ad706800460/videos.zip"
   }
 }
 ```
+
+**`downloads` names the two downloads of the whole sequence**, `grid` and `archive`, as paths
+below. A client builds no URL of its own for them.
 
 **Each entry of `streams` is stream info: how the stream can be displayed, not only where it
 is.** `colormaps` is empty when the stream has one rendering, as every stream but
@@ -429,8 +436,40 @@ writes) and `grey` are two renderings of one stream. Each is cached as its own f
 parameter is dropped rather than forking that stream's cache into identical copies. An unknown name
 answers 422 and lists the ones that exist.
 
+**`?download=true` asks for the file as an attachment**, named
+`layerwise-bokeh_<id>_<stream>.mp4`, with `_<colormap>` after the stream for a colormap other
+than the default and `_overlay` for an occlusion mask drawn over the frames. The API answers
+with `Content-Disposition: attachment`, because a browser ignores the `download` attribute of a
+link to another origin. CORS exposes the header, so a page can read the name. Without the
+parameter the file is served as before.
+
 Answers 404 for an unknown sequence, an unknown stream, or an id that is not a 16-character hex
 hash.
+
+## `GET /sequences/{id}/grid.mp4`
+
+Serves every stream of the sequence in one H.264 video, laid out as the preview video on the
+library's Hugging Face dataset card is: three panes to a row, in the fixed order All in focus,
+Bokeh, Occlusion, Alpha, Disparity, Optical flow, each under its name on white. A stream the
+sequence lacks leaves its tile out and the order of the rest holds. Occlusion is the mask over
+the frames, in cyan, and disparity uses the default colormap. `downloads.grid` in the sequence
+response names the URL, with `?download=true`, which saves it as
+`layerwise-bokeh_<id>_grid.mp4`.
+
+The grid is composed from the streams' own videos. Any of them not cached yet is encoded
+first, the occlusion overlay often among them, and the grid then costs one more encode (CRF 12,
+level 5.1). It is cached as `grid.mp4` next to the frames and made again when one of its source
+videos is newer. Answers 404 for an unknown sequence, and 500 when the grid cannot be composed,
+with the reason: ffmpeg's own words or the video it could not read, without the server's folder.
+
+## `GET /sequences/{id}/videos.zip`
+
+Serves a zip of the grid's videos, each named `<stream>.mp4` and rendered as the grid shows it,
+and `grid.mp4`. Its `occlusion.mp4` is therefore the mask over the frames. The videos are
+stored, not compressed, since H.264 does not shrink. It is always an attachment, named
+`layerwise-bokeh_<id>_videos.zip`, cached as `videos.zip` and made again when a member is
+newer. `downloads.archive` in the sequence response names the URL. Answers as the grid does:
+404 for an unknown sequence, 500 when the grid cannot be composed.
 
 ## What a sequence looks like on disk
 
@@ -448,7 +487,9 @@ $LAYERWISE_BOKEH_DATA_ROOT/sequences/<id>/
 ├── all_in_focus.mp4              written on first request
 ├── disparity.mp4                 written on first request, Spectral
 ├── disparity.grey.mp4            written if `grey` is ever asked for
-└── occlusion.overlay-cyan.mp4    written if the overlay is ever asked for
+├── occlusion.overlay-cyan.mp4    written if the overlay, the grid or the zip is ever asked for
+├── grid.mp4                      written if the grid or the zip is ever asked for
+└── videos.zip                    written if the zip is ever asked for
 ```
 
 The three stream directories are the layout in [dataset-layout](dataset-layout.md), without the
@@ -465,9 +506,10 @@ Deliberate, and worth knowing before the library or the audience grows.
 **Nothing evicts `sequences/`.** It grows until someone deletes it. Storage depends on the
 scene and optional streams. A one-object, 80-frame, 512 px sequence used about 26 MiB for
 `all_in_focus`, `alpha` and `disparity` frames, plus about 0.7 MiB for their CRF 17 MP4s.
-Bokeh, flow and layers add to that. Deleting the directory is safe: every sequence is
-reproducible from its library, its seed and the settings its request named, which
-`sequence.json` records. That is the same reason [dataset-layout](dataset-layout.md) treats
+Bokeh, flow and layers add to that, and so do `grid.mp4` and `videos.zip` once a download
+asks for them: the zip is a second copy of the grid and of each video in it. Deleting the
+directory is safe: every sequence is reproducible from its library, its seed and the settings
+its request named, which `sequence.json` records. That is the same reason [dataset-layout](dataset-layout.md) treats
 frames as disposable and the library as the thing to keep.
 
 **Each bokeh strength asked for stores a whole sequence.** k names the sequence, so a second k

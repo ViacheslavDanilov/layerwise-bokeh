@@ -25,6 +25,7 @@ import queue
 import re
 import tempfile
 import threading
+import zipfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Annotated, Any, Self
@@ -42,6 +43,7 @@ from pydantic import (
     model_validator,
 )
 
+from layerwise_bokeh.api._downloads import GridError, build_grid, grid_streams
 from layerwise_bokeh.api._library import (
     DuplicateLibraryError,
     LibrarySummary,
@@ -169,6 +171,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=list(settings.cors_origins),
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["content-type"],
+        # A page on another origin can read the saved file's name only if it is exposed.
+        expose_headers=["content-disposition"],
     )
     application.include_router(router)
     return application
@@ -253,6 +257,15 @@ class StreamInfo(BaseModel):
     overlay_backward: str | None
 
 
+class Downloads(BaseModel):
+    """Where a sequence's downloads are, so a client builds no URL of its own."""
+
+    #: One video of every stream, as the Hub card lays them out.
+    grid: str
+    #: A zip of every stream's video and the grid.
+    archive: str
+
+
 class SequenceResponse(BaseModel):
     id: str
     #: The library it was generated from, so a client can label what is on screen
@@ -270,6 +283,7 @@ class SequenceResponse(BaseModel):
     #: cannot drift from what the alpha video actually paints.
     object_colors: list[str]
     streams: dict[str, StreamInfo]
+    downloads: Downloads
 
 
 def _mounted_libraries(settings: Settings) -> list[LibrarySummary]:
@@ -430,6 +444,10 @@ def _sequence_response(
             for stream in streams
             if stream not in _BACKWARD.values()
         },
+        downloads=Downloads(
+            grid=f"/sequences/{result.id}/grid.mp4?download=true",
+            archive=f"/sequences/{result.id}/videos.zip",
+        ),
     )
 
 
@@ -470,12 +488,218 @@ def _streamed(
         yield (json.dumps(event) + "\n").encode()
 
 
+def _sequence_dir(sequence_id: str) -> Path:
+    """The directory of a sequence, or a 404 when there is none."""
+    sequence_dir = load_settings().sequences / sequence_id
+    if not (sequence_dir / "sequence.json").is_file():
+        raise HTTPException(status_code=404, detail=f"no sequence {sequence_id}")
+    return sequence_dir
+
+
+def _stale(target: Path, sources: list[Path]) -> bool:
+    """Whether any of ``sources`` changed after ``target`` was written.
+
+    A directory counts by its ctime too, because the renderer renames ``bokeh/`` into
+    place and a rename moves only that.
+    """
+    if not target.is_file():
+        return True
+    made = target.stat().st_mtime
+    return any(
+        max(changed.st_mtime, changed.st_ctime) > made
+        for changed in (path.stat() for path in sources if path.exists())
+    )
+
+
+_BUILD_LOCKS: dict[Path, threading.Lock] = {}
+_BUILD_LOCKS_GUARD = threading.Lock()
+
+
+def _ensure_file(
+    target: Path,
+    suffix: str,
+    sources: list[Path],
+    write: Callable[[Path], None],
+) -> None:
+    """Make ``target`` with ``write`` unless it is there and newer than ``sources``.
+
+    One build per file at a time: a second request for the same file waits for the first and
+    then finds it made, instead of running the encoder again. The file is written beside
+    itself and renamed into place, so a request that does not wait still serves a complete
+    file. Writing straight to ``target`` leaves a path that exists but is half-written, and
+    ``is_file()`` cannot tell the difference. Two panes showing one stream, or a reload
+    during the first encode, both reach this.
+    """
+    if not _stale(target, sources):
+        return
+    with _BUILD_LOCKS_GUARD:
+        lock = _BUILD_LOCKS.setdefault(target, threading.Lock())
+    with lock:
+        if not _stale(target, sources):
+            return
+        with tempfile.NamedTemporaryFile(
+            dir=target.parent,
+            prefix=f".{target.stem}-",
+            suffix=suffix,
+            delete=False,
+        ) as handle:
+            partial = Path(handle.name)
+        try:
+            write(partial)
+            os.replace(partial, target)
+        finally:
+            partial.unlink(missing_ok=True)
+
+
+def _rendering(colormap: str, over_frames: bool) -> str:
+    """The name of a stream's rendering when it is not the default one, else empty."""
+    if over_frames:
+        return "overlay"
+    return "" if colormap == DEFAULT_COLORMAP else colormap
+
+
+def _stream_video(
+    sequence_dir: Path,
+    stream: str,
+    colormap: str = DEFAULT_COLORMAP,
+    over_frames: bool = False,
+) -> Path:
+    """The encoded video of a stream, made now when there is none or its frames changed.
+
+    Encoded on the first request and kept next to the frames, so the second request is a
+    file read. It is made again when the frames are newer than the video: a renderer run
+    again replaces bokeh/ whole, and the encode of the first render would otherwise be
+    served for good.
+    """
+    rendering = _rendering(colormap, over_frames)
+    suffix = _OVERLAY_SUFFIX if over_frames else f".{rendering}" if rendering else ""
+    video = sequence_dir / f"{stream}{suffix}.mp4"
+    frames_dir = sequence_dir / stream
+    frames = list_stream_frames(sequence_dir, stream)
+    if not frames:
+        if video.is_file():
+            return video
+        raise HTTPException(
+            status_code=404,
+            detail=f"sequence {sequence_dir.name} has no {stream}",
+        )
+    background = (
+        list_stream_frames(sequence_dir, "all_in_focus") if over_frames else None
+    )
+    _ensure_file(
+        video,
+        ".mp4",
+        [frames_dir] if frames_dir.is_dir() else [],
+        lambda partial: encode_stream(
+            frames,
+            partial,
+            _FPS,
+            _QUALITY,
+            stream,
+            colormap,
+            background=background,
+        ),
+    )
+    return video
+
+
+def _attachment(video: Path, name: str, download: bool) -> FileResponse:
+    """The file, saved under ``name`` when ``download`` asks for it and shown otherwise.
+
+    A browser ignores the ``download`` attribute of a link to another origin, and the API
+    is one, so the header is what makes the file save.
+    """
+    return FileResponse(
+        video,
+        media_type="video/mp4",
+        filename=name if download else None,
+        content_disposition_type="attachment",
+    )
+
+
+def _download_name(sequence_id: str, stream: str, variant: str = "") -> str:
+    return f"layerwise-bokeh_{sequence_id}_{stream}{variant}.mp4"
+
+
+def _grid_sources(sequence_dir: Path) -> list[tuple[str, Path]]:
+    """Each stream of the grid with its video, encoding the ones not yet encoded.
+
+    The occlusion mask is the one drawn over the frames, in cyan; every other stream is as
+    the demo's pane opens it. A stream whose folder holds no frames leaves its tile out.
+    """
+    return [
+        (stream, _stream_video(sequence_dir, stream, over_frames=stream == OCCLUSION))
+        for stream in grid_streams(video_streams(sequence_dir))
+        if list_stream_frames(sequence_dir, stream)
+    ]
+
+
+def _grid_video(sequence_dir: Path, sources: list[tuple[str, Path]]) -> Path:
+    grid = sequence_dir / "grid.mp4"
+
+    def write(partial: Path) -> None:
+        try:
+            build_grid(sources, partial, _FPS)
+        except GridError as exc:
+            raise HTTPException(
+                status_code=500, detail=f"could not compose the grid: {exc}"
+            ) from exc
+
+    _ensure_file(grid, ".mp4", [video for _, video in sources], write)
+    return grid
+
+
+@router.get("/sequences/{sequence_id}/grid.mp4")
+def read_sequence_grid(
+    sequence_id: Annotated[str, PathParam(pattern=r"^[0-9a-f]{16}$")],
+    download: bool = False,
+) -> FileResponse:
+    """Serve every stream of a sequence in one video, in the Hub card's layout.
+
+    Composed from the streams' own videos on the first request and kept next to them, so
+    the second request is a file read. ``download`` asks for it as an attachment.
+    """
+    sequence_dir = _sequence_dir(sequence_id)
+    sources = _grid_sources(sequence_dir)
+    video = _grid_video(sequence_dir, sources)
+    return _attachment(video, _download_name(sequence_id, "grid"), download)
+
+
+@router.get("/sequences/{sequence_id}/videos.zip")
+def read_sequence_archive(
+    sequence_id: Annotated[str, PathParam(pattern=r"^[0-9a-f]{16}$")],
+) -> FileResponse:
+    """Serve every stream's video, and the grid, in one zip.
+
+    Stored rather than compressed, since H.264 does not shrink. Kept next to the videos and
+    made again when one of them is newer.
+    """
+    sequence_dir = _sequence_dir(sequence_id)
+    sources = _grid_sources(sequence_dir)
+    members = [*sources, ("grid", _grid_video(sequence_dir, sources))]
+    archive = sequence_dir / "videos.zip"
+
+    def write(partial: Path) -> None:
+        with zipfile.ZipFile(partial, "w", zipfile.ZIP_STORED) as bundle:
+            for stream, video in members:
+                bundle.write(video, f"{stream}.mp4")
+
+    _ensure_file(archive, ".zip", [video for _, video in members], write)
+    return FileResponse(
+        archive,
+        media_type="application/zip",
+        filename=f"layerwise-bokeh_{sequence_id}_videos.zip",
+        content_disposition_type="attachment",
+    )
+
+
 @router.get("/sequences/{sequence_id}/{stream}.mp4")
 def read_sequence_video(
     sequence_id: Annotated[str, PathParam(pattern=r"^[0-9a-f]{16}$")],
     stream: str,
     colormap: Annotated[str, Query(pattern=r"^[a-z_]+$")] = DEFAULT_COLORMAP,
     overlay: str = "false",
+    download: bool = False,
 ) -> FileResponse:
     """Serve one stream as H.264.
 
@@ -490,6 +714,9 @@ def read_sequence_video(
     parameter is dropped rather than forking that stream's cache into identical copies.
     `overlay` is read as a yes or no for the masks alone, so whatever another stream's URL
     carries in it, that URL answers as it did before the parameter existed.
+
+    `download` asks for the file as an attachment, named after the stream and the
+    rendering.
     """
     if stream not in (*VIDEO_STREAMS, *OPTIONAL_STREAMS):
         raise HTTPException(status_code=404, detail=f"no video for stream {stream!r}")
@@ -510,61 +737,15 @@ def read_sequence_video(
                 detail=f"overlay is a yes or no, not {overlay!r}",
             ) from exc
 
-    settings = load_settings()
-    sequence_dir = settings.sequences / sequence_id
-    if not (sequence_dir / "sequence.json").is_file():
-        raise HTTPException(status_code=404, detail=f"no sequence {sequence_id}")
-
-    suffix = "" if colormap == DEFAULT_COLORMAP else f".{colormap}"
-    if over_frames:
-        suffix = _OVERLAY_SUFFIX
-    video = sequence_dir / f"{stream}{suffix}.mp4"
-    # Re-encoded when the frames are newer than the video: a renderer run again replaces
-    # bokeh/ whole, and the encode of the first render would otherwise be served for good.
-    # The ctime too, because the renderer renames bokeh/ into place and a rename moves only
-    # that.
-    frames_dir = sequence_dir / stream
-    stale = False
-    if video.is_file() and frames_dir.is_dir():
-        changed = frames_dir.stat()
-        stale = max(changed.st_mtime, changed.st_ctime) > video.stat().st_mtime
-    if not video.is_file() or stale:
-        frames = list_stream_frames(sequence_dir, stream)
-        if not frames:
-            raise HTTPException(
-                status_code=404,
-                detail=f"sequence {sequence_id} has no {stream}",
-            )
-        # Encode beside the destination and rename, so a second request arriving
-        # mid-encode either waits for nothing or serves a complete file. Writing
-        # straight to `video` leaves a path that exists but is half-written, and
-        # `is_file()` cannot tell the difference. Two panes showing one stream, or a
-        # reload during the first encode, both reach this.
-        with tempfile.NamedTemporaryFile(
-            dir=sequence_dir,
-            prefix=f".{stream}-",
-            suffix=".mp4",
-            delete=False,
-        ) as handle:
-            partial = Path(handle.name)
-        background = (
-            list_stream_frames(sequence_dir, "all_in_focus") if over_frames else None
-        )
-        try:
-            encode_stream(
-                frames,
-                partial,
-                _FPS,
-                _QUALITY,
-                stream,
-                colormap,
-                background=background,
-            )
-            os.replace(partial, video)
-        finally:
-            partial.unlink(missing_ok=True)
-
-    return FileResponse(video, media_type="video/mp4")
+    video = _stream_video(_sequence_dir(sequence_id), stream, colormap, over_frames)
+    variant = (
+        "_overlay"
+        if over_frames
+        else ""
+        if colormap == DEFAULT_COLORMAP
+        else f"_{colormap}"
+    )
+    return _attachment(video, _download_name(sequence_id, stream, variant), download)
 
 
 app = create_app()

@@ -82,6 +82,15 @@ without rebuilding.
   "All streams shown". A repeat comes from switching an open pane's stream. The occlusion
   mask opens no pane of its own, so a sequence opens with the panes it always did; "Add
   pane" or a pane's stream picker shows it.
+- **Download**: the download button in each pane's header saves the video that pane plays,
+  in the colormap, over the frames and in the direction it shows. The Download menu in the
+  transport saves the grid video, every stream in one video under its caption in the Hub
+  card's layout, or a zip of every stream's video and the grid. The API makes the grid and
+  the zip the first time they are asked for, which takes seconds to tens of seconds, so the
+  button shows a spinner and ignores another press until the file arrives; a failure shows the
+  API's reason above the transport until it is dismissed. The files are named
+  `layerwise-bokeh_<id>_<stream>.mp4`, with `_grey` or `_overlay` after the stream for those
+  renderings, `..._grid.mp4` and `..._videos.zip`, by the API.
 - **Arrange**: drag a pane by the grip in its header to a place between panes, where a
   line shows where it will go, or focus the grip and press the left or right arrow;
   playback goes on in step.
