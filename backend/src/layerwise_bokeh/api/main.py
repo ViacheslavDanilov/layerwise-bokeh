@@ -82,10 +82,6 @@ _FPS = 24
 _QUALITY = 10
 DEFAULT_COLORMAP = "spectral_r"
 
-#: Listed for the demo's stream picker, without a pane of its own, so the panes a
-#: sequence opens with stay the ones they were before the occlusion mask was served.
-_PICKER_ONLY = (OCCLUSION,)
-
 #: Each forward motion stream and its backward one, which the demo offers as the other
 #: direction of the forward stream rather than as a stream of its own.
 _BACKWARD = {FLOW: FLOW_BACK, OCCLUSION: OCCLUSION_BACK}
@@ -243,9 +239,6 @@ class StreamInfo(BaseModel):
     #: order of `colormaps`, so adding one whose name sorts last cannot silently
     #: change what a client shows.
     default: str | None
-    #: Whether the demo opens a pane for this stream on its own. The others wait in its
-    #: stream picker.
-    opens_pane: bool
     #: The stream drawn over the frames it describes, for the occlusion mask, or null.
     overlay: str | None
     #: The same motion the other way, for the optical flow and the occlusion mask: where
@@ -422,7 +415,6 @@ def _sequence_response(
                 url=f"/sequences/{result.id}/{stream}.mp4",
                 colormaps=sorted(COLORMAPS) if stream == "disparity" else [],
                 default=DEFAULT_COLORMAP if stream == "disparity" else None,
-                opens_pane=stream not in _PICKER_ONLY,
                 overlay=(
                     f"/sequences/{result.id}/{stream}.mp4?overlay=true"
                     if stream == OCCLUSION

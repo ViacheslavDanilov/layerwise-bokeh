@@ -24,9 +24,6 @@ export type StreamInfo = {
   colormaps: string[];
   /** Which of `colormaps` `url` already renders. */
   default: string | null;
-  /** Whether the viewer opens a pane for the stream on its own, rather than leave it to
-   *  the stream picker. */
-  opens_pane: boolean;
   /** The stream drawn over the frames it describes, for the occlusion mask, or null. */
   overlay: string | null;
   /** The same motion the other way, for the optical flow and the occlusion mask: where

@@ -654,18 +654,14 @@ export function Viewer({
   }, []);
 
   // A stream the server did not list for the last sequence gets a pane of its own while
-  // there is room: bokeh appears this way, when a sequence that had none is asked for again
-  // with it. Only a stream new since the last sequence, so a closed pane stays
-  // closed while the streams do not change, and only one the server says opens a pane: the
-  // rest wait in the stream picker.
+  // there is room, in the order the server lists them: bokeh appears this way, when a
+  // sequence that had none is asked for again with it. Only a stream new since the last
+  // sequence, so a closed pane stays closed while the streams do not change.
   const [knownStreams, setKnownStreams] = useState<string[]>([]);
   if (names.join(",") !== knownStreams.join(",")) {
     setKnownStreams(names);
     const appeared = names.filter(
-      (n) =>
-        sequence?.streams[n].opens_pane !== false &&
-        !knownStreams.includes(n) &&
-        !panes.some((p) => p.stream === n),
+      (n) => !knownStreams.includes(n) && !panes.some((p) => p.stream === n),
     );
     const room = MAX_PANES - panes.length;
     if (appeared.length > 0 && room > 0) {

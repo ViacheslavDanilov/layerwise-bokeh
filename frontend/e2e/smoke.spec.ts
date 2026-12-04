@@ -26,13 +26,17 @@ async function openPage(page: Page) {
   await expect(picker).toHaveText(`${E2E_SIZE} × ${E2E_SIZE}`);
 }
 
-/** Generate with the current parameters, optionally choosing a seed first. */
+/**
+ * Generate with the current parameters, optionally choosing a seed first. The API here
+ * renders no bokeh, so a sequence opens five panes: all_in_focus, occlusion, alpha,
+ * disparity and flow.
+ */
 async function generateSequence(page: Page, seed?: number) {
   if (seed !== undefined)
     await page.getByRole("spinbutton", { name: "Seed" }).fill(String(seed));
   await page.getByRole("button", { name: "Generate sequence" }).click();
   const videos = page.locator("video");
-  await expect(videos).toHaveCount(4, { timeout: 60_000 });
+  await expect(videos).toHaveCount(5, { timeout: 60_000 });
   return videos;
 }
 
@@ -87,6 +91,18 @@ function streamsInOrder(page: Page): Promise<string[]> {
   return page.getByRole("combobox", { name: "Stream" }).allInnerTexts();
 }
 
+/**
+ * The panes a sequence opens with where the API renders no bokeh, as in these tests, left to
+ * right: the Hub card's order, bokeh's place left out.
+ */
+const OPENED = [
+  "All in focus",
+  "Occlusion",
+  "Alpha",
+  "Disparity",
+  "Optical flow",
+];
+
 /** Start a native grip drag without dropping, so its feedback can be checked. */
 async function startPaneDrag(page: Page, name: string) {
   const grip = page.getByRole("button", { name: `Move ${name} pane` });
@@ -127,10 +143,11 @@ async function expectFullStreamLabels(page: Page, labels: string[]) {
 test("generates a sequence and decodes every stream", async ({ page }) => {
   await openPage(page);
 
-  // all_in_focus, alpha, disparity and flow: one pane per stream the sequence has.
+  // all_in_focus, occlusion, alpha, disparity and flow: one pane per stream the sequence
+  // has.
   const videos = await generateSequence(page);
   await expect(
-    page.getByRole("combobox", { name: "Stream" }).nth(3),
+    page.getByRole("combobox", { name: "Stream" }).nth(4),
   ).toHaveText("Optical flow");
 
   await waitForDecoded(videos);
@@ -157,7 +174,7 @@ test("sets every pane to the chosen speed", async ({ page }) => {
 
   await page.getByRole("combobox", { name: "Playback speed" }).click();
   await page.getByRole("option", { name: "0.5×" }).click();
-  await expect.poll(rates).toEqual([0.5, 0.5, 0.5, 0.5]);
+  await expect.poll(rates).toEqual([0.5, 0.5, 0.5, 0.5, 0.5]);
 
   await page.getByRole("combobox", { name: "Stream" }).first().click();
   await page.getByRole("option", { name: "Disparity" }).click();
@@ -166,7 +183,7 @@ test("sets every pane to the chosen speed", async ({ page }) => {
       videos.first().evaluate((el) => (el as HTMLVideoElement).currentSrc),
     )
     .toContain("disparity");
-  await expect.poll(rates).toEqual([0.5, 0.5, 0.5, 0.5]);
+  await expect.poll(rates).toEqual([0.5, 0.5, 0.5, 0.5, 0.5]);
 });
 
 /**
@@ -196,7 +213,7 @@ test("shows the play and pause symbols on the transport button", async ({
     await videos.evaluateAll((els) =>
       els.map((el) => (el as HTMLVideoElement).paused),
     ),
-  ).toEqual([false, false, false, false]);
+  ).toEqual([false, false, false, false, false]);
 
   // The keyboard works it as before: Enter on the focused button.
   await page.keyboard.press("Enter");
@@ -208,7 +225,7 @@ test("shows the play and pause symbols on the transport button", async ({
         els.map((el) => (el as HTMLVideoElement).paused),
       ),
     )
-    .toEqual([true, true, true, true]);
+    .toEqual([true, true, true, true, true]);
 });
 
 /**
@@ -328,31 +345,23 @@ test("leaves the parameters in another tab as they are", async ({
 });
 
 /**
- * Five panes are too many for one row beside the parameters in a 1280 px window, so they
- * wrap, and into rows of three and two rather than four and one.
+ * Five panes, which a sequence without bokeh opens with, are too many for one row beside
+ * the parameters in a 1280 px window, so they wrap, and into rows of three and two rather
+ * than four and one.
  */
 test("wraps five panes into rows of three and two", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openPage(page);
-  // A seed of its own: this test writes into its sequence.
-  const videos = await generateSequence(page, 41);
-  const labels = ["All in focus", "Alpha", "Disparity", "Optical flow"];
+  const videos = await generateSequence(page);
+  const labels = [
+    "All in focus",
+    "Occlusion",
+    "Alpha",
+    "Disparity",
+    "Optical flow",
+  ];
   await expectFullStreamLabels(page, labels);
-  const generate = page.getByRole("button", { name: "Generate sequence" });
-
-  // A fifth stream, since a pane is added only for a stream not on screen.
-  await fakeBokeh(page);
-  await generate.click();
-  await expect(videos).toHaveCount(5, { timeout: 60_000 });
-  await expect(
-    page.getByRole("combobox", { name: "Stream" }).nth(4),
-  ).toHaveText("Bokeh");
-  await expect
-    .poll(
-      () => videos.nth(4).evaluate((el) => (el as HTMLVideoElement).readyState),
-      { timeout: 60_000 },
-    )
-    .toBeGreaterThanOrEqual(2);
+  await waitForDecoded(videos);
 
   const rows = async () => {
     const tops = await videos.evaluateAll((els) =>
@@ -363,7 +372,7 @@ test("wraps five panes into rows of three and two", async ({ page }) => {
     );
   };
   await expect.poll(rows).toEqual([3, 2]);
-  await expectFullStreamLabels(page, [...labels, "Bokeh"]);
+  await expectFullStreamLabels(page, labels);
 
   // Two rows share the available height. Reduce it to reach the grid's 200 px minimum.
   const paneWidth = (await videos.first().boundingBox())!.width;
@@ -374,7 +383,7 @@ test("wraps five panes into rows of three and two", async ({ page }) => {
   await expect
     .poll(async () => (await videos.first().boundingBox())!.width)
     .toBe(200);
-  await expectFullStreamLabels(page, [...labels, "Bokeh"]);
+  await expectFullStreamLabels(page, labels);
 
   // Too low a window to show them all at a useful size: the panes take the width and the
   // page scrolls instead, and the rows still come out even, where four would fit across.
@@ -409,7 +418,7 @@ test("shows the steps of a generation, then what is on screen", async ({
   await expect(progress).toBeHidden({ timeout: 60_000 });
 
   const videos = page.locator("video");
-  await expect(videos).toHaveCount(4);
+  await expect(videos).toHaveCount(5);
   await expect(page.getByText("Preparing video")).toHaveCount(0, {
     timeout: 60_000,
   });
@@ -660,7 +669,7 @@ test("fills one progress bar for the whole generation", async ({ page }) => {
   expectOneSteadyBar(await takeBar(page), "empty");
 
   const videos = page.locator("video");
-  await expect(videos).toHaveCount(4, { timeout: 60_000 });
+  await expect(videos).toHaveCount(5, { timeout: 60_000 });
   const top = () =>
     videos.first().evaluate((el) => Math.round(el.getBoundingClientRect().top));
   const before = await top();
@@ -687,7 +696,7 @@ test("fits generation progress at 390 px without shifting the bar", async ({
   await expect(progress).toBeVisible();
   await expect(progress).toBeHidden({ timeout: 60_000 });
   expectOneSteadyBox(await takeBar(page), "empty");
-  await expect(page.locator("video")).toHaveCount(4);
+  await expect(page.locator("video")).toHaveCount(5);
   // On a phone each pane's header, picker and close button included, fits its pane.
   await expect
     .poll(() =>
@@ -697,7 +706,7 @@ test("fits generation progress at 390 px without shifting the bar", async ({
           els.map((el) => el.scrollWidth <= el.clientWidth),
         ),
     )
-    .toEqual([true, true, true, true]);
+    .toEqual([true, true, true, true, true]);
 
   await generate.click();
   await expect(progress).toBeVisible();
@@ -837,12 +846,7 @@ test("moves a pane before the first pane and after the last", async ({
   await page.setViewportSize({ width: 1920, height: 720 });
   await openPage(page);
   await generateSequence(page);
-  expect(await streamsInOrder(page)).toEqual([
-    "All in focus",
-    "Alpha",
-    "Disparity",
-    "Optical flow",
-  ]);
+  expect(await streamsInOrder(page)).toEqual(OPENED);
 
   const first = page.getByRole("figure").first();
   const firstBox = (await first.boundingBox())!;
@@ -851,16 +855,20 @@ test("moves a pane before the first pane and after the last", async ({
     .dragTo(first, { targetPosition: { x: firstBox.width / 4, y: 64 } });
   await expect
     .poll(() => streamsInOrder(page))
-    .toEqual(["Optical flow", "All in focus", "Alpha", "Disparity"]);
+    .toEqual([
+      "Optical flow",
+      "All in focus",
+      "Occlusion",
+      "Alpha",
+      "Disparity",
+    ]);
 
   const last = page.getByRole("figure").last();
   const lastBox = (await last.boundingBox())!;
   await page
     .getByRole("button", { name: "Move Optical flow pane" })
     .dragTo(last, { targetPosition: { x: (lastBox.width * 3) / 4, y: 64 } });
-  await expect
-    .poll(() => streamsInOrder(page))
-    .toEqual(["All in focus", "Alpha", "Disparity", "Optical flow"]);
+  await expect.poll(() => streamsInOrder(page)).toEqual(OPENED);
 });
 
 /** A pane's halves mean before and after, even when the drag comes from the other side. */
@@ -871,7 +879,7 @@ test("inserts on the chosen side regardless of drag direction", async ({
   await openPage(page);
   await generateSequence(page);
   const figures = page.getByRole("figure");
-  const disparity = figures.nth(2);
+  const disparity = figures.nth(3);
   const disparityBox = (await disparity.boundingBox())!;
   await page
     .getByRole("button", { name: "Move All in focus pane" })
@@ -880,18 +888,30 @@ test("inserts on the chosen side regardless of drag direction", async ({
     });
   await expect
     .poll(() => streamsInOrder(page))
-    .toEqual(["Alpha", "All in focus", "Disparity", "Optical flow"]);
+    .toEqual([
+      "Occlusion",
+      "Alpha",
+      "All in focus",
+      "Disparity",
+      "Optical flow",
+    ]);
 
-  const alpha = figures.first();
-  const alphaBox = (await alpha.boundingBox())!;
+  const occlusion = figures.first();
+  const occlusionBox = (await occlusion.boundingBox())!;
   await page
     .getByRole("button", { name: "Move Optical flow pane" })
-    .dragTo(alpha, {
-      targetPosition: { x: (alphaBox.width * 3) / 4, y: 64 },
+    .dragTo(occlusion, {
+      targetPosition: { x: (occlusionBox.width * 3) / 4, y: 64 },
     });
   await expect
     .poll(() => streamsInOrder(page))
-    .toEqual(["Alpha", "Optical flow", "All in focus", "Disparity"]);
+    .toEqual([
+      "Occlusion",
+      "Optical flow",
+      "Alpha",
+      "All in focus",
+      "Disparity",
+    ]);
 });
 
 /** The space between figures offers the same insertion as their facing halves. */
@@ -912,7 +932,13 @@ test("inserts a pane dropped in the gap between panes", async ({ page }) => {
   await page.mouse.up();
   await expect
     .poll(() => streamsInOrder(page))
-    .toEqual(["All in focus", "Alpha", "Optical flow", "Disparity"]);
+    .toEqual([
+      "All in focus",
+      "Occlusion",
+      "Optical flow",
+      "Alpha",
+      "Disparity",
+    ]);
   await expect(page.getByTestId("pane-drop-indicator")).toHaveCount(0);
   await expect(figures.nth(2)).toHaveCSS("opacity", "1");
 });
@@ -969,12 +995,7 @@ test("shows insertion feedback and clears it after a drop", async ({
   await page.mouse.up();
   await expect(indicator).toHaveCount(0);
   await expect.poll(opacity).toBe(1);
-  expect(await streamsInOrder(page)).toEqual([
-    "All in focus",
-    "Alpha",
-    "Disparity",
-    "Optical flow",
-  ]);
+  expect(await streamsInOrder(page)).toEqual(OPENED);
 });
 
 /** A shared slot follows the row under the pointer, including the gap between rows. */
@@ -989,14 +1010,14 @@ test("places the insertion line beside the nearest row", async ({ page }) => {
         els.map((el) => el.getBoundingClientRect().top),
       );
       return [
-        boxes[0] === boxes[1],
-        boxes[2] === boxes[3],
-        boxes[2] > boxes[0],
+        boxes[0] === boxes[1] && boxes[1] === boxes[2],
+        boxes[3] === boxes[4],
+        boxes[3] > boxes[0],
       ];
     })
     .toEqual([true, true, true]);
-  const end = (await figures.nth(1).boundingBox())!;
-  const start = (await figures.nth(2).boundingBox())!;
+  const end = (await figures.nth(2).boundingBox())!;
+  const start = (await figures.nth(3).boundingBox())!;
   const indicator = page.getByTestId("pane-drop-indicator");
   await startPaneDrag(page, "Optical flow");
   await page.mouse.move(end.x + end.width * 0.75, end.y + 64, { steps: 10 });
@@ -1021,7 +1042,13 @@ test("places the insertion line beside the nearest row", async ({ page }) => {
   await page.mouse.up();
   await expect
     .poll(() => streamsInOrder(page))
-    .toEqual(["All in focus", "Alpha", "Optical flow", "Disparity"]);
+    .toEqual([
+      "All in focus",
+      "Occlusion",
+      "Alpha",
+      "Optical flow",
+      "Disparity",
+    ]);
   await expect(indicator).toHaveCount(0);
 });
 
@@ -1051,12 +1078,7 @@ test("keeps the order when a pane is dropped outside the grid", async ({
   await expect
     .poll(() => dragged.evaluate((el) => Number(getComputedStyle(el).opacity)))
     .toBe(1);
-  expect(await streamsInOrder(page)).toEqual([
-    "All in focus",
-    "Alpha",
-    "Disparity",
-    "Optical flow",
-  ]);
+  expect(await streamsInOrder(page)).toEqual(OPENED);
 });
 
 /**
@@ -1086,18 +1108,30 @@ test("moves a pane with the arrow keys while the panes play", async ({
   await page.keyboard.press("ArrowRight");
   await expect
     .poll(() => streamsInOrder(page))
-    .toEqual(["Alpha", "Disparity", "All in focus", "Optical flow"]);
+    .toEqual([
+      "Occlusion",
+      "Alpha",
+      "All in focus",
+      "Disparity",
+      "Optical flow",
+    ]);
   await expect(grip).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect
     .poll(() => streamsInOrder(page))
-    .toEqual(["Alpha", "All in focus", "Disparity", "Optical flow"]);
+    .toEqual([
+      "Occlusion",
+      "All in focus",
+      "Alpha",
+      "Disparity",
+      "Optical flow",
+    ]);
   await expect(grip).toBeFocused();
   expect(
     await videos.evaluateAll((els) =>
       els.map((el) => (el as HTMLVideoElement).paused),
     ),
-  ).toEqual([false, false, false, false]);
+  ).toEqual([false, false, false, false, false]);
 
   // In step: still on one frame, give or take the transport's tolerance, and moving.
   const times = () =>
@@ -1115,18 +1149,15 @@ test("moves a pane with the arrow keys while the panes play", async ({
 test("offers no pane once every stream is on screen", async ({ page }) => {
   await openPage(page);
   const videos = await generateSequence(page);
-  // Occlusion opens no pane of its own; "Add pane" offers it. The backward flow is no
-  // stream of its own but a direction of the optical flow, so nothing else is left.
-  const add = page.getByRole("button", { name: "Add pane" });
-  await add.click();
-  await expect(videos).toHaveCount(5);
-  expect((await streamsInOrder(page)).at(-1)).toBe("Occlusion");
+  // Every stream opens a pane. The backward flow is no stream of its own but a direction
+  // of the optical flow, so nothing is left to add.
   await expect(
     page.getByRole("button", { name: "All streams shown" }),
   ).toBeDisabled();
 
   await page.getByRole("button", { name: "Close Alpha pane" }).click();
-  await add.click();
+  await expect(videos).toHaveCount(4);
+  await page.getByRole("button", { name: "Add pane" }).click();
   await expect(videos).toHaveCount(5);
   expect((await streamsInOrder(page)).at(-1)).toBe("Alpha");
   await expect(
@@ -1148,58 +1179,103 @@ test("counts the stream a pane falls back to as shown", async ({ page }) => {
   const videos = await generateSequence(page, 51);
   await fakeBokeh(page);
   await generate.click();
-  await expect(videos).toHaveCount(5, { timeout: 60_000 });
+  await expect(videos).toHaveCount(6, { timeout: 60_000 });
 
   await page.getByRole("button", { name: "Close All in focus pane" }).click();
   await expect(page.getByRole("button", { name: "Add pane" })).toBeEnabled();
 
-  // No bokeh here, so the bokeh pane falls back to all in focus. What is left to add is
-  // the stream that opens no pane of its own, and all in focus is not it.
+  // No bokeh here, so the bokeh pane falls back to all in focus, and counts as showing it:
+  // every stream is on screen, and "Add pane" does not offer all in focus a second time.
   await seed.fill("52");
   await generate.click();
   await expect(page.getByText("seed 52")).toBeVisible({ timeout: 60_000 });
-  const add = page.getByRole("button", { name: "Add pane" });
-  await add.click();
-  expect((await streamsInOrder(page)).at(-1)).toBe("Occlusion");
   await expect(
     page.getByRole("button", { name: "All streams shown" }),
   ).toBeDisabled();
 });
 
-/** Open a pane on a stream that opens none of its own, and wait for it to decode. */
-async function addPaneFor(page: Page, label: string) {
-  const pickers = page.getByRole("combobox", { name: "Stream" });
-  const before = await pickers.count();
-  await page.getByRole("button", { name: "Add pane" }).click();
-  await expect(pickers).toHaveCount(before + 1);
-  const last = pickers.last();
-  if ((await last.innerText()) !== label) {
-    await last.click();
-    await page.getByRole("option", { name: label, exact: true }).click();
-  }
-  await expect(last).toHaveText(label);
-  // "Add pane" puts the pane last.
-  const figure = page.locator("figure").last();
+/**
+ * Bring `target` on screen and wait out the scroll. A focus that scrolls the page closes the
+ * tooltip it has just opened, and the scroll event comes a frame later, so a test that
+ * focuses to open a tooltip does it after this.
+ */
+async function scrollIntoViewSettled(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+}
+
+/**
+ * The pane showing the stream `label` now, once its video has decoded. It is held by its
+ * place, so it stays the same pane when its stream changes.
+ */
+async function paneFor(page: Page, label: string) {
+  const index = (await streamsInOrder(page)).indexOf(label);
+  expect(index, `a pane showing ${label}`).toBeGreaterThanOrEqual(0);
+  const figure = page.locator("figure").nth(index);
   await waitForDecoded(figure.locator("video"));
   return figure;
 }
 
 /**
- * The occlusion mask comes with every sequence, waits in the stream picker rather than open
- * a pane, and decodes as video once a pane shows it.
+ * A sequence opens a pane for each of its streams in the order the API lists them, the Hub
+ * card's order: the page neither sorts them nor leaves one to the stream picker.
  */
-test("shows occlusion from the stream picker", async ({ page }) => {
+test("opens a sequence's panes in the Hub card's order", async ({ page }) => {
   await openPage(page);
-  const videos = await generateSequence(page);
+  await generateSequence(page);
+  await expect(page.getByRole("combobox", { name: "Stream" })).toHaveText(
+    OPENED,
+  );
+});
+
+/**
+ * Bokeh, which the API lists second, opens the sixth pane, and second: six panes, the most
+ * the page allows. The API here renders none, so the list is the real one with the bokeh put
+ * in its place; the file behind it is all in focus, since only the place is under test.
+ */
+test("opens bokeh second among six panes", async ({ page }) => {
+  await page.route("**/sequences", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch();
+    const body = (await response.text())
+      .split("\n")
+      .map((line) => {
+        if (!line.includes('"sequence"')) return line;
+        const event = JSON.parse(line);
+        const { all_in_focus, ...rest } = event.sequence.streams;
+        event.sequence.streams = { all_in_focus, bokeh: all_in_focus, ...rest };
+        return JSON.stringify(event);
+      })
+      .join("\n");
+    await route.fulfill({ response, body });
+  });
+  await openPage(page);
+  await page.getByRole("button", { name: "Generate sequence" }).click();
+  await expect(page.locator("video")).toHaveCount(6, { timeout: 60_000 });
   await expect(page.getByRole("combobox", { name: "Stream" })).toHaveText([
     "All in focus",
-    "Alpha",
-    "Disparity",
-    "Optical flow",
+    "Bokeh",
+    ...OPENED.slice(1),
   ]);
+  // Every stream is on screen.
+  await expect(
+    page.getByRole("button", { name: "All streams shown" }),
+  ).toBeDisabled();
+});
 
-  // The pane opens with the overlay on, as every occlusion pane does.
-  const occlusion = await addPaneFor(page, "Occlusion");
+/**
+ * The occlusion mask comes with every sequence, opens a pane with the others, and decodes
+ * as video, drawn over the frames as every occlusion pane opens.
+ */
+test("opens the occlusion pane on the overlay", async ({ page }) => {
+  await openPage(page);
+  const videos = await generateSequence(page);
+  const occlusion = await paneFor(page, "Occlusion");
   await expect(occlusion.locator("video")).toHaveAttribute(
     "src",
     /occlusion\.mp4\?overlay=true$/,
@@ -1225,13 +1301,7 @@ test("picks the optical flow direction under its pane", async ({ page }) => {
   const video = pane.locator("video");
 
   await pane.getByRole("combobox", { name: "Stream" }).click();
-  await expect(page.getByRole("option")).toHaveText([
-    "All in focus",
-    "Alpha",
-    "Disparity",
-    "Optical flow",
-    "Occlusion",
-  ]);
+  await expect(page.getByRole("option")).toHaveText(OPENED);
   await page.keyboard.press("Escape");
 
   const direction = pane.getByRole("combobox", { name: "Direction" });
@@ -1244,6 +1314,7 @@ test("picks the optical flow direction under its pane", async ({ page }) => {
   await expect(legend).toBeVisible();
   const tooltip = page.getByRole("tooltip");
   await expect(tooltip).toHaveCount(0);
+  await scrollIntoViewSettled(page, legend);
   await direction.focus();
   await page.keyboard.press("Tab");
   await expect(legend).toBeFocused();
@@ -1269,9 +1340,9 @@ test("picks the optical flow direction under its pane", async ({ page }) => {
   const away = (await video.boundingBox())!;
   await page.mouse.move(away.x + 8, away.y + 8, { steps: 10 });
   await expect(tooltip).toHaveCount(0);
-  // Only the flow pane has a direction.
+  // Only the flow and the occlusion panes have a direction, each its own.
   await expect(page.getByRole("combobox", { name: "Direction" })).toHaveCount(
-    1,
+    2,
   );
 
   // A new sequence keeps the direction, as it keeps a colormap.
@@ -1296,7 +1367,7 @@ test("opens the occlusion pane on the overlay and switches it off and back", asy
 }) => {
   await openPage(page);
   await generateSequence(page);
-  const pane = await addPaneFor(page, "Occlusion");
+  const pane = await paneFor(page, "Occlusion");
   const video = pane.locator("video");
   const toggle = pane.getByRole("button", { name: "Overlay" });
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
@@ -1346,16 +1417,7 @@ test("opens the occlusion pane on the overlay and switches it off and back", asy
   // too.
   const tooltip = page.getByRole("tooltip");
   await expect(tooltip).toHaveCount(0);
-  // On screen first: a focus that scrolls the page closes the tooltip it has just opened.
-  await legend.scrollIntoViewIfNeeded();
-  // The scroll event it dispatches comes a frame later, so wait it out, or it closes the
-  // tooltip the Tab below opens.
-  await page.evaluate(
-    () =>
-      new Promise<void>((done) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => done())),
-      ),
-  );
+  await scrollIntoViewSettled(page, legend);
   await toggle.focus();
   await page.keyboard.press("Tab");
   await expect(legend).toBeFocused();
@@ -1400,7 +1462,7 @@ test("opens the occlusion pane on the overlay and switches it off and back", asy
 test("picks the occlusion direction under its pane", async ({ page }) => {
   await openPage(page);
   await generateSequence(page);
-  const pane = await addPaneFor(page, "Occlusion");
+  const pane = await paneFor(page, "Occlusion");
   const video = pane.locator("video");
   const direction = pane.getByRole("combobox", { name: "Direction" });
   const toggle = pane.getByRole("button", { name: "Overlay" });
@@ -1511,14 +1573,14 @@ test("chooses the disparity colormap and its legend", async ({ page }) => {
 /**
  * The seed of the one sequence every six-pane test opens, so the API builds it once. It
  * gets bokeh faked into it, which no other test's sequence may have: the default seed's
- * stays at four streams.
+ * stays at five streams.
  */
 const SIX_PANE_SEED = 81;
 
 /**
- * Open all six streams: bokeh faked into the sequence, and occlusion from "Add pane". The
- * sequence is shared, so it may already have its bokeh from an earlier test: generating
- * it then lists five streams at once, and faking the bokeh again changes nothing.
+ * Open all six streams: bokeh faked into the sequence, which then lists it and opens a pane
+ * for it. The sequence is shared, so it may already have its bokeh from an earlier test:
+ * generating it then opens six panes at once, and faking the bokeh again changes nothing.
  */
 async function openSixPanes(page: Page) {
   await page
@@ -1528,12 +1590,10 @@ async function openSixPanes(page: Page) {
   const videos = page.locator("video");
   await expect
     .poll(() => videos.count(), { timeout: 60_000 })
-    .toBeGreaterThanOrEqual(4);
+    .toBeGreaterThanOrEqual(5);
   await fakeBokeh(page);
   await page.getByRole("button", { name: "Generate sequence" }).click();
-  await expect(videos).toHaveCount(5, { timeout: 60_000 });
-  await addPaneFor(page, "Occlusion");
-  await expect(videos).toHaveCount(6);
+  await expect(videos).toHaveCount(6, { timeout: 60_000 });
   await waitForDecoded(videos);
   return videos;
 }
@@ -2219,11 +2279,11 @@ test("plays on after a drag that is canceled", async ({ page }) => {
     await page.mouse.move(thumb.x + thumb.width / 2, y);
     await page.mouse.down();
     await page.mouse.move(thumb.x + track.width / 4, y, { steps: 5 });
-    expect(await paused(), name).toEqual([true, true, true, true]);
+    expect(await paused(), name).toEqual([true, true, true, true, true]);
     await cancel();
     await expect
       .poll(paused, { message: name })
-      .toEqual([false, false, false, false]);
+      .toEqual([false, false, false, false, false]);
     await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
     await page.mouse.up();
   }
@@ -2276,7 +2336,7 @@ test("keeps a sequence that arrives mid-drag paused", async ({ page }) => {
     await videos.evaluateAll((els) =>
       els.map((el) => (el as HTMLVideoElement).paused),
     ),
-  ).toEqual([true, true, true, true]);
+  ).toEqual([true, true, true, true, true]);
   expect(await times()).toEqual(before);
 });
 
@@ -2290,9 +2350,6 @@ test("keeps the frame when a pane loads another video", async ({ page }) => {
   test.slow();
   await openPage(page);
   const videos = await generateSequence(page);
-  await waitForDecoded(videos);
-  await addPaneFor(page, "Occlusion");
-  await expect(videos).toHaveCount(5);
   await waitForDecoded(videos);
   const slider = page.getByRole("slider", { name: "Position" });
   const counter = page.getByText(/^\d+ \/ 80$/);
@@ -2311,24 +2368,24 @@ test("keeps the frame when a pane loads another video", async ({ page }) => {
       (back) => choose(0, "Stream", back ? "All in focus" : "Disparity"),
     ],
     [
-      "second pane's stream",
+      "occlusion overlay",
       1,
-      (back) => choose(1, "Stream", back ? "Alpha" : "Optical flow"),
+      () => panes.nth(1).getByRole("button", { name: "Overlay" }).click(),
+    ],
+    [
+      "third pane's stream",
+      2,
+      (back) => choose(2, "Stream", back ? "Alpha" : "Optical flow"),
     ],
     [
       "colormap",
-      2,
-      (back) => choose(2, "Colormap", back ? "Spectral" : "Gray"),
+      3,
+      (back) => choose(3, "Colormap", back ? "Spectral" : "Gray"),
     ],
     [
       "flow direction",
-      3,
-      (back) => choose(3, "Direction", back ? "Forward" : "Backward"),
-    ],
-    [
-      "occlusion overlay",
       4,
-      () => panes.nth(4).getByRole("button", { name: "Overlay" }).click(),
+      (back) => choose(4, "Direction", back ? "Forward" : "Backward"),
     ],
   ];
 
@@ -2428,6 +2485,9 @@ test("keeps the frame when a pane moved first loads", async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.keyboard.press("PageUp");
   await expect(page.getByText(/^\d+ \/ 80$/)).toHaveText("31 / 80");
 
+  // Every stream opens a pane, so one is closed and added again to load anew.
+  await page.getByRole("button", { name: "Close Occlusion pane" }).click();
+  await expect(videos).toHaveCount(4);
   await delayVideos(page, 2000);
   await page.getByRole("button", { name: "Add pane" }).click();
   await expect(videos).toHaveCount(5);
@@ -2590,7 +2650,9 @@ test("zooms and moves every pane's view together", async ({ page }) => {
   // Another stream in a pane, and a pane added, show the same region.
   await page.getByRole("combobox", { name: "Stream" }).first().click();
   await page.getByRole("option", { name: "Disparity", exact: true }).click();
-  await addPaneFor(page, "Occlusion");
+  // All in focus is on no pane now, so "Add pane" opens it.
+  await page.getByRole("button", { name: "Add pane" }).click();
+  await expect(page.locator("[data-pane-view]")).toHaveCount(6);
   await expectRegions(page, [0, 0, 0.25, 0.25]);
 
   // Zoomed out about the middle of the view, which the edges then hold.
@@ -2782,7 +2844,7 @@ test("steps a frame zoomed in without the frames from memory", async ({
         ),
       { timeout: 60_000 },
     )
-    .toEqual(Array(4).fill("80"));
+    .toEqual(Array(5).fill("80"));
   await page.keyboard.press("+");
   await expect(
     page.getByRole("button", { name: /show the whole frame$/ }),
@@ -2810,7 +2872,7 @@ test("steps a frame zoomed in without the frames from memory", async ({
         }),
       ),
     )
-    .toEqual([2, 2, 2, 2]);
+    .toEqual([2, 2, 2, 2, 2]);
   expect(
     await page.evaluate(() => (window as unknown as { shown: string[] }).shown),
   ).toEqual([]);
@@ -2823,7 +2885,7 @@ test("steps a frame zoomed in without the frames from memory", async ({
         els.map((el) => (el as HTMLVideoElement).paused),
       ),
     )
-    .toEqual([false, false, false, false]);
+    .toEqual([false, false, false, false, false]);
   await expect(page.getByText(/^\d+ \/ 80$/)).not.toHaveText("3 / 80");
   await expectRegions(page, [0.25, 0.25, 0.75, 0.75]);
 });
@@ -2840,11 +2902,11 @@ test("fits two occlusion panes in different rows on the screen", async ({
   await page.setViewportSize({ width: 1100, height: 900 });
   await openPage(page);
   await generateSequence(page);
-  await addPaneFor(page, "Occlusion");
-  // The second pane, in the first row, shows the stream too.
+  // The occlusion is the second pane, in the first row. The last pane, in the second row,
+  // shows the stream too.
   await page
     .locator("figure")
-    .nth(1)
+    .last()
     .getByRole("combobox", { name: "Stream" })
     .click();
   await page.getByRole("option", { name: "Occlusion", exact: true }).click();
@@ -2894,8 +2956,7 @@ test("keeps the transport on one line wherever the work area allows", async ({
       ),
     }));
 
-  // Every stream on screen, so that "Add pane" reads its longest, "All streams shown".
-  await addPaneFor(page, "Occlusion");
+  // Every stream is on screen, so "Add pane" reads its longest, "All streams shown".
   await expect(
     page.getByRole("button", { name: "All streams shown" }),
   ).toBeVisible();
@@ -2997,7 +3058,6 @@ test("downloads a pane's video, the grid and the zip under the API's names", asy
   ).toBe(`${prefix}_disparity_grey.mp4`);
 
   // The occlusion mask opens on its overlay, and that is the video it downloads.
-  await addPaneFor(page, "Occlusion");
   expect(
     (
       await saved(() =>

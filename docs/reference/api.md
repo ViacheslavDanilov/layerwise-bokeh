@@ -152,16 +152,22 @@ curl -X POST http://localhost:8000/sequences \
       "url": "/sequences/499a2ad706800460/all_in_focus.mp4",
       "colormaps": [],
       "default": null,
-      "opens_pane": true,
       "overlay": null,
       "backward": null,
       "overlay_backward": null
+    },
+    "occlusion": {
+      "url": "/sequences/499a2ad706800460/occlusion.mp4",
+      "colormaps": [],
+      "default": null,
+      "overlay": "/sequences/499a2ad706800460/occlusion.mp4?overlay=true",
+      "backward": "/sequences/499a2ad706800460/occlusion_back.mp4",
+      "overlay_backward": "/sequences/499a2ad706800460/occlusion_back.mp4?overlay=true"
     },
     "alpha": {
       "url": "/sequences/499a2ad706800460/alpha.mp4",
       "colormaps": [],
       "default": null,
-      "opens_pane": true,
       "overlay": null,
       "backward": null,
       "overlay_backward": null
@@ -170,7 +176,6 @@ curl -X POST http://localhost:8000/sequences \
       "url": "/sequences/499a2ad706800460/disparity.mp4",
       "colormaps": ["grey", "spectral_r"],
       "default": "spectral_r",
-      "opens_pane": true,
       "overlay": null,
       "backward": null,
       "overlay_backward": null
@@ -179,19 +184,9 @@ curl -X POST http://localhost:8000/sequences \
       "url": "/sequences/499a2ad706800460/flow.mp4",
       "colormaps": [],
       "default": null,
-      "opens_pane": true,
       "overlay": null,
       "backward": "/sequences/499a2ad706800460/flow_back.mp4",
       "overlay_backward": null
-    },
-    "occlusion": {
-      "url": "/sequences/499a2ad706800460/occlusion.mp4",
-      "colormaps": [],
-      "default": null,
-      "opens_pane": false,
-      "overlay": "/sequences/499a2ad706800460/occlusion.mp4?overlay=true",
-      "backward": "/sequences/499a2ad706800460/occlusion_back.mp4",
-      "overlay_backward": "/sequences/499a2ad706800460/occlusion_back.mp4?overlay=true"
     }
   },
   "downloads": {
@@ -207,14 +202,12 @@ below. A client builds no URL of its own for them.
 **Each entry of `streams` is stream info: how the stream can be displayed, not only where it
 is.** `colormaps` is empty when the stream has one rendering, as every stream but
 `disparity` has. A client that renders
-what `streams` lists needs no change when a stream is added. `bokeh`, `flow` and `occlusion`
-appear here once the sequence has them, in that order, with no colormaps, after the three
-every sequence has. The backward flow and the backward mask are not listed apart: each is
-its forward stream's other direction, under `backward`.
+what `streams` lists needs no change when a stream is added. **The streams come in the
+order the demo opens its panes in, which the download grid and the Hub card share:** all in
+focus, bokeh, occlusion, alpha, disparity, optical flow. `bokeh` is missing from a sequence
+that has none yet, and the others close up around the gap. The backward flow and the backward
+mask are not listed apart: each is its forward stream's other direction, under `backward`.
 
-- **`opens_pane` says whether the demo opens a pane for the stream on its own.** It is false
-  for `occlusion`, which waits in the demo's stream picker, so a sequence opens with the panes
-  it did before the mask was served.
 - **`overlay` is the stream drawn over the frames it describes**, for `occlusion`, and null
   for every other stream. See `?overlay=` below.
 - **`overlay_backward` is the backward mask drawn over the frames**, for `occlusion`, and

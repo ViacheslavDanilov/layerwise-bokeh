@@ -79,9 +79,11 @@ without rebuilding.
   The button beside the title folds the parameters away to give the panes their width, and
   the page remembers it.
   "Add pane" adds a stream not on screen yet; once every stream is, it is disabled and reads
-  "All streams shown". A repeat comes from switching an open pane's stream. The occlusion
-  mask opens no pane of its own, so a sequence opens with the panes it always did; "Add
-  pane" or a pane's stream picker shows it.
+  "All streams shown". A repeat comes from switching an open pane's stream. A sequence opens
+  with a pane for every stream it has, in the order the Hub card and the download grid use:
+  all in focus, bokeh, occlusion, alpha, disparity, optical flow. That is six panes with
+  bokeh and five without. A pane that is closed stays closed until "Add pane" or a pane's
+  stream picker brings its stream back.
 - **Download**: the download button in each pane's header saves the video that pane plays,
   in the colormap, over the frames and in the direction it shows. The Download menu in the
   transport saves the grid video, every stream in one video under its caption in the Hub
