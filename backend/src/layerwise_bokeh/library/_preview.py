@@ -2,10 +2,10 @@
 
 The figure, about 2,500 pixels wide, has two sections under a heading and a rule. The Hub
 shows it about a third of that wide, so its text is drawn two to three times larger than
-the panels alone would call for. Up to
-four foregrounds sit two to a row, each on a blue-tinted card as ``rgb.png`` over a
-checkerboard, ``alpha.png`` and ``depth.png`` inside the matte; up to three backgrounds sit
-in one row, each on a green-tinted card as ``rgb.png`` and ``depth.png``. The video plays
+the panels alone would call for. Up to four foregrounds sit two to a row, each on a
+blue-tinted card as ``rgb.png`` over a checkerboard, ``alpha.png`` and ``depth.png``
+inside the matte; up to three backgrounds sit in one row, each on a green-tinted card as
+``rgb.png`` and ``depth.png``. The video plays
 sequences that Stage B generates from the library at 1024 pixels, in the six panes the
 demo leaves them: all in focus, bokeh and occlusion above, the objects' mattes, disparity
 and forward optical flow below, with a dot for each sequence under them. Disparity is drawn with
