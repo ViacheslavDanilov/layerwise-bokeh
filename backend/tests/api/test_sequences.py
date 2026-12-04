@@ -262,9 +262,8 @@ def test_reports_each_step_as_it_goes(library: Path, tmp_path: Path) -> None:
     assert _last(events, "sampling") == ("sampling", 1, 1)
     frames = [done for step, done, _ in events if step == "frames"]
     assert frames == list(range(BASE.frames + 1))
-    assert _last(events, "writing") == ("writing", BASE.frames, BASE.frames)
-    # In that order: every frame composed before the first is written.
-    assert steps.index("writing") > len(steps) - 1 - steps[::-1].index("frames")
+    # Each frame is written as it is composed: there is no step of writing apart.
+    assert set(steps) == {"sampling", "frames"}
 
 
 def test_reports_the_bokeh_frame_by_frame(library: Path, tmp_path: Path) -> None:

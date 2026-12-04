@@ -126,9 +126,13 @@ _MAX_FRAMES = 240
 #: time from 40 to 54 s, two seeds with four objects each measured back to back.
 #:
 #: The last one takes the whole machine down with it, which a synchronous endpoint
-#: must not let a caller do. The cap admits the second and refuses the third. Lifting
-#: it means writing the frames as Stage B composes them, as the dataset writer already
-#: does, instead of collecting them all into a list first, as `_generate_into` does.
+#: must not let a caller do. The cap admits the second and refuses the third.
+#:
+#: Since `_generate_into` writes each frame as Stage B composes it, instead of collecting
+#: them in a list, the frames are no longer held: 80 frames at 1024 without bokeh peak at
+#: 0.41 GB instead of 4.7 GB, and at 512 at 0.24 GB instead of 1.3 GB (Apple M3 Pro,
+#: ru_maxrss, four objects). With bokeh the peak is the bokeh pass's, 5.0 GB at 1024 and
+#: 1.4 GB at 512, so the cap stands until that pass is bounded too.
 _MAX_PIXELS = 96_000_000
 
 #: The strongest bokeh a request may ask for: four times the default. The renderer's cost

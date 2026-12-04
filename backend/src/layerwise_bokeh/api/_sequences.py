@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 
-from layerwise_bokeh.core._focus import frame_focus
+from layerwise_bokeh.core._focus import FrameFocus, frame_focus
 from layerwise_bokeh.core._split import TRAIN
 from layerwise_bokeh.core._streams import BOKEH_STRENGTH
 from layerwise_bokeh.scenes._compositor import (
@@ -32,6 +32,7 @@ from layerwise_bokeh.scenes._compositor import (
 from layerwise_bokeh.scenes.generate import (
     MOTION_STREAMS,
     counted,
+    measured,
     motion_steps,
     sample_sequence,
     write_bokeh_stream,
@@ -167,7 +168,7 @@ def _read_cached(dest: Path, sid: str) -> SequenceResult | None:
 
 
 #: Told how a generation is going: the step, how much of it is done, and out of how much.
-#: The steps are ``sampling``, ``frames``, ``writing``, ``flow`` and ``bokeh``; "step"
+#: The steps are ``sampling``, ``frames``, ``flow`` and ``bokeh``; "step"
 #: rather than "stage", which names the pipeline's Stages A and B.
 Progress = Callable[[str, int, int], None]
 #: Told, before the first step, every step the generation will take, in order, each with
@@ -185,20 +186,16 @@ def _generate_into(
     plan: Plan,
 ) -> int:
     n = request.frames
-    plan(
-        [("sampling", 1), ("frames", n), ("writing", n)]
-        + ([("bokeh", n)] if bokeh else []),
-    )
+    plan([("sampling", 1), ("frames", n)] + ([("bokeh", n)] if bokeh else []))
     scene = _scene(library_root, request, progress)
     rendered = iter_frames(
         scene, flow=True, flow_back=True, occlusion=True, occlusion_back=True
     )
-    frames = list(counted(rendered, n, partial(progress, "frames")))
-    focus = [frame_focus(f.object_alphas, f.disparity) for f in frames] if bokeh else []
-    write_sequence(work_dir, counted(frames, n, partial(progress, "writing")), n)
-    # The bokeh pass renders the frames again with their layers, a few at a time; holding
-    # these as well would add the whole clip to its peak.
-    del frames
+    # Each frame is written as it is composed, so the clip is never held whole. The focus
+    # statistics the bokeh needs are kept as they pass, a few numbers a frame.
+    focus: list[FrameFocus] = []
+    frames = counted(rendered, n, partial(progress, "frames"))
+    write_sequence(work_dir, measured(frames, focus) if bokeh else frames, n)
     placed = len(scene.objects)
     (work_dir / _META).write_text(
         json.dumps(
@@ -274,8 +271,8 @@ def _complete(
         write_motion_streams(dest, scene, motion, report=partial(progress, "flow"))
     if bokeh:
         frames = iter_frames(scene)
-        measured = counted(frames, scene.n_frames, partial(progress, "frames"))
-        focus = [frame_focus(f.object_alphas, f.disparity) for f in measured]
+        seen = counted(frames, scene.n_frames, partial(progress, "frames"))
+        focus = [frame_focus(f.object_alphas, f.disparity) for f in seen]
         write_bokeh_stream(
             dest,
             scene,

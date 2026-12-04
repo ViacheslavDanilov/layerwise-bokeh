@@ -313,12 +313,12 @@ curl -N -X POST http://localhost:8000/sequences \
 ```
 
 ```
-{"steps": [{"step": "sampling", "total": 1}, {"step": "frames", "total": 24}, {"step": "writing", "total": 24}, {"step": "bokeh", "total": 24}]}
+{"steps": [{"step": "sampling", "total": 1}, {"step": "frames", "total": 24}, {"step": "bokeh", "total": 24}]}
 {"step": "sampling", "done": 0, "total": 1}
 {"step": "sampling", "done": 1, "total": 1}
 {"step": "frames", "done": 0, "total": 24}
 ...
-{"step": "writing", "done": 24, "total": 24}
+{"step": "frames", "done": 24, "total": 24}
 {"step": "bokeh", "done": 0, "total": 24}
 ...
 {"step": "bokeh", "done": 24, "total": 24}
@@ -327,8 +327,8 @@ curl -N -X POST http://localhost:8000/sequences \
 
 - **The steps come in order, each counted from 0 to its total:** `sampling` (choosing
   collision-free trajectories, one step that retries can make the longest), `frames`
-  (composing them, the motion streams included), `writing`, and `bokeh` when the API renders
-  it. A cached sequence missing any motion stream or its bokeh reports `sampling` once, then
+  (composing them, the motion streams included, and writing each as it is composed), and
+  `bokeh` when the API renders it. A cached sequence missing any motion stream or its bokeh reports `sampling` once, then
   `flow`, or `frames` and `bokeh`, or all three; one missing nothing reports no step, only
   itself. `flow` adds every motion stream the sequence lacks, in one pass. It counts the
   frames that give one of them a file. That is one fewer than the frames, or all of them

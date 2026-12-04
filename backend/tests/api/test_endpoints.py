@@ -1047,13 +1047,12 @@ def test_progress_is_streamed_when_asked_for(client: TestClient) -> None:
         "steps": [
             {"step": "sampling", "total": 1},
             {"step": "frames", "total": 3},
-            {"step": "writing", "total": 3},
         ],
     }
     steps = [line["step"] for line in lines[1:-1]]
     assert steps[0] == "sampling"
-    assert {"frames", "writing"} <= set(steps)
-    assert lines[-2] == {"step": "writing", "done": 3, "total": 3}
+    assert "frames" in set(steps)
+    assert lines[-2] == {"step": "frames", "done": 3, "total": 3}
 
     streamed = lines[-1]["sequence"]
     assert streamed["cached"] is False
