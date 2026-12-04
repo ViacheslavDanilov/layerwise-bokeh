@@ -385,6 +385,16 @@ def _draw_order(
     return bands, order
 
 
+def _bounds(alpha: np.ndarray) -> tuple[slice, slice] | None:
+    """The rows and columns that hold every pixel where ``alpha > 0``, or None if none."""
+    shown = alpha > 0
+    rows = np.flatnonzero(shown.any(axis=1))
+    if rows.size == 0:
+        return None
+    cols = np.flatnonzero(shown.any(axis=0))
+    return slice(rows[0], rows[-1] + 1), slice(cols[0], cols[-1] + 1)
+
+
 def _alpha_of(obj: ObjectTrack, h: np.ndarray, size: int) -> np.ndarray:
     """An object's alpha, 0 to 1, warped by the forward homography ``h`` into the frame."""
     return np.asarray(warp_pillow(obj.asset.rgb, h, size))[..., 3] / 255.0
@@ -471,6 +481,9 @@ def iter_frames(
         object_rgbs = [np.zeros((size, size, 3), dtype=np.float32)] * n_kept
         object_disparities = [np.zeros((size, size), dtype=np.float32)] * n_kept
         background_disparity = disparity
+        # The objects are blended into copies of these in place; the layers keep the
+        # background's own.
+        disparity = background_disparity.copy()
 
         bands, draw_order = _draw_order(scene, t)
         # The surface in front at each pixel, an object's index or -1, for the occlusion
@@ -486,41 +499,53 @@ def iter_frames(
                 dtype=np.float32,
             )
             a = warped_rgba[..., 3] / 255.0
+            object_alphas[idx] = a.astype(np.float32, copy=False)
+            # An object is blended, placed and tracked only where it is: elsewhere its
+            # alpha is 0 and every one of these leaves the pixel as it was.
+            box = _bounds(a)
+            if box is None:
+                if layers:
+                    object_rgbs[idx] = np.zeros((size, size, 3), dtype=np.float32)
+                    object_disparities[idx] = np.zeros((size, size), dtype=np.float32)
+                continue
             warped_depth = warp_depth(obj.asset.depth, fg_h, size)
-
+            a_box = a[box]
             obj_disp = place_in_band(
-                warped_depth,
-                a,
+                warped_depth[box],
+                a_box,
                 band_lo,
                 band_hi,
                 object_ranges[idx],
             )
 
-            a3 = a[..., None]
-            rgb = a3 * warped_rgba[..., :3] + (1.0 - a3) * rgb
-            union_alpha = np.maximum(union_alpha, a)
-            disparity = a * obj_disp + (1.0 - a) * disparity
-            object_alphas[idx] = a.astype(np.float32, copy=False)
-            front = a >= 0.5
-            front_now[front] = idx
+            a3 = a_box[..., None]
+            rgb[box] = a3 * warped_rgba[box][..., :3] + (1.0 - a3) * rgb[box]
+            union_alpha[box] = np.maximum(union_alpha[box], a_box)
+            disparity[box] = a_box * obj_disp + (1.0 - a_box) * disparity[box]
+            front = a_box >= 0.5
+            front_now[box][front] = idx
             if frame_flow is not None and t_next is not None:
-                frame_flow[front] = homography_flow(
+                frame_flow[box][front] = homography_flow(
                     fg_h,
                     _object_homography(scene, obj, t_next),
                     size,
+                    box,
                 )[front]
             if frame_flow_back is not None and t_prev is not None:
-                frame_flow_back[front] = homography_flow(
+                frame_flow_back[box][front] = homography_flow(
                     fg_h,
                     _object_homography(scene, obj, t_prev),
                     size,
+                    box,
                 )[front]
             if layers:
-                inside = a > 0
-                object_rgbs[idx] = np.where(inside[..., None], warped_rgba[..., :3], 0)
-                object_disparities[idx] = np.where(inside, obj_disp, 0).astype(
-                    np.float32,
-                )
+                inside = a_box > 0
+                rgbs = np.zeros((size, size, 3), dtype=np.float32)
+                rgbs[box] = np.where(inside[..., None], warped_rgba[box][..., :3], 0)
+                object_rgbs[idx] = rgbs
+                disps = np.zeros((size, size), dtype=np.float32)
+                disps[box] = np.where(inside, obj_disp, 0)
+                object_disparities[idx] = disps
 
         frame_occlusion = None
         if occlusion and frame_flow is not None and t_next is not None:
