@@ -15,7 +15,7 @@ from PIL import Image
 from layerwise_bokeh.core import _library
 from layerwise_bokeh.core._library import write_background, write_foreground
 from layerwise_bokeh.core._seq_io import sequence_seed
-from layerwise_bokeh.core._sequence_geometry import EASING_FNS
+from layerwise_bokeh.core._sequence_geometry import EASING_FNS, homography_flow
 from layerwise_bokeh.core._streams import (
     read_alpha_tiff,
     read_disparity_png,
@@ -24,7 +24,12 @@ from layerwise_bokeh.core._streams import (
     read_rgb_tiff,
 )
 from layerwise_bokeh.library.build import DEFAULT_BG_MARGIN
-from layerwise_bokeh.scenes._compositor import library_ids, render_scene, sample_scene
+from layerwise_bokeh.scenes._compositor import (
+    _bounds,
+    library_ids,
+    render_scene,
+    sample_scene,
+)
 from layerwise_bokeh.scenes.generate import generate_dataset, main, sample_sequence
 from layerwise_bokeh.scenes.stats import main as stats_main
 
@@ -1377,3 +1382,19 @@ def test_records_are_rewritten_and_include_skipped_seeds(tmp_path, monkeypatch):
     assert run["sequences_written"] == 0
     assert run["skipped_seeds"] == [7]
     assert stats_main(["--data-root", str(out)]) == 0
+
+
+def test_a_flow_window_is_the_frames_flow_there() -> None:
+    h_now = np.array([[1.1, 0.05, 3.0], [-0.02, 0.9, 5.0], [1e-4, 2e-4, 1.0]])
+    h_next = np.array([[1.0, 0.0, 9.0], [0.0, 1.05, -4.0], [3e-4, 0.0, 1.0]])
+    whole = homography_flow(h_now, h_next, 48)
+    window = (slice(7, 30), slice(11, 40))
+    assert np.array_equal(homography_flow(h_now, h_next, 48, window), whole[window])
+
+
+def test_an_objects_bounds_hold_every_pixel_it_shows() -> None:
+    alpha = np.zeros((16, 20), dtype=np.float32)
+    assert _bounds(alpha) is None
+    alpha[3, 4] = 0.2
+    alpha[9, 15] = 1.0
+    assert _bounds(alpha) == (slice(3, 10), slice(4, 16))
