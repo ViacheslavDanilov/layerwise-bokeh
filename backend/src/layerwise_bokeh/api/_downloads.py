@@ -7,6 +7,7 @@ already plays, so it costs one more encode and no frame is read from disk again.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -163,6 +164,9 @@ def build_grid(sources: Sequence[tuple[str, Path]], out_path: Path, fps: int) ->
         try:
             subprocess.run(command, check=True, capture_output=True, text=True)
         except subprocess.CalledProcessError as exc:
-            raise GridError(exc.stderr.strip()[-400:] or "ffmpeg failed") from exc
+            # The videos and the grid lie in one folder, which ffmpeg writes out in full;
+            # the visitor has no use for where the server keeps it.
+            said = exc.stderr.replace(f"{out_path.parent}{os.sep}", "")
+            raise GridError(said.strip()[-400:] or "ffmpeg failed") from exc
     finally:
         page.unlink(missing_ok=True)

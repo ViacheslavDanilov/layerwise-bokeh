@@ -459,8 +459,8 @@ response names the URL, with `?download=true`, which saves it as
 The grid is composed from the streams' own videos. Any of them not cached yet is encoded
 first, the occlusion overlay often among them, and the grid then costs one more encode (CRF 12,
 level 5.1). It is cached as `grid.mp4` next to the frames and made again when one of its source
-videos is newer. Answers 404 for an unknown sequence, and 500 with ffmpeg's reason when the grid
-cannot be composed.
+videos is newer. Answers 404 for an unknown sequence, and 500 when the grid cannot be composed,
+with the reason: ffmpeg's own words or the video it could not read, without the server's folder.
 
 ## `GET /sequences/{id}/videos.zip`
 

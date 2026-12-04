@@ -240,6 +240,22 @@ def test_a_first_video_the_grid_cannot_read_says_which(
     assert "all_in_focus.mp4" in response.json()["detail"]
 
 
+def test_the_encoder_reason_names_no_path_of_the_server(
+    client: TestClient, tmp_path: Path
+) -> None:
+    # Regression: the reason carried ffmpeg's own words, which include the absolute path
+    # of the unreadable file, so a visitor learned where the server keeps its data.
+    sid = _sequence(client)
+    client.get(f"/sequences/{sid}/all_in_focus.mp4")
+    client.get(f"/sequences/{sid}/alpha.mp4")
+    _spoil(tmp_path / "sequences" / sid / "alpha.mp4")
+    response = client.get(f"/sequences/{sid}/grid.mp4")
+    assert response.status_code == 500
+    detail = response.json()["detail"]
+    assert "alpha.mp4" in detail
+    assert str(tmp_path) not in detail
+
+
 def test_simultaneous_requests_build_the_grid_once(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
