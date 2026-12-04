@@ -152,7 +152,7 @@ Lens #6: read **Documentation surface** in the conventions file before running
 `document-release`, and run only its analysis, up to the per-file audit; never its later
 steps (see **Pushing**). Step 9 fixes the drift it reports.
 
-Lenses #2 and #7 share one run of `agy` on `gemini-4-argon-high`, with the command and
+Lenses #2 and #7 share one run of `agy` on `gemini-4-neon-high`, with the command and
 flags in root `AGENTS.md`, **Model routing**. Write `git diff <baseline>...HEAD` to a file
 in the folder beside the worktree that the command names, copy step 3's source into the same
 folder unless it is the PR body, and run `agy` from the worktree. The prompt names that file
