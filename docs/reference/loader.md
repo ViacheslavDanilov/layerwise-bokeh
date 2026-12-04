@@ -177,6 +177,10 @@ lists every flag.
 - **The GPU route needs GPU memory**: an item peaked at 2.4 GiB allocated at 512 pixels and
   9.4 GiB at 1024, on top of the network being trained.
 
+These figures were measured when the bokeh rendered a whole item's frames as one batch. It
+now renders 8 at a time, which lowers the memory in the first and last bullets and speeds up
+the workers' bokeh, so measure again before planning around them.
+
 So for training, ask the workers for the layers and render each batch on the GPU:
 
 ```python

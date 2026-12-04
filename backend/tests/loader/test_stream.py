@@ -504,6 +504,29 @@ def test_a_batch_renders_in_the_training_process_as_the_workers_would(
     assert torch.allclose(out, batch["bokeh"], atol=1e-5)
 
 
+def test_a_batch_renders_a_chunk_of_frames_at_a_time(
+    library: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    streams = ("bokeh", "layers", "object_alphas")
+    batch = next(iter(DataLoader(_stream(library, streams=streams), batch_size=2)))
+    whole = batch_bokeh(batch)
+
+    sizes: list[int] = []
+    real = mod.render_bokeh
+
+    def spy(background: torch.Tensor, *args: object) -> torch.Tensor:
+        sizes.append(background.shape[0])
+        return real(background, *args)
+
+    monkeypatch.setattr(mod, "CHUNK", 2)
+    monkeypatch.setattr(mod, "render_bokeh", spy)
+    chunked = batch_bokeh(batch)
+
+    assert sizes == [2, 2, 2]  # 2 items of FRAMES = 3 frames, 2 at a time
+    assert chunked.shape == whole.shape
+    assert torch.allclose(chunked, whole, atol=1e-3)
+
+
 def test_a_batch_without_the_layers_is_refused(library: Path) -> None:
     batch = next(iter(DataLoader(_stream(library, streams=("rgb",)), batch_size=2)))
     with pytest.raises(ValueError, match="layers.*object_alphas.*focus"):
