@@ -3,14 +3,17 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from layerwise_bokeh.api import _sequences
 from layerwise_bokeh.api._sequences import SequenceRequest, ensure_sequence, sequence_id
 from layerwise_bokeh.core._streams import BOKEH_STRENGTH
+from layerwise_bokeh.scenes._compositor import RenderedFrame
 
 BASE = SequenceRequest(seed=0, frames=3, size=64, n_objects_min=1, n_objects_max=2)
 
@@ -207,6 +210,27 @@ def _explode(*args: object, **kwargs: object) -> None:
     raise RuntimeError("boom")
 
 
+def test_a_failure_after_some_frames_are_written_leaves_nothing(
+    library: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Frames are written as they are composed, so a crash can come with some on disk."""
+    real = _sequences.iter_frames
+
+    def fails_at_the_third(*args: Any, **kwargs: Any) -> Iterator[RenderedFrame]:
+        for i, frame in enumerate(real(*args, **kwargs)):
+            if i == 2:
+                raise RuntimeError("boom")
+            yield frame
+
+    monkeypatch.setattr(_sequences, "iter_frames", fails_at_the_third)
+    sequences = tmp_path / "sequences"
+    with pytest.raises(RuntimeError, match="boom"):
+        ensure_sequence(library, "libaaa", sequences, BASE)
+    assert list(sequences.iterdir()) == []
+
+
 def test_matches_what_the_cli_writes_for_the_same_seed(
     library: Path,
     tmp_path: Path,
@@ -262,9 +286,8 @@ def test_reports_each_step_as_it_goes(library: Path, tmp_path: Path) -> None:
     assert _last(events, "sampling") == ("sampling", 1, 1)
     frames = [done for step, done, _ in events if step == "frames"]
     assert frames == list(range(BASE.frames + 1))
-    assert _last(events, "writing") == ("writing", BASE.frames, BASE.frames)
-    # In that order: every frame composed before the first is written.
-    assert steps.index("writing") > len(steps) - 1 - steps[::-1].index("frames")
+    # Each frame is written as it is composed: there is no step of writing apart.
+    assert set(steps) == {"sampling", "frames"}
 
 
 def test_reports_the_bokeh_frame_by_frame(library: Path, tmp_path: Path) -> None:

@@ -367,7 +367,7 @@ def write_motion_streams(
                     report(done, total)
 
 
-def _measured(
+def measured(
     frames: Iterable[RenderedFrame],
     focus: list[FrameFocus],
 ) -> Iterator[RenderedFrame]:
@@ -525,7 +525,7 @@ def generate_dataset(
             occlusion=occlusion,
             occlusion_back=occlusion_back,
         )
-        write_sequence(seq_dir, _measured(frames, focus) if bokeh else frames, n_frames)
+        write_sequence(seq_dir, measured(frames, focus) if bokeh else frames, n_frames)
         if bokeh:
             device = write_bokeh_stream(seq_dir, scene, seq_seed, focus, bokeh_strength)
         rows.append(
