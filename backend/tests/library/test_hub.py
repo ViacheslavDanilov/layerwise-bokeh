@@ -342,6 +342,30 @@ def test_the_preview_draws_disparity_only_where_the_matte_reaches_its_core(
     assert tuple(disparity[side // 2, 3 * side // 4]) != _preview._OUTSIDE
 
 
+def test_a_thin_strand_takes_the_disparity_of_the_solid_matte_beside_it(
+    library: Path,
+) -> None:
+    from layerwise_bokeh.library import _preview
+    from layerwise_bokeh.preview._colormap import apply_colormap
+
+    # Solid matte on the left with a near disparity, a half-clear strand next to it that
+    # the estimator measured with the far background behind it.
+    alpha = np.zeros((64, 64), dtype=np.float32)
+    depth = np.zeros((64, 64), dtype=np.float32)
+    alpha[:, :32], depth[:, :32] = 1.0, 0.8
+    alpha[:, 32:36], depth[:, 32:36] = 0.5, 0.05
+    drawn = _preview._matted(alpha, depth)
+    near = apply_colormap(np.full((1, 1), 0.8, dtype=np.float32))[0, 0].astype(float)
+    far = apply_colormap(np.full((1, 1), 0.05, dtype=np.float32))[0, 0].astype(float)
+    gray = np.array(_preview._OUTSIDE, dtype=float)
+    strand = drawn[32, 33].astype(float)
+    # Half near disparity, half gray: not the violet the strand's own value would give.
+    assert np.abs(strand - (near * 0.5 + gray * 0.5)).max() <= 1
+    assert np.abs(strand - (far * 0.5 + gray * 0.5)).max() > 20
+    assert tuple(drawn[32, 8]) == tuple(near.astype(np.uint8))
+    assert tuple(drawn[32, 50]) == _preview._OUTSIDE
+
+
 def test_the_preview_is_drawn_again_of_the_items_and_sequences_given(
     library: Path, tmp_path: Path
 ) -> None:

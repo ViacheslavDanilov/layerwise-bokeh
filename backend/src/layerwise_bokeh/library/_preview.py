@@ -4,7 +4,7 @@ The figure, about 2,500 pixels wide, has two sections under a heading and a rule
 shows it about a third of that wide, so its text is drawn about one and a half times as
 large as the panels alone would call for. Up to four foregrounds sit two to a row, each on a
 blue-tinted card as ``rgb.png`` over a checkerboard, ``alpha.png`` and ``depth.png``
-inside the matte; up to three backgrounds sit in one row, each on a green-tinted card as
+inside the matte, fading to gray at its edge; up to three backgrounds sit in one row, each on a green-tinted card as
 ``rgb.png`` and ``depth.png``. The video plays
 sequences that Stage B generates from the library at 1024 pixels, in the six panes the
 demo leaves them: all in focus, bokeh and occlusion above, the objects' mattes, disparity
@@ -24,6 +24,7 @@ from typing import Any, cast
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
 
 from layerwise_bokeh.core._library import (
     FOREGROUNDS,
@@ -81,6 +82,9 @@ _PAPER = (255, 255, 255)
 #: The matte a foreground's disparity is drawn from: Stage A's default ``--alpha-threshold``,
 #: where its trusted core starts. Below it, the faint halo of MAGICK's mattes is drawn gray.
 _DRAWN_ALPHA = 0.04
+#: The matte from which a pixel's own disparity is trusted: where Stage A's trusted core
+#: reaches in a thick strand, and well above the halo of thin ones.
+_SOLID_ALPHA = 0.9
 #: The gray a foreground's disparity panel shows outside the drawn matte.
 _OUTSIDE = (232, 232, 232)
 #: Each panel's caption: what it shows, then the file it shows, muted.
@@ -122,19 +126,30 @@ def _checkerboard(side: int, cell: int = 16) -> Image.Image:
 
 
 def _matted(alpha: np.ndarray, depth: np.ndarray) -> np.ndarray:
-    """A foreground's colored disparity where its matte reaches ``_DRAWN_ALPHA``, gray
-    elsewhere, as uint8 RGB."""
-    colored = np.where(
-        alpha[..., None] >= _DRAWN_ALPHA, apply_colormap(depth), _OUTSIDE
-    )
-    return colored.astype(np.uint8)
+    """A foreground's colored disparity over gray, faded in by its matte, as uint8 RGB.
+
+    Where the matte is below ``_SOLID_ALPHA`` the disparity is not the object's: a hair
+    strand thinner than a pixel is measured together with the background behind it, so it
+    reads as far and Spectral_r paints it violet. Those pixels take the disparity of the
+    nearest solid pixel instead, and the color fades into the gray as the matte falls to
+    ``_DRAWN_ALPHA``. The stored disparity is untouched.
+    """
+    solid = alpha >= _SOLID_ALPHA
+    if solid.any() and not solid.all():
+        nearest = ndimage.distance_transform_edt(
+            ~solid, return_distances=False, return_indices=True
+        )
+        depth = depth[nearest[0], nearest[1]]
+    weight = np.where(alpha >= _DRAWN_ALPHA, np.clip(alpha, 0.0, 1.0), 0.0)[..., None]
+    colored = apply_colormap(depth) * weight + _OUTSIDE * (1.0 - weight)
+    return colored.round().astype(np.uint8)
 
 
 def depth_preview(library_root: Path, kind: str, asset_id: str) -> bytes:
     """An item's disparity in color, at the item's size, as JPEG bytes.
 
-    A foreground's is drawn where its matte reaches ``_DRAWN_ALPHA``, as the figure draws
-    it; a background's covers the whole photo. ``pack`` puts it in the shards for the Hub's
+    A foreground's is drawn as the figure draws it, over gray and faded in by its matte;
+    a background's covers the whole photo. ``pack`` puts it in the shards for the Hub's
     viewer, and nothing reads it back.
     """
     if kind == FOREGROUNDS:
