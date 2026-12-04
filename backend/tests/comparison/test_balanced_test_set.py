@@ -3,20 +3,15 @@
 from __future__ import annotations
 
 import csv
-import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
+from balanced_test_set import build, pools, read_objects
+from fixture_library import FG_SIZE, _gradient, _object_alpha
+from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "comparison"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "api"))
-
-import numpy as np  # noqa: E402
-from balanced_test_set import build, pools, read_objects  # noqa: E402
-from fixture_library import FG_SIZE, _gradient, _object_alpha  # noqa: E402
-from PIL import Image  # noqa: E402
-
-from layerwise_bokeh.core._library import (  # noqa: E402
+from layerwise_bokeh.core._library import (
     write_background,
     write_foreground,
 )

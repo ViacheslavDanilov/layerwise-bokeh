@@ -4,17 +4,13 @@ from __future__ import annotations
 
 import csv
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from review import GAP, METHODS, SIDES, main, place_boxes
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "comparison"))
-
-from review import GAP, METHODS, SIDES, main, place_boxes  # noqa: E402
-
-from layerwise_bokeh.core._streams import write_alpha_tiff  # noqa: E402
+from layerwise_bokeh.core._streams import write_alpha_tiff
 
 SIZE = 512
 FRAMES = [f"{i:02d}" for i in range(1, 11)]
