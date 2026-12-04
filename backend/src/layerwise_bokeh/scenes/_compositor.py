@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from layerwise_bokeh.core._collision import pair_collides
+from layerwise_bokeh.core._collision import depth_separated, pair_collides
 from layerwise_bokeh.core._fusion import (
     BG_BAND_TOP,
     assign_depth_slots,
@@ -230,22 +230,26 @@ def sample_scene(
             return False
         for i in range(n_frames):
             t = 0.0 if n_frames == 1 else i / (n_frames - 1)
-            warped = []
+            # Depth first: a pair whose intervals are apart cannot collide, so an object
+            # is warped only when some pair of it can.
+            homographies, intervals = [], []
             for o in objs:
                 ease = EASING_FNS[o.easing](t)
                 pose = o.pose_start.lerp(o.pose_end, ease)
-                h = build_fg_homography(pose, o.asset.rgb.size[0], size)
-                a = np.asarray(warp_pillow(o.asset.rgb, h, size))[..., 3] / 255.0
+                homographies.append(
+                    build_fg_homography(pose, o.asset.rgb.size[0], size)
+                )
                 r = o.depth_start.lerp(o.depth_end, ease)
-                warped.append((a, (r.mind, r.maxd)))
-            for x in range(len(warped)):
-                for y in range(x + 1, len(warped)):
-                    if pair_collides(
-                        warped[x][0],
-                        warped[x][1],
-                        warped[y][0],
-                        warped[y][1],
-                    ):
+                intervals.append((r.mind, r.maxd))
+            masks: dict[int, np.ndarray] = {}
+            for x in range(len(objs)):
+                for y in range(x + 1, len(objs)):
+                    if depth_separated(intervals[x], intervals[y]):
+                        continue
+                    for k in (x, y):
+                        if k not in masks:
+                            masks[k] = _alpha_of(objs[k], homographies[k], size)
+                    if pair_collides(masks[x], intervals[x], masks[y], intervals[y]):
                         return True
         return False
 
@@ -318,10 +322,9 @@ def occlusion_mask(
     at the nearest pixel to where it lands is not the one it carries.
     """
     h, w = front_now.shape
-    ys, xs = np.mgrid[0:h, 0:w]
     # Plain nearest: np.round would send ties to the even pixel.
-    x = np.floor(xs + flow[..., 0] + 0.5).astype(int)
-    y = np.floor(ys + flow[..., 1] + 0.5).astype(int)
+    x = np.floor(np.arange(w)[None, :] + flow[..., 0] + 0.5).astype(int)
+    y = np.floor(np.arange(h)[:, None] + flow[..., 1] + 0.5).astype(int)
     inside = (x >= 0) & (x < w) & (y >= 0) & (y < h)
     landed = front_next[np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)]
     return ~inside | (landed != front_now)
@@ -382,11 +385,16 @@ def _draw_order(
     return bands, order
 
 
+def _alpha_of(obj: ObjectTrack, h: np.ndarray, size: int) -> np.ndarray:
+    """An object's alpha, 0 to 1, warped by the forward homography ``h`` into the frame."""
+    return np.asarray(warp_pillow(obj.asset.rgb, h, size))[..., 3] / 255.0
+
+
 def _front_map(scene: Scene, t: float) -> np.ndarray:
     """The surface in front at each pixel of the frame at time ``t``, an object's index
     or -1 for the background: the last object in paint order whose alpha is at least 0.5.
     """
-    front = np.full((scene.size, scene.size), -1)
+    front = np.full((scene.size, scene.size), -1, dtype=np.int16)
     for idx in _draw_order(scene, t)[1]:
         obj = scene.objects[idx]
         alpha = np.asarray(
@@ -417,6 +425,7 @@ def iter_frames(
     bg_range = _visible_background_range(scene)
     object_ranges = [source_range(o.asset.depth, o.asset.alpha) for o in scene.objects]
 
+    prev_front = np.empty((0, 0), dtype=np.int16)
     for i in range(scene.n_frames):
         t = 0.0 if scene.n_frames == 1 else i / (scene.n_frames - 1)
         # The next frame's time, when there is one and the flow toward it is wanted,
@@ -457,9 +466,7 @@ def iter_frames(
         # Indexed by object, not by draw order: the spec fixes each object to
         # one alpha channel for the whole clip, and paint order changes per
         # frame.
-        object_alphas = [
-            np.zeros((size, size), dtype=np.float32) for _ in scene.objects
-        ]
+        object_alphas = [np.zeros((size, size), dtype=np.float32)] * len(scene.objects)
         n_kept = len(scene.objects) if layers else 0
         object_rgbs = [np.zeros((size, size, 3), dtype=np.float32)] * n_kept
         object_disparities = [np.zeros((size, size), dtype=np.float32)] * n_kept
@@ -468,7 +475,7 @@ def iter_frames(
         bands, draw_order = _draw_order(scene, t)
         # The surface in front at each pixel, an object's index or -1, for the occlusion
         # mask; the same rule the flow uses.
-        front_now = np.full((size, size), -1)
+        front_now = np.full((size, size), -1, dtype=np.int16)
         for idx in draw_order:
             obj = scene.objects[idx]
             band_lo, band_hi = bands[idx]
@@ -493,7 +500,7 @@ def iter_frames(
             rgb = a3 * warped_rgba[..., :3] + (1.0 - a3) * rgb
             union_alpha = np.maximum(union_alpha, a)
             disparity = a * obj_disp + (1.0 - a) * disparity
-            object_alphas[idx] = a.astype(np.float32)
+            object_alphas[idx] = a.astype(np.float32, copy=False)
             front = a >= 0.5
             front_now[front] = idx
             if frame_flow is not None and t_next is not None:
@@ -522,14 +529,16 @@ def iter_frames(
             )
         frame_occlusion_back = None
         if occlusion_back and frame_flow_back is not None and t_prev is not None:
+            # The previous frame's own front map, kept: the same warps would give it again.
             frame_occlusion_back = occlusion_mask(
-                front_now, _front_map(scene, t_prev), frame_flow_back
+                front_now, prev_front, frame_flow_back
             )
+        prev_front = front_now
 
         yield RenderedFrame(
-            rgb=rgb.astype(np.float32),
-            alpha=union_alpha.astype(np.float32),
-            disparity=np.clip(disparity, 0.0, 1.0).astype(np.float32),
+            rgb=rgb.astype(np.float32, copy=False),
+            alpha=union_alpha.astype(np.float32, copy=False),
+            disparity=np.clip(disparity, 0.0, 1.0).astype(np.float32, copy=False),
             object_alphas=object_alphas,
             layers=FrameLayers(
                 background_rgb=bg_rgb,

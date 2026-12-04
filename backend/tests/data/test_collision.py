@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from layerwise_bokeh.core._collision import pair_collides
+from layerwise_bokeh.core._collision import depth_separated, pair_collides
 
 
 def _mask(box):
@@ -29,3 +29,11 @@ def test_overlap_with_overlapping_depth_collides() -> None:
     a = _mask((0, 16, 0, 16))
     b = _mask((8, 24, 8, 24))
     assert pair_collides(a, (0.30, 0.45), b, (0.40, 0.55), margin=0.02)
+
+
+def test_depth_separated_respects_the_margin() -> None:
+    assert depth_separated((0.20, 0.30), (0.60, 0.70), margin=0.02)
+    assert depth_separated((0.60, 0.70), (0.20, 0.30), margin=0.02)
+    # Within the margin the intervals still count as touching.
+    assert not depth_separated((0.20, 0.30), (0.31, 0.70), margin=0.02)
+    assert not depth_separated((0.20, 0.50), (0.40, 0.70), margin=0.02)

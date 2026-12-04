@@ -11,6 +11,17 @@ from __future__ import annotations
 import numpy as np
 
 
+def depth_separated(
+    interval_i: tuple[float, float],
+    interval_j: tuple[float, float],
+    margin: float = 0.02,
+) -> bool:
+    """True if one object is strictly behind the other, so no pixels can collide."""
+    lo_i, hi_i = interval_i
+    lo_j, hi_j = interval_j
+    return hi_i + margin < lo_j or hi_j + margin < lo_i
+
+
 def pair_collides(
     alpha_i: np.ndarray,
     interval_i: tuple[float, float],
@@ -20,13 +31,7 @@ def pair_collides(
     alpha_threshold: float = 0.5,
 ) -> bool:
     """True if the two objects occupy the same pixels at overlapping depth."""
+    if depth_separated(interval_i, interval_j, margin):
+        return False
     overlap = (alpha_i > alpha_threshold) & (alpha_j > alpha_threshold)
-    if not overlap.any():
-        return False
-    lo_i, hi_i = interval_i
-    lo_j, hi_j = interval_j
-    if hi_i + margin < lo_j:  # i strictly behind j
-        return False
-    if hi_j + margin < lo_i:  # j strictly behind i
-        return False
-    return True
+    return bool(overlap.any())
