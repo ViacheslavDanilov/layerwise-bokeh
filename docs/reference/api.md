@@ -229,19 +229,25 @@ objects, without bokeh, each pair back to back:
 
 | Size | Without flow | With flow |
 |---|---|---|
-| 512 px | 5.9 s, 0.90 GiB peak | 8.5 s, 1.04 GiB peak |
-| 1024 px | 21.8 s, 3.18 GiB peak | 30.4 s, 3.85 GiB peak |
+| 512 px | 5.9 s | 8.5 s |
+| 1024 px | 21.8 s | 30.4 s |
 
-With bokeh, 80 frames at 1024 px took 61.1 s without flow and 67.9 s with it. The peak went
-from 4.67 to 4.68 GiB, set by the bokeh pass after the frames are freed.
+With bokeh, 80 frames at 1024 px took 61.1 s without flow and 67.9 s with it.
 
 The backward flow and the occlusion mask cost about another third. Measured on the same
 machine, 80 frames, four objects, without bokeh, each pair back to back:
 
 | Size | Seeds | Forward flow only | All three motion streams |
 |---|---|---|---|
-| 512 px | 0 to 2 | 7.6 to 10.9 s, 1.06 GiB peak | 10.0 to 13.7 s, 1.25 GiB peak |
-| 1024 px | 0 and 1 | 39.9 to 40.9 s, 3.90 GiB peak | 53.4 to 55.5 s, 4.51 to 4.61 GiB peak |
+| 512 px | 0 to 2 | 7.6 to 10.9 s | 10.0 to 13.7 s |
+| 1024 px | 0 and 1 | 39.9 to 40.9 s | 53.4 to 55.5 s |
+
+**Generation holds one frame at a time:** it writes each frame as it composes it, motion
+streams included, so without bokeh its peak barely grows with the frame count. On the same
+machine with four objects, it is about 0.24 GiB for 80 frames at 512 px, 0.4 GiB at 1024 px,
+and 0.6 GiB for 240 frames at 1024 px. With bokeh the peak is the bokeh pass's, which renders
+eight frames at a time, so it follows the size rather than the count: about 1.4 GiB at 512 px
+for 80 frames or 240, and 4.9 GiB at 1024 px.
 
 **`library` may be left out only while one library is mounted.** With several, leaving it out
 answers 422 and lists the ids. An id that is not mounted answers the same way. The API never
