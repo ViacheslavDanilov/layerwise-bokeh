@@ -59,19 +59,34 @@ BOKEH = "bokeh"
 #: is served once it is there, as bokeh is.
 FLOW, FLOW_BACK, OCCLUSION, OCCLUSION_BACK = MOTION_STREAMS
 
-#: Served once a sequence has them, after `VIDEO_STREAMS`, in this order.
+#: Served once a sequence has them.
 OPTIONAL_STREAMS = (BOKEH, FLOW, FLOW_BACK, OCCLUSION, OCCLUSION_BACK)
 
 
+#: The order a sequence lists its streams in, which is the order the demo opens its panes
+#: in and the download grid and the Hub card lay them out in: the images first, the maps
+#: after them. The backward streams follow their forward ones; they are never listed apart.
+DISPLAY_ORDER = (
+    "all_in_focus",
+    BOKEH,
+    OCCLUSION,
+    "alpha",
+    "disparity",
+    FLOW,
+    OCCLUSION_BACK,
+    FLOW_BACK,
+)
+
+
 def video_streams(sequence_dir: Path) -> list[str]:
-    """The streams of this sequence that can be served, the optional ones among them once
-    they are written.
+    """The streams of this sequence that can be served, in ``DISPLAY_ORDER``, the optional
+    ones among them once they are written.
     """
-    streams = list(VIDEO_STREAMS)
-    for optional in OPTIONAL_STREAMS:
-        if (sequence_dir / optional).is_dir():
-            streams.append(optional)
-    return streams
+    return [
+        stream
+        for stream in DISPLAY_ORDER
+        if stream in VIDEO_STREAMS or (sequence_dir / stream).is_dir()
+    ]
 
 
 def rendered_strength(sequence_dir: Path) -> float | None:

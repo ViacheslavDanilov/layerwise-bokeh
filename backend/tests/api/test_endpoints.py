@@ -501,17 +501,16 @@ def test_bokeh_joins_the_streams_once_rendered(
     assert again["cached"] is True
     assert list(again["streams"]) == [
         "all_in_focus",
+        "bokeh",
+        "occlusion",
         "alpha",
         "disparity",
-        "bokeh",
         "flow",
-        "occlusion",
     ]
     assert again["streams"]["bokeh"] == {
         "url": f"/sequences/{first['id']}/bokeh.mp4",
         "colormaps": [],
         "default": None,
-        "opens_pane": True,
         "overlay": None,
         "backward": None,
         "overlay_backward": None,
@@ -611,11 +610,11 @@ def test_generating_renders_the_bokeh_with_the_sequence(
     body = client.post("/sequences", json=SEQUENCE_BODY).json()
     assert list(body["streams"]) == [
         "all_in_focus",
+        "bokeh",
+        "occlusion",
         "alpha",
         "disparity",
-        "bokeh",
         "flow",
-        "occlusion",
     ]
     record = json.loads(
         (tmp_path / "sequences" / body["id"] / "bokeh" / "focus.json").read_text(),
@@ -748,7 +747,7 @@ def test_a_sequence_comes_with_its_backward_flow_and_occlusion(
 ) -> None:
     body = client.post("/sequences", json=SEQUENCE_BODY).json()
     streams = body["streams"]
-    assert list(streams)[-2:] == ["flow", "occlusion"]
+    assert list(streams)[-3:] == ["alpha", "disparity", "flow"]
     assert streams["occlusion"]["colormaps"] == []
     assert streams["occlusion"]["default"] is None
     assert streams["flow"]["backward"] == f"/sequences/{body['id']}/flow_back.mp4"
@@ -780,15 +779,13 @@ def test_the_backward_flow_keeps_its_own_url(client: TestClient) -> None:
     assert response.headers["content-type"] == "video/mp4"
 
 
-def test_only_the_streams_the_viewer_opened_before_open_a_pane(
+def test_a_sequence_lists_its_streams_in_the_order_the_demo_opens_them(
     client: TestClient,
 ) -> None:
-    """The new streams wait in the stream picker, so the panes a sequence opens with stay
-    the ones they were.
-    """
+    """The order of the Hub card and of the download grid: the images, then the maps."""
     streams = client.post("/sequences", json=SEQUENCE_BODY).json()["streams"]
-    closed = {name for name, info in streams.items() if not info["opens_pane"]}
-    assert closed == {"occlusion"}
+    assert list(streams) == ["all_in_focus", "occlusion", "alpha", "disparity", "flow"]
+    assert all("opens_pane" not in info for info in streams.values())
 
 
 def test_the_occlusion_stream_names_its_overlay(client: TestClient) -> None:

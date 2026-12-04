@@ -16,8 +16,7 @@ import imageio.v2 as iio
 import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont
 
-#: The panes in the order of the Hub card's video: the images on top, the maps under them.
-GRID_ORDER = ("all_in_focus", "bokeh", "occlusion", "alpha", "disparity", "flow")
+from layerwise_bokeh.api._sequences import DISPLAY_ORDER
 
 #: The caption under which each stream appears in the grid.
 CAPTIONS = {
@@ -52,8 +51,10 @@ class GridError(RuntimeError):
 
 
 def grid_streams(available: Sequence[str]) -> list[str]:
-    """The streams of ``GRID_ORDER`` that a sequence has, in that order."""
-    return [stream for stream in GRID_ORDER if stream in available]
+    """The streams that have a tile, in the demo's order: the images on top, the maps under."""
+    return [
+        stream for stream in DISPLAY_ORDER if stream in CAPTIONS and stream in available
+    ]
 
 
 def _even(value: float) -> int:
