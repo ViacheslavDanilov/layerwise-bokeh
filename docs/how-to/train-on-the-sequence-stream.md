@@ -124,7 +124,9 @@ assets, `train` unless set. Leave it there, so the test split stays unseen until
 pixels. A batch of 4 then takes about 8 s to arrive at 512 pixels, and a training step shorter
 than that waits for the loader. More workers do not close the gap and cost memory: at 1024
 pixels 8 workers reach 0.17, a fifth of what they deliver without bokeh, and 16 ran out of
-125 GiB. Then ask the workers for the layers instead of the bokeh, and render each batch on the
+125 GiB. Those figures were measured when a worker rendered an item's bokeh as one batch; it
+now renders 8 frames at a time and needs less memory, so measure again before planning around
+them. Then ask the workers for the layers instead of the bokeh, and render each batch on the
 GPU with `batch_bokeh`, where `k` can change from batch to batch.
 [loader](../reference/loader.md) has the recipe and what it costs.
 
