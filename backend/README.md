@@ -40,7 +40,7 @@ A fresh clone can run the pipeline without a download: the two source
 pools `data/magick_dev` (30 foregrounds) and `data/bg-20k_dev` (30 backgrounds) are tracked on
 purpose. The asset library is not: it is generated, and `.gitignore` keeps
 `backend/data/library*/` out, so build it once with Stage A, then run Stage B as often as you
-like. Both numbers below were measured on an Apple M3 Pro.
+like. The Stage A time below was measured on an Apple M3 Pro.
 
 **Stage A: build the library.** Install `uv sync --no-dev --extra library`.
 
@@ -62,7 +62,7 @@ uv run python -m layerwise_bokeh.scenes.generate \
   --count 4 --frames 80 --size 512 --seed 0
 ```
 
-**17 s** for 4 sequences of 80 frames. Rerun it with a different `--seed` or `--count` without
+Rerun it with a different `--seed` or `--count` without
 touching Stage A. `--size` need not match the library's: Stage B maps each asset onto the
 frame, so a smaller library is only upscaled.
 
@@ -112,16 +112,13 @@ curl -X POST http://localhost:8000/sequences \
   -d '{"seed": 42, "frames": 80, "size": 512, "n_objects_min": 4, "n_objects_max": 5}'
 ```
 
-That takes 8 to 14 seconds on an Apple M3 Pro, or 16 to 25 with its bokeh, and answers with a
-sequence id. The same request
-again returns the same id in 0.02 s: the id is a hash of the parameters and the library, so
+That answers with a sequence id. The same request
+again returns the same id at once: the id is a hash of the parameters and the library, so
 the directory on disk is the cache. Then open
 `http://localhost:8000/sequences/<id>/disparity.mp4`.
 
 With several libraries mounted, the request has to name one: add `"library": "<id>"` with an
 id from `GET /libraries`. Without it the API answers 422 and lists the ids.
-
-Timings for other frame counts, and for the container, are in `docs/reference/api.md`.
 
 ## 🐳 Docker
 
@@ -150,4 +147,4 @@ type-checking, linting, and formatting commands.
 ## API Endpoints
 
 [The API reference](../docs/reference/api.md) documents the endpoints, request and response
-formats, defaults, and measured timings.
+formats, defaults, and memory figures.

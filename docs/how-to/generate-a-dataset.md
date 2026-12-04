@@ -186,9 +186,8 @@ uv run python -m layerwise_bokeh.scenes.generate \
 together. Every sampled trajectory set is checked against collisions, and one that cannot be
 made collision-free is resampled rather than written.
 
-4 sequences of 80 frames at size 512 took **18 s** on an Apple M3 Pro.
-Most of that is the collision validator, which warps every mask on every frame and pays that
-cost again for each rejected attempt.
+The collision check compares the objects on every frame, and its cost is paid again for each
+rejected attempt.
 
 **Sequence names follow the seed.** Sequence `i` always comes from `seed + i`, so a sequence
 the validator rejects leaves a gap in the numbering instead of shifting every later sequence
@@ -224,12 +223,11 @@ uv run python -m layerwise_bokeh.scenes.generate \
   --count 3 --frames 80 --size 512 --seed 0 --flow forward
 ```
 
-With the old PNG compression default, level 6, it took 20 s on an Apple M3 Pro, against
-14 s for the same three sequences without `--flow`. Each sequence's `flow/` held 79 files,
+With the old PNG compression default, level 6, each sequence's `flow/` held 79 files,
 2.2 to 3.5 MiB in all. The writer now uses level 3. On a 512 px sequence, it saved 26.6% of
 writer time and used 2.67 MiB instead of 1.71 MiB, with identical decoded pixels.
 [dataset-layout](../reference/dataset-layout.md#the-flow-stream-optional) has the format and
-the compression measurements. The earlier total generation timings have not been remeasured.
+the compression measurements.
 
 ---
 
@@ -293,8 +291,6 @@ uv run python -m layerwise_bokeh.scenes.generate \
   --count 2 --frames 24 --size 512 --seed 0 --bokeh
 ```
 
-It took 7 s on an Apple M3 Pro.
-
 **The renderer can also draw the bokeh again over sequences already written**, from the layers
 Stage B wrote with `--layers`. This step is optional:
 
@@ -305,8 +301,6 @@ uv run python -m layerwise_bokeh.scenes.generate \
 uv run --extra render python -m layerwise_bokeh.render.run --data-root data/demo_layers \
   --renderer layered
 ```
-
-The render took 3 s on an Apple M3 Pro.
 
 ---
 
