@@ -37,7 +37,7 @@ export type StreamInfo = {
 
 /** Where a sequence's downloads are, relative to the API like `StreamInfo.url`. Both are
  *  attachments. */
-export type Downloads = {
+type Downloads = {
   /** One video of every stream, in the Hub card's layout. */
   grid: string;
   /** A zip of every stream's video and the grid. */
