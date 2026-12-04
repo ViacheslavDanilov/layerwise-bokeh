@@ -102,8 +102,8 @@ _MAX_FRAMES = 240
 
 #: Total pixels a single request may ask for, frames times area.
 #:
-#: Each limit alone is harmless and the product is not: generation holds every
-#: frame of the sequence in memory at once, so cost grows with the area and with the
+#: Each limit alone is harmless and the product was not: generation held every
+#: frame of the sequence in memory at once, so cost grew with the area and with the
 #: count together. Measured on an Apple M3 Pro on 2026-09-24, before bokeh, with the
 #: object count not recorded:
 #:
@@ -125,14 +125,18 @@ _MAX_FRAMES = 240
 #: pixel, raised the second's peak from 3.90 to 4.51 and 4.61 GiB without bokeh, and its
 #: time from 40 to 54 s, two seeds with four objects each measured back to back.
 #:
-#: The last one takes the whole machine down with it, which a synchronous endpoint
+#: The last one took the whole machine down with it, which a synchronous endpoint
 #: must not let a caller do. The cap admits the second and refuses the third.
 #:
 #: Since `_generate_into` writes each frame as Stage B composes it, instead of collecting
 #: them in a list, the frames are no longer held: 80 frames at 1024 without bokeh peak at
-#: 0.41 GB instead of 4.7 GB, and at 512 at 0.24 GB instead of 1.3 GB (Apple M3 Pro,
-#: ru_maxrss, four objects). With bokeh the peak is the bokeh pass's, 5.0 GB at 1024 and
-#: 1.4 GB at 512, so the cap stands until that pass is bounded too.
+#: 0.41 GiB instead of 4.65 GiB, at 512 at 0.23 GiB instead of 1.31 GiB, and 240 frames
+#: at 1024, the third above, at 0.58 GiB (Apple M3 Pro, ru_maxrss, four objects). With
+#: bokeh the peak is the bokeh pass's, 4.86 GiB at 1024 and 1.32 GiB at 512. That pass
+#: renders eight frames at a time, so its peak follows the size and not the count: at
+#: 512, 240 frames peak 2 % above 80. The product now sets how long a call blocks more
+#: than what it holds: 240 frames at 512 with bokeh took 63 s, three times 80. The cap
+#: is left as it was.
 _MAX_PIXELS = 96_000_000
 
 #: The strongest bokeh a request may ask for: four times the default. The renderer's cost
