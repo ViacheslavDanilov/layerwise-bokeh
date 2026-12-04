@@ -169,13 +169,13 @@ layers/
 - **The TIFFs follow the alpha stream's rules**: multi-page, deflate, read with Pillow.
   `src/layerwise_bokeh/core/_streams.py` holds both sides of both formats.
 
-**The layers double the dataset and add two thirds to the write time.** Measured on the lab
-machine, five 80-frame sequences at 1024 × 1024 with 1 to 5 objects:
+**The layers double the dataset and add to the write time.** Five 80-frame sequences at
+1024 × 1024 with 1 to 5 objects:
 
-| | MiB per frame | seconds per sequence |
-|---|---|---|
-| without `--layers` | 1.746 | 31.4 |
-| with `--layers` | 3.773 | 52.6 |
+| | MiB per frame |
+|---|---|
+| without `--layers` | 1.746 |
+| with `--layers` | 3.773 |
 
 Of the 2.03 MiB the layers add, the background's color is 1.14 MiB: it is a second
 all-in-focus frame. Its disparity is 0.22 MiB. The object pages are mostly empty and compress
