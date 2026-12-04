@@ -102,8 +102,12 @@ to ignore the padding.
 ### Choosing streams
 
 ```python
-stream = SequenceStream(Path("data/library_dev/da2-large"), n_frames=24, size=512,
-                        streams=("rgb", "disparity"))
+stream = SequenceStream(
+    Path("data/library_dev/da2-large"),
+    n_frames=24,
+    size=512,
+    streams=("rgb", "disparity"),
+)
 ```
 
 - **Ask only for what the loop uses.** Each stream is stacked in the worker and copied to the
@@ -129,8 +133,13 @@ and [layered-bokeh](../explanation/layered-bokeh.md) explains. It is off by defa
 that does not ask for it pays nothing.
 
 ```python
-stream = SequenceStream(Path("data/library_dev/da2-large"), n_frames=24, size=512,
-                        streams=("rgb", "bokeh"), bokeh_strength=16.0)
+stream = SequenceStream(
+    Path("data/library_dev/da2-large"),
+    n_frames=24,
+    size=512,
+    streams=("rgb", "bokeh"),
+    bokeh_strength=16.0,
+)
 ```
 
 - **`bokeh_strength`** is the renderer's strength, the blur radius in pixels at a 1024-pixel
