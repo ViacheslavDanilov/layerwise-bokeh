@@ -63,9 +63,8 @@ for 20 steps:
 uv run python -m layerwise_bokeh.loader.example --library-root data/library/da2-large
 ```
 
-It prints the loss at every step. On a 24-core machine with an RTX 5090 the 20 steps take about
-20 s, and the loss falls from about 0.5 to under 0.2. Read its source as a template for your
-own loop:
+It prints the loss at every step, and over the 20 steps it falls from about 0.5 to under 0.2.
+Read its source as a template for your own loop:
 
 - **It asks the stream for `rgb`, `disparity` and `bokeh`**, and the `DataLoader`'s four
   workers render the bokeh on the CPU. The batches arrive finished, and the GPU stays with the
@@ -119,14 +118,10 @@ assets, `train` unless set. Leave it there, so the test split stays unseen until
 
 ## 5. When the workers cannot keep up
 
-**Bokeh rendered in the workers is the simple path, and the slow one.** On a 24-core machine,
-4 workers deliver about 0.5 items per second at 512 pixels and 24 frames, and 0.09 at 1024
-pixels. A batch of 4 then takes about 8 s to arrive at 512 pixels, and a training step shorter
-than that waits for the loader. More workers do not close the gap and cost memory: at 1024
-pixels 8 workers reach 0.17, a fifth of what they deliver without bokeh, and 16 ran out of
-125 GiB. Those figures were measured when a worker rendered an item's bokeh as one batch; it
-now renders 8 frames at a time and needs less memory, so measure again before planning around
-them. Then ask the workers for the layers instead of the bokeh, and render each batch on the
+**Bokeh rendered in the workers is the simple path, and the slow one.** A batch of sequences
+arrives more slowly than a typical training step, which then waits for the loader. More
+workers do not close the gap and cost memory, and enough of them run the machine out of it.
+Ask the workers for the layers instead of the bokeh, and render each batch on the
 GPU with `batch_bokeh`, where `k` can change from batch to batch.
 [loader](../reference/loader.md) has the recipe and what it costs.
 
