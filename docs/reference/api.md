@@ -224,27 +224,12 @@ backward flow, the occlusion mask and the backward occlusion mask. Generation wr
 cached sequence generated before that gets the ones it lacks on its next request, in one
 pass, each whole or not at all.
 
-Writing the flow costs about 40% more time. Measured on an Apple M3 Pro, 80 frames, four
-objects, without bokeh, each pair back to back:
-
-| Size | Without flow | With flow |
-|---|---|---|
-| 512 px | 5.9 s | 8.5 s |
-| 1024 px | 21.8 s | 30.4 s |
-
-With bokeh, 80 frames at 1024 px took 61.1 s without flow and 67.9 s with it.
-
-The backward flow and the occlusion mask cost about another third. Measured on the same
-machine, 80 frames, four objects, without bokeh, each pair back to back:
-
-| Size | Seeds | Forward flow only | All three motion streams |
-|---|---|---|---|
-| 512 px | 0 to 2 | 7.6 to 10.9 s | 10.0 to 13.7 s |
-| 1024 px | 0 and 1 | 39.9 to 40.9 s | 53.4 to 55.5 s |
+Writing the motion streams adds to the generation time, and the backward flow and the occlusion
+mask add to it again. The cost grows with the frame size and count.
 
 **Generation holds one frame at a time:** it writes each frame as it composes it, motion
-streams included, so without bokeh its peak barely grows with the frame count. On the same
-machine with four objects, it is about 0.24 GiB for 80 frames at 512 px, 0.4 GiB at 1024 px,
+streams included, so without bokeh its peak barely grows with the frame count. Measured on an Apple M3 Pro
+with four objects, it is about 0.24 GiB for 80 frames at 512 px, 0.4 GiB at 1024 px,
 and 0.6 GiB for 240 frames at 1024 px. With bokeh the peak is the bokeh pass's, which renders
 eight frames at a time, so it follows the size rather than the count: about 1.4 GiB at 512 px
 for 80 frames or 240, and 4.9 GiB at 1024 px.
@@ -280,33 +265,18 @@ yet, because the API rendered no bokeh, names the strength the request asked for
 and leaves its bokeh as it was. Only a renderer of one's own that needs no layers could.
 
 The cap of 64 is four times the default, because a wider blur takes longer to render and the
-call blocks while it renders. Measured on an Apple M3 Pro, with the bokeh on the CPU:
-
-| Shape | Seeds | At 16 | At 64 |
-|---|---|---|---|
-| 80 frames at 512 px, two to three objects, over HTTP | 0 to 2 | 15.8 to 18.6 s | 18.7 to 22.9 s |
-| 80 frames at 1024 px, four objects, one process each | 0 | 93.2 s, 4.91 GiB peak | 129.4 s, 5.49 GiB peak |
-
-Each pair ran back to back. The 1024 px row ran the generation the endpoint runs, in a fresh
-process for each strength, so the peak is that generation's own.
+call blocks while it renders.
 
 `cached` says whether this request generated the sequence or found it. A cache hit answers at
-once, 0.02 s over HTTP in the table below, unless it adds what a cached sequence lacks. For 80
-frames at 512 px with four to five objects on an Apple M3 Pro, adding the bokeh took 16 to
-19 s, and adding the flow 6 to 12 s.
+once, unless it adds what a cached sequence lacks: the bokeh, or the motion streams, each in
+one pass.
 
-**Without NDJSON, the call blocks while it generates.** Measured before the API rendered
-bokeh, at size 512 with four to five objects per sequence:
+**Without NDJSON, the call blocks while it generates.**
 
-| Where | 24 frames | 80 frames | cache hit |
-|---|---|---|---|
-| Apple M3 Pro, native | 2.0 to 3.7 s | 6.6 to 8.0 s | 0.02 s |
-| the same machine, in the container | 3.5 to 6.1 s | 10.1 to 11.0 s | 0.04 s |
-
-Cost scales with frame count, roughly linearly. The spread inside each cell is seed to seed:
+Cost scales with frame count, roughly linearly. It varies from seed to seed:
 sampling collision-free trajectories takes a variable number of retries, which is worth up to
-about a factor of two. The container is consistently slower than the host, which is what
-running Linux in a virtual machine on macOS costs.
+about a factor of two. The container is slower than the host, which is what running Linux in
+a virtual machine on macOS costs.
 
 **A client can hear the generation as it goes.** Sent with `Accept: application/x-ndjson`,
 the request answers one JSON object a line instead: the steps it will take, a progress line
