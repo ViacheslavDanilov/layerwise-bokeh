@@ -148,7 +148,7 @@ FIGURE = Template(f"""
 ![Four foregrounds and three backgrounds]({PREVIEW})
 
 *Foregrounds and backgrounds of the library. A foreground's color is drawn over a
-checkerboard and its disparity inside the matte, gray where the matte is under 0.04.
+checkerboard and its disparity inside the matte, fading to gray at the matte's edge.
 Disparity is drawn in the Spectral colormap, near red and far violet.*
 
 <video src="https://huggingface.co/datasets/$repo/resolve/main/{VIDEO}" controls autoplay
