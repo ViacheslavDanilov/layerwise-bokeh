@@ -379,11 +379,12 @@ def _draw(
     foregrounds: list[str] | None = None,
     backgrounds: list[str] | None = None,
     seeds: list[int] | None = None,
+    opening: tuple[Path, int] | None = None,
 ) -> None:
     from layerwise_bokeh.library._preview import SEEDS, write_preview, write_video
 
     write_preview(library_root, output / PREVIEW, foregrounds, backgrounds)
-    write_video(library_root, output / VIDEO, seeds or SEEDS)
+    write_video(library_root, output / VIDEO, seeds or SEEDS, opening)
 
 
 def preview(
@@ -393,14 +394,16 @@ def preview(
     foregrounds: list[str] | None = None,
     backgrounds: list[str] | None = None,
     seeds: list[int] | None = None,
+    opening: tuple[Path, int] | None = None,
 ) -> None:
     """Draw the preview of ``packed`` again from ``library_root``, and write its card again.
 
-    ``foregrounds`` and ``backgrounds`` are item ids, ``seeds`` the video's sequences; each
-    left out takes the default ``pack`` takes.
+    ``foregrounds`` and ``backgrounds`` are item ids, ``seeds`` the video's sequences and
+    ``opening`` the library and seed of one that plays before them; each left out takes the
+    default ``pack`` takes.
     """
     index = json.loads((packed / INDEX).read_text(encoding="utf-8"))
-    _draw(library_root, packed, foregrounds, backgrounds, seeds)
+    _draw(library_root, packed, foregrounds, backgrounds, seeds, opening)
     sequences = packed / SEQUENCE_INDEX
     (packed / "README.md").write_text(
         card(
@@ -894,6 +897,12 @@ def main(argv: list[str] | None = None) -> int:
     drawing.add_argument(
         "--seeds", nargs="+", type=int, help="the sequences the video plays"
     )
+    drawing.add_argument(
+        "--opening",
+        nargs=2,
+        metavar=("LIBRARY", "SEED"),
+        help="a library and a seed of a sequence of two objects the video plays first",
+    )
     staging = commands.add_parser(
         "stage", help="hard-link part of a packed library into a folder to upload"
     )
@@ -954,6 +963,7 @@ def main(argv: list[str] | None = None) -> int:
             args.foregrounds,
             args.backgrounds,
             args.seeds,
+            (Path(args.opening[0]), int(args.opening[1])) if args.opening else None,
         )
         print(f"Preview and card written in {args.packed}")
     elif args.command == "pack-sequences":

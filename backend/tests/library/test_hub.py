@@ -366,6 +366,20 @@ def test_a_thin_strand_takes_the_disparity_of_the_solid_matte_beside_it(
     assert tuple(drawn[32, 50]) == _preview._OUTSIDE
 
 
+def test_an_opening_sequence_plays_first_with_a_dot_of_its_own(
+    library: Path, tmp_path: Path
+) -> None:
+    from layerwise_bokeh.library import _preview
+
+    plain = tmp_path / "plain.mp4"
+    opened = tmp_path / "opened.mp4"
+    _preview.write_video(library, plain, (0, 1))
+    _preview.write_video(library, opened, (0, 1), opening=(library, 0))
+    # 4 frames per sequence: the opening adds one.
+    assert _video_frames(plain) == 8
+    assert _video_frames(opened) == 12
+
+
 def test_the_preview_is_drawn_again_of_the_items_and_sequences_given(
     library: Path, tmp_path: Path
 ) -> None:

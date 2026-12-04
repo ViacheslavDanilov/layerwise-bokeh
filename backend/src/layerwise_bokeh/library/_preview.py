@@ -330,8 +330,11 @@ def write_preview(
     _save_figure(canvas, path)
 
 
-def _sequence(library_root: Path, seed: int) -> Iterator[dict[str, np.ndarray]]:
-    """The six panes of each frame of Stage B's sequence ``seed``, colored as the demo does.
+def _sequence(
+    library_root: Path, seed: int, n_objects: tuple[int, int] = (2, 4)
+) -> Iterator[dict[str, np.ndarray]]:
+    """The six panes of each frame of Stage B's sequence ``seed`` of two to four objects, or
+    of the count range ``n_objects``, colored as the demo does.
 
     Optical flow is colored at the sequence's fastest motion, so its frames share one
     scale, and occlusion grays the frame and draws what the next frame hides in cyan. The
@@ -352,8 +355,8 @@ def _sequence(library_root: Path, seed: int) -> Iterator[dict[str, np.ndarray]]:
         library_root,
         n_frames=VIDEO_FRAMES,
         size=VIDEO_PANEL,
-        n_objects_min=2,
-        n_objects_max=4,
+        n_objects_min=n_objects[0],
+        n_objects_max=n_objects[1],
         seed=seed,
         streams=("rgb", "disparity", "object_alphas", "bokeh", "flow", "occlusion"),
         # The card's seeds were picked before the library had splits, from every asset.
@@ -450,17 +453,29 @@ def _video_writer(path: Path) -> Any:
     )
 
 
-def write_video(library_root: Path, path: Path, seeds: Sequence[int] = SEEDS) -> None:
+def write_video(
+    library_root: Path,
+    path: Path,
+    seeds: Sequence[int] = SEEDS,
+    opening: tuple[Path, int] | None = None,
+) -> None:
     """Write the sequences ``seeds`` of the library at ``library_root`` to the MP4 ``path``.
+
+    ``opening`` is the library and seed of a sequence of two objects that plays before
+    them, such as the demo film's night scene, which a small demo library holds and the
+    published library does not reproduce from a seed.
 
     Each frame shows the six panes in two rows of three under their captions, and a dot
     for each sequence, the one playing filled. The sequences need torch and the encoder
     imageio's ffmpeg, which the ``library`` extra installs.
     """
+    scenes = [(library_root, seed, (2, 4)) for seed in seeds]
+    if opening is not None:
+        scenes.insert(0, (opening[0], opening[1], (2, 2)))
     with _video_writer(path) as writer:
-        for n, seed in enumerate(seeds):
-            blank = _video_page(n, len(seeds))
-            for panes in _sequence(library_root, seed):
+        for n, (root, seed, n_objects) in enumerate(scenes):
+            blank = _video_page(n, len(scenes))
+            for panes in _sequence(root, seed, n_objects):
                 frame = blank.copy()
                 for k, caption in enumerate(_VIDEO_CAPTIONS):
                     left, top = _video_corner(k)

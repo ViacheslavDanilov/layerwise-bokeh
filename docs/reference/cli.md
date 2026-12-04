@@ -314,6 +314,7 @@ uv run python -m layerwise_bokeh.library.hub fetch-sequences --repo vdanilov/lay
 | `preview` | `--foregrounds` | spread evenly | up to four foreground ids for the figure |
 | `preview` | `--backgrounds` | spread evenly | up to three background ids for the figure |
 | `preview` | `--seeds` | `0 1 2` | the sequences the video plays |
+| `preview` | `--opening` | none | a library and a seed of a sequence of two objects the video plays before the others, such as `data/library_demo/da2-large 245` |
 | `stage` | `--packed` | **required** | a folder `pack` wrote |
 | `stage` | `--output` | **required** | the folder to upload first |
 | `stage` | `--every` | **required** | stage shards 0, n, 2n, … of each kind; `1` stages all |
