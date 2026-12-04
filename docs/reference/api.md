@@ -29,7 +29,7 @@ bokeh renders on.
 |---|---|---|
 | `LAYERWISE_BOKEH_DATA_ROOT` | `data` | the directory everything generated lives under |
 | `LAYERWISE_BOKEH_LIBRARY` | `$LAYERWISE_BOKEH_DATA_ROOT/library` | one library, or a directory of them |
-| `CORS_ORIGINS` | `http://localhost:3000` | comma-separated origins a browser may call from |
+| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | comma-separated origins a browser may call from |
 | `LAYERWISE_BOKEH_RENDER_BOKEH` | `1` | whether a sequence comes with its bokeh; `0` turns it off, and without torch it is off anyway |
 | `LAYERWISE_BOKEH_LAYERED_DEVICE` | `cpu` | the torch device the bokeh renders on: `cpu`, `mps` or `cuda` |
 

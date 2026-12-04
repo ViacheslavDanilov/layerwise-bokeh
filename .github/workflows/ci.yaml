@@ -160,8 +160,8 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
     runs-on: ubuntu-latest
     name: "Frontend: Browser Smoke"
-    # The job took 6.8 minutes with 40 tests on 2026-10-21, and 12.9 with 45 on a slower
-    # runner on 2026-10-22, when a first run was cut off at 15 after 42 of 45, all passing.
+    # The 52 tests take about 4 minutes on a hosted runner. A slower runner once took 12.9
+    # minutes for 45 tests, which is why the limit is this generous.
     timeout-minutes: 25
     steps:
     - name: Checkout code
