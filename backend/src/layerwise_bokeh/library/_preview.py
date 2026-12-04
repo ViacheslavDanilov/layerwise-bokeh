@@ -414,11 +414,8 @@ def _video_page(n: int, n_sequences: int) -> np.ndarray:
     return np.asarray(page)
 
 
-def _video_writer(path: Path, crf: int = 22) -> Any:
-    """An H.264 High writer at 24 frames per second, as every preview video is encoded.
-
-    ``crf`` is x264's quality: lower is sharper and larger.
-    """
+def _video_writer(path: Path) -> Any:
+    """An H.264 High writer at 24 frames per second, as every preview video is encoded."""
     import imageio.v2 as iio
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -431,7 +428,7 @@ def _video_writer(path: Path, crf: int = 22) -> Any:
             fps=FPS,
             codec="libx264",
             quality=None,
-            output_params=["-crf", str(crf), "-profile:v", "high", "-level:v", "5.1"],
+            output_params=["-crf", "22", "-profile:v", "high", "-level:v", "5.1"],
             pixelformat="yuv420p",
             macro_block_size=1,
         ),
