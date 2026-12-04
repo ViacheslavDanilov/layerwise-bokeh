@@ -229,19 +229,25 @@ objects, without bokeh, each pair back to back:
 
 | Size | Without flow | With flow |
 |---|---|---|
-| 512 px | 5.9 s, 0.90 GiB peak | 8.5 s, 1.04 GiB peak |
-| 1024 px | 21.8 s, 3.18 GiB peak | 30.4 s, 3.85 GiB peak |
+| 512 px | 5.9 s | 8.5 s |
+| 1024 px | 21.8 s | 30.4 s |
 
-With bokeh, 80 frames at 1024 px took 61.1 s without flow and 67.9 s with it. The peak went
-from 4.67 to 4.68 GiB, set by the bokeh pass after the frames are freed.
+With bokeh, 80 frames at 1024 px took 61.1 s without flow and 67.9 s with it.
 
 The backward flow and the occlusion mask cost about another third. Measured on the same
 machine, 80 frames, four objects, without bokeh, each pair back to back:
 
 | Size | Seeds | Forward flow only | All three motion streams |
 |---|---|---|---|
-| 512 px | 0 to 2 | 7.6 to 10.9 s, 1.06 GiB peak | 10.0 to 13.7 s, 1.25 GiB peak |
-| 1024 px | 0 and 1 | 39.9 to 40.9 s, 3.90 GiB peak | 53.4 to 55.5 s, 4.51 to 4.61 GiB peak |
+| 512 px | 0 to 2 | 7.6 to 10.9 s | 10.0 to 13.7 s |
+| 1024 px | 0 and 1 | 39.9 to 40.9 s | 53.4 to 55.5 s |
+
+**Generation holds one frame at a time:** it writes each frame as it composes it, motion
+streams included, so without bokeh its peak barely grows with the frame count. On the same
+machine with four objects, it is about 0.24 GiB for 80 frames at 512 px, 0.4 GiB at 1024 px,
+and 0.6 GiB for 240 frames at 1024 px. With bokeh the peak is the bokeh pass's, which renders
+eight frames at a time, so it follows the size rather than the count: about 1.4 GiB at 512 px
+for 80 frames or 240, and 4.9 GiB at 1024 px.
 
 **`library` may be left out only while one library is mounted.** With several, leaving it out
 answers 422 and lists the ids. An id that is not mounted answers the same way. The API never
@@ -313,12 +319,12 @@ curl -N -X POST http://localhost:8000/sequences \
 ```
 
 ```
-{"steps": [{"step": "sampling", "total": 1}, {"step": "frames", "total": 24}, {"step": "writing", "total": 24}, {"step": "bokeh", "total": 24}]}
+{"steps": [{"step": "sampling", "total": 1}, {"step": "frames", "total": 24}, {"step": "bokeh", "total": 24}]}
 {"step": "sampling", "done": 0, "total": 1}
 {"step": "sampling", "done": 1, "total": 1}
 {"step": "frames", "done": 0, "total": 24}
 ...
-{"step": "writing", "done": 24, "total": 24}
+{"step": "frames", "done": 24, "total": 24}
 {"step": "bokeh", "done": 0, "total": 24}
 ...
 {"step": "bokeh", "done": 24, "total": 24}
@@ -327,8 +333,8 @@ curl -N -X POST http://localhost:8000/sequences \
 
 - **The steps come in order, each counted from 0 to its total:** `sampling` (choosing
   collision-free trajectories, one step that retries can make the longest), `frames`
-  (composing them, the motion streams included), `writing`, and `bokeh` when the API renders
-  it. A cached sequence missing any motion stream or its bokeh reports `sampling` once, then
+  (composing them, the motion streams included, and writing each as it is composed), and
+  `bokeh` when the API renders it. A cached sequence missing any motion stream or its bokeh reports `sampling` once, then
   `flow`, or `frames` and `bokeh`, or all three; one missing nothing reports no step, only
   itself. `flow` adds every motion stream the sequence lacks, in one pass. It counts the
   frames that give one of them a file. That is one fewer than the frames, or all of them

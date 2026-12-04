@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 const STEP_NAMES: Record<string, string> = {
   sampling: "Choosing trajectories",
   frames: "Composing frames",
-  writing: "Writing frames",
   flow: "Adding optical flow",
   bokeh: "Rendering bokeh",
 };

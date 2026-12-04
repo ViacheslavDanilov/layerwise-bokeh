@@ -65,7 +65,7 @@ export type Sequence = {
 
 /** One step of a generation as the API reports it, and how far it has got. */
 export type GenerationStep = {
-  /** `sampling`, `frames`, `writing`, `flow` or `bokeh`; a later API may add more. */
+  /** `sampling`, `frames`, `flow` or `bokeh`; a later API may add more. */
   step: string;
   done: number;
   total: number;
