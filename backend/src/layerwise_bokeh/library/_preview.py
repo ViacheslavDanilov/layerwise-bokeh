@@ -1,10 +1,10 @@
 """The preview of a published library: what its items hold, and what Stage B makes of them.
 
 The figure, about 2,500 pixels wide, has two sections under a heading and a rule. The Hub
-shows it about a third of that wide, so its text is drawn about twice as large as the
-panels alone would call for. Up to four foregrounds sit two to a row, each on a
+shows it about a third of that wide, so its text is drawn about one and a half times as
+large as the panels alone would call for. Up to four foregrounds sit two to a row, each on a
 blue-tinted card as ``rgb.png`` over a checkerboard, ``alpha.png`` and ``depth.png``
-inside the matte; up to three backgrounds sit in one row, each on a green-tinted card as
+inside the matte, fading to gray at its edge; up to three backgrounds sit in one row, each on a green-tinted card as
 ``rgb.png`` and ``depth.png``. The video plays
 sequences that Stage B generates from the library at 1024 pixels, in the six panes the
 demo leaves them: all in focus, bokeh and occlusion above, the objects' mattes, disparity
@@ -24,6 +24,7 @@ from typing import Any, cast
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
 
 from layerwise_bokeh.core._library import (
     FOREGROUNDS,
@@ -48,11 +49,11 @@ WIDTH = 2 * _FG_CARD + CARD_GAP + 2 * MARGIN
 #: Three background cards to a row, each of two panels, as wide in all as the foregrounds.
 BG_PANEL = (WIDTH - 2 * MARGIN - 2 * CARD_GAP - 3 * (GAP + 2 * PAD)) // 6
 #: A panel's caption, a section's heading with its rule, and the legend, in pixels high.
-CAPTION = 60
-HEADING = 112
-LEGEND = 92
+CAPTION = 46
+HEADING = 90
+LEGEND = 72
 #: A panel's caption size, as wide as "Disparity depth.png" may be in the narrowest panel.
-CAPTION_FONT = 38
+CAPTION_FONT = 28
 MAX_BYTES = 3 * 10**6
 #: The figure's items, unless they are given.
 N_FOREGROUNDS = 4
@@ -66,10 +67,10 @@ VIDEO_FRAMES = 96
 FPS = 24
 #: The video's gap between panels, its caption band and the band of its dots.
 VIDEO_GAP = 16
-VIDEO_CAPTION = 120
-VIDEO_DOTS = 64
+VIDEO_CAPTION = 92
+VIDEO_DOTS = 50
 #: The caption's size in pixels, which the Hub's card shows at a third of its width.
-VIDEO_FONT = 64
+VIDEO_FONT = 46
 
 _INK = (31, 35, 40)
 _MUTED = (110, 118, 128)
@@ -81,6 +82,9 @@ _PAPER = (255, 255, 255)
 #: The matte a foreground's disparity is drawn from: Stage A's default ``--alpha-threshold``,
 #: where its trusted core starts. Below it, the faint halo of MAGICK's mattes is drawn gray.
 _DRAWN_ALPHA = 0.04
+#: The matte from which a pixel's own disparity is trusted: where Stage A's trusted core
+#: reaches in a thick strand, and well above the halo of thin ones.
+_SOLID_ALPHA = 0.9
 #: The gray a foreground's disparity panel shows outside the drawn matte.
 _OUTSIDE = (232, 232, 232)
 #: Each panel's caption: what it shows, then the file it shows, muted.
@@ -122,19 +126,30 @@ def _checkerboard(side: int, cell: int = 16) -> Image.Image:
 
 
 def _matted(alpha: np.ndarray, depth: np.ndarray) -> np.ndarray:
-    """A foreground's colored disparity where its matte reaches ``_DRAWN_ALPHA``, gray
-    elsewhere, as uint8 RGB."""
-    colored = np.where(
-        alpha[..., None] >= _DRAWN_ALPHA, apply_colormap(depth), _OUTSIDE
-    )
-    return colored.astype(np.uint8)
+    """A foreground's colored disparity over gray, faded in by its matte, as uint8 RGB.
+
+    Where the matte is below ``_SOLID_ALPHA`` the disparity is not the object's: a hair
+    strand thinner than a pixel is measured together with the background behind it, so it
+    reads as far and Spectral_r paints it violet. Those pixels take the disparity of the
+    nearest solid pixel instead, and the color fades into the gray as the matte falls to
+    ``_DRAWN_ALPHA``. The stored disparity is untouched.
+    """
+    solid = alpha >= _SOLID_ALPHA
+    if solid.any() and not solid.all():
+        nearest = ndimage.distance_transform_edt(
+            ~solid, return_distances=False, return_indices=True
+        )
+        depth = depth[nearest[0], nearest[1]]
+    weight = np.where(alpha >= _DRAWN_ALPHA, np.clip(alpha, 0.0, 1.0), 0.0)[..., None]
+    colored = apply_colormap(depth) * weight + _OUTSIDE * (1.0 - weight)
+    return colored.round().astype(np.uint8)
 
 
 def depth_preview(library_root: Path, kind: str, asset_id: str) -> bytes:
     """An item's disparity in color, at the item's size, as JPEG bytes.
 
-    A foreground's is drawn where its matte reaches ``_DRAWN_ALPHA``, as the figure draws
-    it; a background's covers the whole photo. ``pack`` puts it in the shards for the Hub's
+    A foreground's is drawn as the figure draws it, over gray and faded in by its matte;
+    a background's covers the whole photo. ``pack`` puts it in the shards for the Hub's
     viewer, and nothing reads it back.
     """
     if kind == FOREGROUNDS:
@@ -170,7 +185,7 @@ def _background(library_root: Path, asset_id: str) -> list[Image.Image]:
 
 def _heading(draw: ImageDraw.ImageDraw, top: int, title: str, note: str) -> int:
     """A section's title, a muted note after it and a rule under both; return the next top."""
-    title_font = _font(66)
+    title_font = _font(48)
     # Pillow's own font has no bold, so a thin stroke in the ink stands in for it.
     draw.text(
         (MARGIN, top),
@@ -180,9 +195,9 @@ def _heading(draw: ImageDraw.ImageDraw, top: int, title: str, note: str) -> int:
         stroke_width=1,
         stroke_fill=_INK,
     )
-    left = MARGIN + draw.textlength(title, font=title_font) + 24
-    draw.text((left, top + 24), note, fill=_MUTED, font=_font(38))
-    draw.line((MARGIN, top + 88, WIDTH - MARGIN, top + 88), fill=_RULE, width=2)
+    left = MARGIN + draw.textlength(title, font=title_font) + 18
+    draw.text((left, top + 17), note, fill=_MUTED, font=_font(30))
+    draw.line((MARGIN, top + 70, WIDTH - MARGIN, top + 70), fill=_RULE, width=2)
     return top + HEADING
 
 
@@ -211,7 +226,7 @@ def _card(
         x = left + PAD + k * (side + GAP)
         draw.text((x, top + PAD), what, fill=_INK, font=font)
         draw.text(
-            (x + draw.textlength(what, font=font) + 12, top + PAD),
+            (x + draw.textlength(what, font=font) + 10, top + PAD),
             name,
             fill=_MUTED,
             font=font,
@@ -223,7 +238,7 @@ def _card(
 def _legend(canvas: Image.Image, draw: ImageDraw.ImageDraw, top: int) -> None:
     """A Spectral_r bar from far to near, centered under the sections, at ``top``."""
     width, height = 480, 24
-    font = _font(36)
+    font = _font(28)
     ramp = np.tile(np.linspace(0.0, 1.0, width, dtype=np.float32), (height, 1))
     left = (canvas.width - width) // 2
     middle = top + height // 2
@@ -315,8 +330,11 @@ def write_preview(
     _save_figure(canvas, path)
 
 
-def _sequence(library_root: Path, seed: int) -> Iterator[dict[str, np.ndarray]]:
-    """The six panes of each frame of Stage B's sequence ``seed``, colored as the demo does.
+def _sequence(
+    library_root: Path, seed: int, n_objects: tuple[int, int] = (2, 4)
+) -> Iterator[dict[str, np.ndarray]]:
+    """The six panes of each frame of Stage B's sequence ``seed`` of two to four objects, or
+    of the count range ``n_objects``, colored as the demo does.
 
     Optical flow is colored at the sequence's fastest motion, so its frames share one
     scale, and occlusion grays the frame and draws what the next frame hides in cyan. The
@@ -337,8 +355,8 @@ def _sequence(library_root: Path, seed: int) -> Iterator[dict[str, np.ndarray]]:
         library_root,
         n_frames=VIDEO_FRAMES,
         size=VIDEO_PANEL,
-        n_objects_min=2,
-        n_objects_max=4,
+        n_objects_min=n_objects[0],
+        n_objects_max=n_objects[1],
         seed=seed,
         streams=("rgb", "disparity", "object_alphas", "bokeh", "flow", "occlusion"),
         # The card's seeds were picked before the library had splits, from every asset.
@@ -435,17 +453,29 @@ def _video_writer(path: Path) -> Any:
     )
 
 
-def write_video(library_root: Path, path: Path, seeds: Sequence[int] = SEEDS) -> None:
+def write_video(
+    library_root: Path,
+    path: Path,
+    seeds: Sequence[int] = SEEDS,
+    opening: tuple[Path, int] | None = None,
+) -> None:
     """Write the sequences ``seeds`` of the library at ``library_root`` to the MP4 ``path``.
+
+    ``opening`` is the library and seed of a sequence of two objects that plays before
+    them, such as the demo film's night scene, which a small demo library holds and the
+    published library does not reproduce from a seed.
 
     Each frame shows the six panes in two rows of three under their captions, and a dot
     for each sequence, the one playing filled. The sequences need torch and the encoder
     imageio's ffmpeg, which the ``library`` extra installs.
     """
+    scenes = [(library_root, seed, (2, 4)) for seed in seeds]
+    if opening is not None:
+        scenes.insert(0, (opening[0], opening[1], (2, 2)))
     with _video_writer(path) as writer:
-        for n, seed in enumerate(seeds):
-            blank = _video_page(n, len(seeds))
-            for panes in _sequence(library_root, seed):
+        for n, (root, seed, n_objects) in enumerate(scenes):
+            blank = _video_page(n, len(scenes))
+            for panes in _sequence(root, seed, n_objects):
                 frame = blank.copy()
                 for k, caption in enumerate(_VIDEO_CAPTIONS):
                     left, top = _video_corner(k)
