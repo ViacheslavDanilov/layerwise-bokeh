@@ -102,8 +102,12 @@ to ignore the padding.
 ### Choosing streams
 
 ```python
-stream = SequenceStream(Path("data/library_dev/da2-large"), n_frames=24, size=512,
-                        streams=("rgb", "disparity"))
+stream = SequenceStream(
+    Path("data/library_dev/da2-large"),
+    n_frames=24,
+    size=512,
+    streams=("rgb", "disparity"),
+)
 ```
 
 - **Ask only for what the loop uses.** Each stream is stacked in the worker and copied to the
@@ -129,8 +133,13 @@ and [layered-bokeh](../explanation/layered-bokeh.md) explains. It is off by defa
 that does not ask for it pays nothing.
 
 ```python
-stream = SequenceStream(Path("data/library_dev/da2-large"), n_frames=24, size=512,
-                        streams=("rgb", "bokeh"), bokeh_strength=16.0)
+stream = SequenceStream(
+    Path("data/library_dev/da2-large"),
+    n_frames=24,
+    size=512,
+    streams=("rgb", "bokeh"),
+    bokeh_strength=16.0,
+)
 ```
 
 - **`bokeh_strength`** is the renderer's strength, the blur radius in pixels at a 1024-pixel
@@ -167,6 +176,10 @@ lists every flag.
   layers alone cost that much; rendering them on the GPU costs 1 % to 2 % more.
 - **The GPU route needs GPU memory**: an item peaked at 2.4 GiB allocated at 512 pixels and
   9.4 GiB at 1024, on top of the network being trained.
+
+These figures were measured when the bokeh rendered a whole item's frames as one batch. It
+now renders 8 at a time, which lowers the memory in the first and last bullets and speeds up
+the workers' bokeh, so measure again before planning around them.
 
 So for training, ask the workers for the layers and render each batch on the GPU:
 

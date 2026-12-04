@@ -22,6 +22,7 @@ from layerwise_bokeh.core._sequence_geometry import SampleConfig
 from layerwise_bokeh.core._split import TRAIN, in_split
 from layerwise_bokeh.core._streams import BOKEH_STRENGTH
 from layerwise_bokeh.layered import render_bokeh
+from layerwise_bokeh.layered._sequence import CHUNK
 from layerwise_bokeh.scenes._compositor import (
     CollisionRetriesExhausted,
     RenderedFrame,
@@ -261,6 +262,9 @@ class SequenceStream(IterableDataset):
             focus_object, zf = self._focus(frames, seq_seed)
             item["focus_disparity"] = torch.tensor(zf, dtype=torch.float32)
             item["focus_object"] = -1 if focus_object is None else focus_object
+        # What the item needs is in tensors by now; the frames, with their layers, are the
+        # bulk of the worker's memory and the bokeh below does not read them.
+        del frames
         if rendering:
             # The item's own layers, rendered as a batch of one, here in the worker.
             own = {
@@ -352,14 +356,21 @@ def batch_bokeh(
     background, background_disparity, rgbs, alphas, disparities, order, focus = (
         batch[key].flatten(0, 1) for key in _BATCH_KEYS
     )
-    out = render_bokeh(
-        background,
-        background_disparity,
-        rgbs,
-        alphas,
-        disparities,
-        order,
-        focus,
-        strength,
+    # CHUNK frames at a time, as the file renderer does: the renderer's FFT work grows
+    # with the batch, and a clip's frames are independent of each other.
+    out = torch.cat(
+        [
+            render_bokeh(
+                background[i : i + CHUNK],
+                background_disparity[i : i + CHUNK],
+                rgbs[i : i + CHUNK],
+                alphas[i : i + CHUNK],
+                disparities[i : i + CHUNK],
+                order[i : i + CHUNK],
+                focus[i : i + CHUNK],
+                strength,
+            )
+            for i in range(0, background.shape[0], CHUNK)
+        ],
     )
     return out.unflatten(0, tuple(batch["background"].shape[:2]))
