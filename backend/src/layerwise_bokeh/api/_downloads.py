@@ -108,7 +108,11 @@ def build_grid(sources: Sequence[tuple[str, Path]], out_path: Path, fps: int) ->
     long as the shortest of them.
     """
     streams = [stream for stream, _ in sources]
-    size = _side(sources[0][1])
+    try:
+        size = _side(sources[0][1])
+    except (OSError, ValueError) as exc:
+        # The reader's message is its own banner and the file's path, no use to a visitor.
+        raise GridError(f"cannot read {sources[0][1].name}") from exc
     gap, band, _, _ = _layout(size, len(sources))
     page = out_path.with_suffix(".captions.png")
     try:

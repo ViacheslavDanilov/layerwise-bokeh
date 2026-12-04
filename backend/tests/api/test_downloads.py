@@ -220,6 +220,26 @@ def test_a_grid_the_encoder_refuses_says_why(
     assert "Invalid argument" in response.json()["detail"]
 
 
+def _spoil(video: Path) -> None:
+    """Make ``video`` unreadable and newer than its frames, so it is not encoded again."""
+    video.write_bytes(b"not a video")
+    later = video.stat().st_mtime + 3600
+    os.utime(video, (later, later))
+
+
+def test_a_first_video_the_grid_cannot_read_says_which(
+    client: TestClient, tmp_path: Path
+) -> None:
+    # Regression: an unreadable first video raised from the size probe, outside the
+    # encoder's error handling, and reached the page as a bare "Internal Server Error".
+    sid = _sequence(client)
+    client.get(f"/sequences/{sid}/all_in_focus.mp4")
+    _spoil(tmp_path / "sequences" / sid / "all_in_focus.mp4")
+    response = client.get(f"/sequences/{sid}/grid.mp4")
+    assert response.status_code == 500
+    assert "all_in_focus.mp4" in response.json()["detail"]
+
+
 def test_simultaneous_requests_build_the_grid_once(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
