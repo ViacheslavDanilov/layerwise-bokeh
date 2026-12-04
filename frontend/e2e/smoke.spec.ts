@@ -624,14 +624,12 @@ async function stageProgress(page: Page) {
           steps: [
             { step: "sampling", total: 1 },
             { step: "frames", total: n },
-            { step: "writing", total: n },
           ],
         },
         { step: "sampling", done: 1, total: 1 },
       ];
-      for (const step of ["frames", "writing"])
-        for (let quarter = 1; quarter <= 4; quarter++)
-          events.push({ step, done: (n * quarter) / 4, total: n });
+      for (let quarter = 1; quarter <= 4; quarter++)
+        events.push({ step: "frames", done: (n * quarter) / 4, total: n });
       events.push({ sequence: { ...sequence, cached: false } });
       const encoder = new TextEncoder();
       const body = new ReadableStream({
