@@ -193,6 +193,21 @@ test("starts the hero clip from its Play button when autoplay is refused", async
   ).toBeVisible();
 });
 
+test("lets the visitor scrub the hero clip, not only pause it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await showHeroVideo(page);
+  const video = page.locator("video").first();
+  const slider = page.getByRole("slider", { name: "Seek the looping clip" });
+  await expect(slider).toBeVisible();
+  await slider.focus();
+  await page.keyboard.press("End");
+  await expect
+    .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
+    .toBeGreaterThan(2);
+});
+
 test("never starts the hero clip when motion is reduced", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await countPlayCalls(page);
