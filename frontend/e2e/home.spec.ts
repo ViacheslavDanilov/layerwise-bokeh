@@ -196,9 +196,14 @@ test("starts the hero clip from its Play button when autoplay is refused", async
 test("lets the visitor scrub the hero clip, not only pause it", async ({
   page,
 }) => {
+  // Paused, so only the scrubber can move the time: a playing 3.3 s clip passes 2 s by itself.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await showHeroVideo(page);
   const video = page.locator("video").first();
+  await expect
+    .poll(() => video.evaluate((el: HTMLVideoElement) => el.duration))
+    .toBeGreaterThan(2);
   const slider = page.getByRole("slider", { name: "Seek the looping clip" });
   await expect(slider).toBeVisible();
   await slider.focus();
@@ -206,6 +211,7 @@ test("lets the visitor scrub the hero clip, not only pause it", async ({
   await expect
     .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
     .toBeGreaterThan(2);
+  await expect(video).toHaveJSProperty("paused", true);
 });
 
 test("never starts the hero clip when motion is reduced", async ({ page }) => {
