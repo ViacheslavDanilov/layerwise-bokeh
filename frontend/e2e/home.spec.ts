@@ -549,6 +549,34 @@ test("moves the compare video's divider with the keyboard without seeking", asyn
   expect(Math.abs(after - before)).toBeLessThan(1);
 });
 
+test("offers fullscreen for the comparison only where the page can go fullscreen", async ({
+  page,
+}) => {
+  const compare = page.getByRole("region", { name: "Compare" });
+  const button = compare.getByRole("button", {
+    name: "Fullscreen the comparison",
+  });
+  await page.goto("/");
+  await expect(button).toBeVisible();
+
+  // An iPhone: no Fullscreen API, only a video's own fullscreen, which would show one clip.
+  await page.addInitScript(() => {
+    Object.defineProperty(Document.prototype, "fullscreenEnabled", {
+      get: () => false,
+    });
+    Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", {
+      value: () => {},
+    });
+  });
+  await page.reload();
+  await expect(
+    compare
+      .getByRole("button", { name: "Pause the comparison" })
+      .or(compare.getByRole("button", { name: "Play the comparison" })),
+  ).toBeVisible();
+  await expect(button).toHaveCount(0);
+});
+
 test("never plays the compare clips by itself when motion is reduced", async ({
   page,
 }) => {

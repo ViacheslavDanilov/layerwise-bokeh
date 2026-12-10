@@ -308,14 +308,16 @@ export function useMediaClock(
 type WebkitVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
 const noSubscription = () => () => {};
-const canFullscreen = () =>
+const canFullscreenElement = () => document.fullscreenEnabled;
+const canFullscreenVideo = () =>
   document.fullscreenEnabled ||
   "webkitEnterFullscreen" in HTMLVideoElement.prototype;
 
 /**
  * Fullscreen for a player: its container where the browser can, which keeps our bar over the
- * picture, and a phone's own video fullscreen where it cannot. `supported` is false on the
- * server and until the page has hydrated, and where there is no fullscreen at all.
+ * picture, and a phone's own video fullscreen where it cannot, if a `video` is given. An
+ * iPhone has only the latter. `supported` is false on the server and until the page has
+ * hydrated, and where neither way is open.
  */
 export function useFullscreen(
   container: RefObject<HTMLElement | null>,
@@ -323,7 +325,7 @@ export function useFullscreen(
 ) {
   const supported = useSyncExternalStore(
     noSubscription,
-    canFullscreen,
+    video ? canFullscreenVideo : canFullscreenElement,
     () => false,
   );
   const [active, setActive] = useState(false);
