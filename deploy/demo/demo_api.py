@@ -137,10 +137,11 @@ async def app(scope: Scope, receive: Receive, send: Send) -> None:
         if scope["method"] == "POST" and path in ("/sequences", "/sequences/"):
             await _generate(scope, receive, send)
             return
+        # The zip encodes every stream into the folder too, so pruning waits for it.
         if (
             scope["method"] == "GET"
             and path.startswith("/sequences/")
-            and path.endswith(".mp4")
+            and path.endswith((".mp4", ".zip"))
         ):
             await _serve_video(scope, receive, send)
             return

@@ -198,3 +198,24 @@ def test_generation_releases_admission_after_failed_work(
                 await first
 
     asyncio.run(check())
+
+
+def test_archive_waits_for_cache_pruning(demo, monkeypatch):
+    reached = asyncio.Event()
+
+    async def upstream(scope, receive, send):
+        reached.set()
+        await JSONResponse({"ok": True})(scope, receive, send)
+
+    async def check():
+        monkeypatch.setattr(demo, "_api", upstream)
+        async with demo._video:
+            archive = asyncio.create_task(
+                _request(demo.app, "GET", "/sequences/0000000000000000/videos.zip")
+            )
+            await asyncio.sleep(0.05)
+            assert not reached.is_set()
+        response = await asyncio.wait_for(archive, timeout=2)
+        assert response[0]["status"] == 200
+
+    asyncio.run(check())
