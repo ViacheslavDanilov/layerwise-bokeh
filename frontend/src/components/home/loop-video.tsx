@@ -92,7 +92,7 @@ export function LoopVideo({
         })
       }
       className={cn(
-        "border-border relative w-full overflow-hidden rounded-md border bg-white",
+        "border-border group/frame relative w-full overflow-hidden rounded-md border bg-white [&:fullscreen]:bg-foreground [&:fullscreen]:rounded-none [&:fullscreen]:border-0",
         className,
       )}
       style={{ aspectRatio: `${width} / ${height}` }}
@@ -111,7 +111,7 @@ export function LoopVideo({
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onLoadedMetadata={(event) => setLength(event.currentTarget.duration)}
-        className="absolute inset-0 size-full object-cover"
+        className="absolute inset-0 size-full object-cover group-[:fullscreen]/frame:object-contain"
       />
       <FrameLabels />
       <VideoControls
