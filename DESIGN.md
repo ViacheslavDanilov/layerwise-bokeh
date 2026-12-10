@@ -157,8 +157,11 @@ as `--font-display`, which makes the `font-display` utility.
 ### Motion
 
 The hero enters once on load, rising 8px while it fades in over 400ms with an ease-out curve,
-and only where `prefers-reduced-motion` is not set. Nothing else on the page moves by itself:
-the video plays only while it is on screen and never starts under reduced motion.
+and only where `prefers-reduced-motion` is not set. Two things move by themselves, the hero
+clip and the compare video. Each plays only while it is on screen, never starts under reduced
+motion and can always be stopped. The picture viewer opens with a 150ms fade, and its zoom
+buttons ease over 200ms; under reduced motion both are instant. Dragging, the wheel and a pinch
+never ease, so the picture stays under the pointer.
 
 ### Figures
 
@@ -169,8 +172,32 @@ and has neither. The diagram is an SVG file shown as an image
 inside a box that scrolls sideways on a narrow screen. The box is focusable and named, and the
 image has a minimum width so its labels stay readable.
 
+A stream, and each frame of a slider, is a thumbnail of a larger file: `<id>.webp` is 640 pixels
+wide for the page and `<id>-full.webp` is 1024 pixels at quality 92 for the picture viewer. The
+thumbnail is a button named "Open full size", with a small expand chip in its corner that shows
+on hover and focus, and always on a screen that cannot hover.
+
 Color on the page is the media's own: the depth, flow and alpha streams, the video and the
 diagram.
+
+### Pipeline figures
+
+The Pipeline section holds two SVG files, `public/diagrams/pipeline.svg` and `layers.svg`, each
+shown as an `img` in its own scroll box at a minimum width of 45rem, where the smallest label is
+still 12px. Both are drawn in the diagram-design skill's editorial style with the tokens above:
+Paper White ground, Hairline panels, Geist for names and Geist Mono for technical labels, and
+Spectral Red, the near end of the disparity map, on two things only, the focus and the
+layered renderer's path. The page is light only, so they have no dark variant. Connectors are
+right-angled, and each label sits on a mask clear of its line.
+
+Every picture in them is a real render from the night scene's frame 60, never a drawing of one.
+Each is embedded as a WebP data URI at twice the size it is shown, and Geist is subset into the
+file, because an SVG shown through `img` can fetch nothing, so one file is one request and stays
+under about 220 KB. The `viewBox` is cropped to the painted edge, so a figure's edges are the
+page column's. The layer-wise bokeh figure shows a detail of the frame, because at the
+renderer's strength 16 the blur of a whole frame shown at that size is about a pixel; its
+numbers are measured, and its blurred layers come from the layered renderer's own functions.
+The sources are in `docs/attachments/project-site/`, which git ignores.
 
 ### Before and after slider
 
@@ -189,10 +216,84 @@ white line with a faint dark edge so it shows on a light and a dark frame. The h
 
 ### Looping video
 
-The clip is muted, loops, and has a poster. It fetches nothing until it is within half a
-screen of the viewport and plays only while a tenth of it shows. Under reduced motion it stays
-on the poster until the visitor presses Play. A small Pause and Play button sits bottom right
-in every case, so a clip that moves by itself can always be stopped.
+The hero clip is the paper's night scene in one 1440 by 720 file: the sharp frame on the left
+and the same frame with bokeh on the right, each 720 pixels square. It is muted, loops, and has
+a poster. It fetches nothing until the window has loaded and the clip is within half a screen
+of the viewport, and plays only while a tenth of it shows. Under reduced motion it stays on the
+poster until the visitor presses Play. "Sharp" and "Bokeh" chips sit top left and top right,
+the same as the slider's, and the controls bar below sits along the bottom, so a clip that
+moves by itself can always be stopped. In fullscreen the clip fits the screen on an Obsidian
+ground, as the film does.
+
+### Film
+
+The Film section comes right after the hero. It holds the project's own demo video with its
+voice-over, in the 68rem container, under one plain sentence about it. The file is 22 MB, so
+nothing of it is requested until the visitor presses Play: the poster is an ordinary lazy
+image and the video has `preload="none"`. The poster is a frame of the app with its six
+streams, not the title card, because the Play button sits in the middle of it. The film has no
+captions, so a disclosure under it, "Transcript of the voice-over", lists each line with the
+second it starts.
+
+### Video controls
+
+The hero clip, the film and the compare video use one bar of their own over the native video,
+in place of the browser's. The bar is a single Paper White chip at 90 percent with a faint ring and a 6px
+radius, 12px from the frame's bottom and sides, so it reads over a light and a dark frame. It
+holds a play and pause button, the current time, a scrubber, the length, a mute button only
+when the file has sound, and a fullscreen button. A button is 36px with a 44px hit area, and
+each control is named for what it controls, as in "Play the film" and "Seek the comparison".
+
+- Before the first play a film shows one filled Obsidian circle with a white triangle in the
+  middle of its poster, the same fill as the Demo button, and no bar. Focus moves to the bar's
+  play button once the video starts.
+- While the video plays the bar fades out after 2.5 seconds without a pointer move or a key,
+  and comes back on any of them, on focus, and while the pointer is over it. A paused video
+  always shows it.
+- Space or K plays and pauses, Left and Right seek 5 seconds on a film and a twentieth of the
+  length on a short clip, never less than one frame, three times that with Shift, M mutes and F
+  goes to fullscreen. They work anywhere inside the player, except that Left and Right on the
+  compare divider move the divider.
+- The time reads `1:38` on a film and `1.4s` on a clip of a few seconds, where whole seconds
+  say too little. The scrubber's value text says the same in words.
+- A click or tap on the film's picture plays and pauses it. In fullscreen the film's ground is
+  Obsidian and its corners are square.
+
+### Compare video
+
+The Compare section opens with the same night scene as a clip: the sharp video underneath, the
+bokeh video above it clipped at the divider, so the one divider and the same labels as the
+slider apply. The two files share one clock. The sharp one leads, and the other is set to its
+time whenever it drifts by more than a frame and a half, checked every video frame where the
+browser offers `requestVideoFrameCallback` and on `timeupdate` where it does not. Seeking sets
+both. Both files and their posters are requested only within half a screen of the section,
+and the clip follows the hero clip's rules for playing: it starts by itself while visible, and
+never does under reduced motion. The bar is the one above, with the comparison as its subject.
+
+### Picture viewer
+
+A picture opens in a modal `dialog` that fills the window. It is the one dark surface on the
+page: an Obsidian stage with Paper White controls, because a frame is judged against a neutral
+dark ground and nothing around it should compete. The dialog is opaque, so the page does not
+show through, and the page behind it does not scroll.
+
+- The top bar has the position as "2 / 6" at the left, then zoom out, the zoom as "N×", zoom in,
+  and a Close button, in Geist Mono and plain icons with no fills. The caption sits at the
+  bottom, centered. Previous and next buttons float at the sides.
+- The picture opens fitted. Zoom is relative to the fitted picture, in steps of 2 up to 16.
+  The wheel and a pinch zoom about the pointer, drag pans, and a double click or double tap
+  toggles between the fitted picture and 3 times. At 3 times and above the picture is drawn
+  with hard pixels, so a person can see what a pixel holds. Zoom and pan stay when the visitor
+  pages to the next picture.
+- Left and Right page, `+`, `-` and `0` zoom and fit, Escape closes. A swipe pages a picture
+  that is fitted, and a tap beside the picture closes the viewer. The first and last pictures
+  do not wrap: the button at an end is dimmed and carries `aria-disabled` instead of
+  `disabled`, so keyboard focus does not jump away from it.
+- Focus goes to Close when the viewer opens, Tab and Shift Tab stay inside it, and focus
+  returns to the thumbnail that opened it when it closes. A group's pictures page in document
+  order, and the position and caption are announced as the picture changes.
+- A group is a stream grid, or the sharp and bokeh frames of one slider. The picture shows its
+  thumbnail while the large file loads, and the neighbors are fetched in advance.
 
 ### Tables
 

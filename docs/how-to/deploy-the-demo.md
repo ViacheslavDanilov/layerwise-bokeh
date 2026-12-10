@@ -27,6 +27,10 @@ python3 scripts/assemble_demo.py --out "$work/demo"
 BUILDX_CONFIG="$work/buildx" docker build --platform linux/amd64 -t "$image" "$work/demo"
 ```
 
+For a public site, add `--build-arg NEXT_PUBLIC_SITE_URL=https://layerwise.example.org` to the
+build, with the real address and no trailing slash. The sitemap and the link preview use it; without
+it they point at `http://localhost:3000`.
+
 ## 2. Start and measure
 
 Start with two CPUs and a 7 GiB container limit. The local measurements used Docker

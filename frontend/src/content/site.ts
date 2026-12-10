@@ -52,21 +52,97 @@ export const SUMMARY =
   "Models for depth-aware video bokeh learn from pairs of an all-in-focus video and the same video with a shallow depth of field. Such pairs are hard to capture, so these models train on synthetic video. LayerWise composes it from foregrounds with alpha mattes and background photographs, and gives every frame its disparity, optical flow, amodal alpha masks and bokeh, all computed from the same mattes.";
 
 /**
- * The looping clip above the abstract: a sharp frame on the left, the same frame with bokeh
- * on the right.
+ * The looping clip under the summary: a sharp frame on the left, the same frame with bokeh on
+ * the right, each 720 by 720 pixels, 80 frames at 24 per second, H.264 at CRF 14.
  *
- * Where the page's real frames come from: sequences the pipeline generated on the lab
- * machine from the full da2-large library, with the repository's own renderers, at
- * layerwise-bokeh 7725839 (#211). Hero clip and streams: seed 6 (frames 1 to 80 and frame
- * 60). Slider 1: seed 4, frame 20. Slider 2: seed 7, frame 60.
+ * Where the page's real frames come from: sequences the pipeline generated with the
+ * repository's own renderers. The hero clip, the six streams and the compare video are the
+ * paper's night scene, seed 245 from the da2-large library of backend/data/library_demo, at
+ * layerwise-bokeh 5c8a3e0 (#212): `python -m layerwise_bokeh.scenes.generate --library-root
+ * data/library_demo/da2-large --count 1 --frames 80 --size 1024 --seed 245 --n-objects-min 2
+ * --n-objects-max 2 --bokeh --bokeh-strength 16`, in 1024 by 1024 pixels. The hero is frames 1
+ * to 80 of all_in_focus and bokeh, scaled to 720 pixels; the streams are frame 60 in the
+ * colors the demo gives them; the compare video is all 80 frames of the two, unscaled. The two
+ * sliders are from seeds of the full da2-large library at layerwise-bokeh 7725839 (#211):
+ * slider 1 seed 4, frame 20; slider 2 seed 7, frame 60.
  */
 export const HERO = {
   video: "/media/hero.mp4",
   poster: "/media/hero-poster.webp",
-  width: 960,
-  height: 480,
+  width: 1440,
+  height: 720,
   label:
-    "A looping clip of a generated sequence: the sharp frame on the left, the same frame with bokeh on the right",
+    "A looping clip of the paper's night scene, a woman with white hair against fireworks over a lake and a lantern nearer the camera: the sharp frame on the left, the same frame with bokeh on the right",
+} as const;
+
+/**
+ * The project's own film of the demo, the one the README plays: the app, the night scene and a
+ * voice-over that reads the lines below. Source: .assets/demo/README.md, the transcript table,
+ * and .assets/demo/voice/lines.tsv; the voice is synthesized there with Kokoro. The film has
+ * no captions, so its lines are here, each with the second it starts. Files: film.mp4,
+ * 1920 by 1080, H.264 and AAC, 98.7 s; film-poster.webp is the frame at 52 s, the app with
+ * its six streams, since the title card of the first frame sits where the Play button is.
+ */
+export const FILM = {
+  video: "/media/film.mp4",
+  poster: "/media/film-poster.webp",
+  width: 1920,
+  height: 1080,
+  duration: 98.7,
+  label:
+    "The project's demo film: the app builds a sequence from a depth estimator and a seed and shows its streams, with a voice-over",
+  text: "The project's own demo of the app, 99 seconds with a synthesized voice-over: a sequence from a depth estimator and a seed down to a strand of hair, then the blur layer by layer and the six streams side by side.",
+  transcript: [
+    {
+      at: 2,
+      text: "To learn to blur by depth, a model must know how far every pixel is.",
+    },
+    { at: 7, text: "And what hides behind each edge." },
+    { at: 10, text: "Real video records neither." },
+    {
+      at: 13,
+      text: "LayerWise builds its video from layers instead, so it knows both.",
+    },
+    { at: 18, text: "Pick a depth estimator, or bring your own." },
+    {
+      at: 22,
+      text: "A seed picks the sequence, and the same seed always gives it back.",
+    },
+    {
+      at: 35,
+      text: "One object holds the focus, and the rest blur by how far they are from it.",
+    },
+    {
+      at: 45,
+      text: "Add the streams you need. Every pane shows the same frame.",
+    },
+    { at: 59, text: "Hair is a hard edge, for depth and for blur." },
+    {
+      at: 62,
+      text: "Depth, flow and blur follow her matte, since all come from the same layers.",
+    },
+    {
+      at: 67,
+      text: "Step frame by frame: the occlusion mask marks what the next frame hides.",
+    },
+    { at: 75, text: "You set how strong the blur is, for any sequence." },
+    {
+      at: 78,
+      text: "Each layer is blurred on its own, so the lantern's soft edge shows what lies behind it.",
+    },
+    {
+      at: 85,
+      text: "Alpha keeps each object whole, even where another covers it.",
+    },
+    {
+      at: 88,
+      text: "One sequence holds the targets for depth, mattes, motion and blur.",
+    },
+    {
+      at: 94,
+      text: "Every seed makes another, even while your model trains.",
+    },
+  ],
 } as const;
 
 export const ABSTRACT = [
@@ -75,13 +151,35 @@ export const ABSTRACT = [
   "We compare our layered bokeh renderer with four published ones. On a single 32 GB GPU it takes about 5 ms per frame at 1024 by 1024 pixels. The asset library and a fixed set of 300 sequences from its test split are publicly available.",
 ];
 
-/** Source: cvpr/sec/teaser.tex, the caption of Fig. 1. */
+/**
+ * The pipeline figure and, under it, the layer-wise bokeh figure: both are SVG files that
+ * embed real renders, so each loads as one request and can be opened in the viewer.
+ *
+ * Where their frames come from: frame 60 of the paper's night scene, the same sequence as the
+ * hero and the streams (seed 245, da2-large library of backend/data/library_demo, layerwise-bokeh
+ * 5c8a3e0, #212). `python -m layerwise_bokeh.scenes.generate --library-root
+ * data/library_demo/da2-large --count 1 --frames 80 --size 1024 --seed 245 --n-objects-min 2
+ * --n-objects-max 2 --bokeh --bokeh-strength 16 --layers --flow forward --occlusion forward`.
+ * Stage A shows the library assets of the two objects and the background, 8V__8V95zPFQAb (the
+ * woman), 7M__7M7iteGLJW (the lantern) and train__h_6dbbc3f6, with their disparity in the demo's
+ * spectral_r colors. Stage B shows that frame's layers, each object's path (the alpha-weighted
+ * centroid in all 80 frames), each layer's disparity range, the focus disparity from
+ * bokeh/focus.json, and its streams as the demo colors them.
+ *
+ * The sources are in docs/attachments/project-site/, which git ignores: `figure_media.py` writes
+ * the renders and blurs each layer with the layered renderer's own `_blur_layer` and
+ * `_blur_object`, and `build_figures.py` draws the SVGs, with Geist subset into each file because
+ * an SVG shown through `img` cannot load a font. Their drawing is the diagram-design skill's
+ * editorial style in DESIGN.md's tokens.
+ *
+ * Text: cvpr/sec/teaser.tex, the caption of Fig. 1, and cvpr/sec/3_pipeline.tex, the renderer.
+ */
 export const PIPELINE = {
   diagram: {
     src: "/diagrams/pipeline.svg",
-    width: 960,
-    height: 620,
-    alt: "The LayerWise pipeline. Stage A runs once, offline: a depth estimator gives every foreground and background image a disparity map, each foreground's matte refines the edge, and the results form the asset library. Stage B composes a new sequence per seed from that library: it places the layers, moves the objects, composites the frames and renders bokeh, and writes all-in-focus frames, disparity, optical flow, alpha and occlusion masks, and bokeh.",
+    width: 912,
+    height: 836,
+    alt: "The LayerWise pipeline in two stages, drawn with frames of one generated night scene. Stage A runs once, offline, for every image. A foreground, a woman with white hair and an alpha matte from MAGICK, and a background, a photograph of fireworks over a lake from BG-20K, go through a depth estimator, Depth Anything V2 by default. Each comes out with a disparity map, the foreground's refined with its matte, and the image, the matte and the disparity of each asset form the asset library. Stage B composes a new sequence per seed from the library. Three layers stand in depth on a disparity axis that runs from far to near: the background, the woman and a lantern, with the woman's and the lantern's trajectories drawn on their layers and the focus disparity marked at the woman. Compositing the layers gives the all-in-focus frame. The layered renderer blurs each layer by its distance from the focus and gives the bokeh frame. The disparity, alpha, optical flow and occlusion streams are computed from the same mattes. A sequence is written to disk, such as the fixed set, or made on the fly: the sequence stream, with bokeh in its CPU workers or on the training GPU.",
   },
   stageA:
     "Stage A builds the asset library once, offline. A depth estimator, Depth Anything V2 by default, gives every image a disparity map, and each foreground's matte refines it at the object's edge.",
@@ -89,12 +187,39 @@ export const PIPELINE = {
     "Stage B composes sequences from the library. Objects move by homographies with disparity tied to their scale on screen, and can change order. It writes the sequence to disk or runs on the fly in a data loader, a new sequence per seed.",
 };
 
+/**
+ * The layer-wise bokeh figure: a detail of frame 60 (see PIPELINE for where it comes from) with
+ * its three layers sharp and then each blurred on its own with the layered renderer's
+ * `_blur_layer` and `_blur_object`, at strength 16 with the focus at the woman. Composited back
+ * to front, the blurred layers match the bokeh the generator wrote: 6 of the frame's 1,048,576
+ * pixels differ by more than 1 in 255. The radii are the mean of strength times the distance
+ * from the focus disparity over each layer's pixels, in pixels of the 1024-pixel frame; the
+ * numbers are in docs/attachments/project-site/media/numbers.json.
+ *
+ * Source: cvpr/sec/3_pipeline.tex and layered/_renderer.py, which says a blurred object in front
+ * "thins out at its edges to show the whole background behind it".
+ */
+const LAYER_RADIUS = { background: 5.6, woman: 0.2, lantern: 4.8 } as const;
+const LAYER_DETAIL = 430;
+export const LAYERS = {
+  src: "/diagrams/layers.svg",
+  width: 960,
+  height: 544,
+  alt: `A detail of frame 60 of the night scene, ${LAYER_DETAIL} pixels square of the 1024-pixel frame, in two rows. The top row has the three layers sharp: the background of a firework's smoke over a lake, the woman's shoulder and white dress, and the lantern, each shown on a checkerboard where it is transparent. Composited, they give the all-in-focus frame. The bottom row has the same layers each blurred on its own, at strength 16 with the focus at the woman: the background by a radius of ${LAYER_RADIUS.background} pixels, farther than the focus, the woman by ${LAYER_RADIUS.woman}, so she stays sharp, and the lantern by ${LAYER_RADIUS.lantern}, nearer than the focus. The blurred lantern thins out at its edges and turns translucent. Composited back to front, the layers give the bokeh, where the woman's shoulder and the dress show through the lantern's soft edge.`,
+  caption:
+    "Each layer is blurred on its own by its distance from the focus, here the woman, and the layers are then composited back to front. A blurred layer in front thins out at its edges, so the lantern lets the woman and the lake behind it show through.",
+} as const;
+
 /** The line above the gallery. */
 export const STREAMS_INTRO =
-  "One frame of a generated sequence in each of its streams. All of them are computed from the same mattes.";
+  "One frame of a generated sequence in each of its streams. All of them are computed from the same mattes. Open one to look closer and to page through the rest.";
 
-/** The streams of one sequence, in the order the gallery shows them. Files: public/media/<id>.webp, 640 by 640. */
+/**
+ * The streams of one sequence, in the order the gallery shows them. Files: public/media/<id>.webp,
+ * 640 by 640, which the page shows, and <id>-full.webp, 1024 by 1024, which the viewer opens.
+ */
 export const STREAMS_IMAGE = { width: 640, height: 640 } as const;
+export const STREAMS_FULL = { width: 1024, height: 1024 } as const;
 
 export const STREAMS = [
   {
@@ -129,9 +254,31 @@ export const STREAMS = [
   },
 ] as const;
 
-/** The line above the sliders. */
+/** The line above the compare pieces. */
 export const COMPARE_INTRO =
-  "Drag the divider, or focus it and use the arrow keys, to see the same frame sharp and with bokeh.";
+  "Drag a divider, or focus it and use the arrow keys, to see the same frame sharp and with bokeh. The clip plays both together, and each pair of stills opens full size.";
+
+/**
+ * The compare video: the night scene's all_in_focus and bokeh clips, 80 frames at 24 per
+ * second, 1024 by 1024, H.264 at CRF 12; the posters are their first frames. HERO above says
+ * where the sequence comes from.
+ */
+export const COMPARE_VIDEO = {
+  sharp: {
+    src: "/media/night-allinfocus.mp4",
+    poster: "/media/night-allinfocus-poster.webp",
+  },
+  bokeh: {
+    src: "/media/night-bokeh.mp4",
+    poster: "/media/night-bokeh-poster.webp",
+  },
+  width: 1024,
+  height: 1024,
+  duration: 80 / 24,
+  label:
+    "The night scene's 80 frames, sharp left of the divider and with bokeh right of it",
+  handleLabel: "Compare sharp and bokeh, video",
+} as const;
 
 /**
  * Before and after pairs for the slider. Files are in public/media. Source: sequences
@@ -237,8 +384,8 @@ export const DATASET = {
 
 /** The citation. Edit here when the paper has its own entry. */
 export const CITATION = `@misc{danilov2026layerwise,
-  author = {Danilov, Viacheslav and Dewil, Val{\\'e}ry and Brandonisio, Nicola and Arias, Pablo},
   title  = {LayerWise: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
+  author = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
   year   = {2026},
-  howpublished = {\\url{https://github.com/ViacheslavDanilov/layerwise-bokeh}}
+  url    = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
 }`;
