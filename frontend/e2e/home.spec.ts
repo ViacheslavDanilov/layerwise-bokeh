@@ -140,6 +140,10 @@ test("drags the divider with a pointer, even outside its frame, and keeps pan-y 
   await page.mouse.up();
   await page.mouse.move(box.x + box.width * 0.6, y);
   await expect(slider).toHaveAttribute("aria-valuenow", "0");
+  // A drag that began on the picture leaves the handle focused, so the keys go on from there.
+  await expect(slider).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuenow", "2");
 });
 
 test("plays the hero clip while it is on screen", async ({ page }) => {
