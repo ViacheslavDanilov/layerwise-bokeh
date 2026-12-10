@@ -59,6 +59,8 @@ export function CompareSlider({
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (drag.current) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    // Without this, the mousedown that follows moves focus off the handle to the page.
+    if (event.pointerType === "mouse") event.preventDefault();
     drag.current = { id: event.pointerId, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
     handle.current?.focus({ preventScroll: true });

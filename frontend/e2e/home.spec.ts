@@ -140,6 +140,10 @@ test("drags the divider with a pointer, even outside its frame, and keeps pan-y 
   await page.mouse.up();
   await page.mouse.move(box.x + box.width * 0.6, y);
   await expect(slider).toHaveAttribute("aria-valuenow", "0");
+  // A drag that began on the picture leaves the handle focused, so the keys go on from there.
+  await expect(slider).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuenow", "2");
 });
 
 test("plays the hero clip while it is on screen", async ({ page }) => {
@@ -147,6 +151,32 @@ test("plays the hero clip while it is on screen", async ({ page }) => {
   await page.goto("/");
   await showHeroVideo(page);
   await expect.poll(() => playCalls(page)).toBeGreaterThan(0);
+});
+
+test("starts the hero clip from its Play button when autoplay is refused", async ({
+  page,
+}) => {
+  // As iOS Low Power Mode does: play() fails until the visitor has pressed something.
+  await page.addInitScript(() => {
+    let pressed = false;
+    document.addEventListener("pointerdown", () => (pressed = true), true);
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!pressed) {
+        return Promise.reject(new DOMException("refused", "NotAllowedError"));
+      }
+      return play.call(this);
+    };
+  });
+  await page.goto("/");
+  await showHeroVideo(page);
+  const video = page.locator("video");
+  await expect(video).toHaveJSProperty("paused", true);
+  await page.getByRole("button", { name: "Play the video" }).click();
+  await expect(video).toHaveJSProperty("paused", false);
+  await expect(
+    page.getByRole("button", { name: "Pause the video" }),
+  ).toBeVisible();
 });
 
 test("never starts the hero clip when motion is reduced", async ({ page }) => {

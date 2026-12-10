@@ -81,6 +81,19 @@ export function LoopVideo({
     }
   }, [shouldPlay]);
 
+  /** Acts on the press itself too: when autoplay was refused, `shouldPlay` is already true
+   * and the effect above would not run again. */
+  function toggle() {
+    const element = video.current;
+    if (playing) {
+      setChoice("pause");
+      element?.pause();
+    } else {
+      setChoice("play");
+      element?.play().catch(() => {});
+    }
+  }
+
   return (
     <div
       className={cn(
@@ -106,7 +119,7 @@ export function LoopVideo({
       />
       <button
         type="button"
-        onClick={() => setChoice(playing ? "pause" : "play")}
+        onClick={toggle}
         className="bg-background/90 text-foreground hover:bg-background focus-visible:ring-ring absolute right-3 bottom-3 inline-flex h-8 items-center rounded-sm px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none after:absolute after:-inset-1.5 after:content-['']"
       >
         {playing ? "Pause" : "Play"}

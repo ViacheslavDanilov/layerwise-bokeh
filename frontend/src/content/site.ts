@@ -51,11 +51,13 @@ export const LINKS: {
 export const SUMMARY =
   "Models for depth-aware video bokeh learn from pairs of an all-in-focus video and the same video with a shallow depth of field. Such pairs are hard to capture, so these models train on synthetic video. LayerWise composes it from foregrounds with alpha mattes and background photographs, and gives every frame its disparity, optical flow, amodal alpha masks and bokeh, all computed from the same mattes.";
 
-/** The looping clip above the abstract: a sharp frame on the left, the same frame with bokeh on the right. */
 /**
+ * The looping clip above the abstract: a sharp frame on the left, the same frame with bokeh
+ * on the right.
+ *
  * Where the page's real frames come from: sequences the pipeline generated on the lab
  * machine from the full da2-large library, with the repository's own renderers, at
- * layerwise-bokeh commit 2bef3f3. Hero clip and streams: seed 6 (frames 1 to 80 and frame
+ * layerwise-bokeh 7725839 (#211). Hero clip and streams: seed 6 (frames 1 to 80 and frame
  * 60). Slider 1: seed 4, frame 20. Slider 2: seed 7, frame 60.
  */
 export const HERO = {
@@ -133,7 +135,7 @@ export const COMPARE_INTRO =
 
 /**
  * Before and after pairs for the slider. Files are in public/media. Source: sequences
- * generated with the pipeline's own renderer, see the pull request that added them.
+ * generated with the pipeline's own renderer; HERO above names the commit, seeds and frames.
  */
 export const SLIDERS_IMAGE = { width: 960, height: 960 } as const;
 

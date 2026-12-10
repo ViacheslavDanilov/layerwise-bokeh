@@ -163,8 +163,9 @@ the video plays only while it is on screen and never starts under reduced motion
 ### Figures
 
 Images are plain `img` elements with their width and height, so the box is reserved before the
-file arrives and the page does not shift. They load lazily, except the hero's poster. A figure
-has a Hairline border and a 6px radius. The pipeline diagram is an SVG file shown as an image
+file arrives and the page does not shift. They load lazily, except the hero's poster. A photo
+or the video has a Hairline border and a 6px radius; the pipeline diagram draws its own panels
+and has neither. The diagram is an SVG file shown as an image
 inside a box that scrolls sideways on a narrow screen. The box is focusable and named, and the
 image has a minimum width so its labels stay readable.
 
@@ -180,7 +181,8 @@ white line with a faint dark edge so it shows on a light and a dark frame. The h
 
 - The divider follows the pointer with no easing, and a drag started anywhere on the frame
   keeps working outside it. `touch-action: pan-y` leaves a vertical swipe to the page, and a
-  touch moves nothing until it moves sideways.
+  touch moves nothing until it moves sideways or lifts, so a tap sets the divider where it
+  lands.
 - Left and Right move 2 percent, Shift with an arrow or Page Up and Page Down 10 percent, Home
   and End go to the ends. Keyboard steps are instant. The focus ring shows on the circle.
 - It starts at 50 percent and keeps its box from the image's width and height.
