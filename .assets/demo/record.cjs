@@ -1,7 +1,7 @@
 // Drives the app as it was at baf0b75 (#189), when the film was shot. Since #197 a new sequence opens all
 // six panes at once in the Hub card's order, so the pane steps below (close two, add three, two drags)
 // no longer fit the current app.
-// Records the real demo at DEMO_URL (default http://localhost:3000/demo) through a CDP screencast: JPEG frames with wall-clock timestamps.
+// Records the real demo at DEMO_URL (default http://localhost:3000) through a CDP screencast: JPEG frames with wall-clock timestamps.
 // The window is 1920 x 1080 CSS px, the film's 16:9, on a 2x screen, so the frames are 3840 x 2160
 // and the app fills them edge to edge. The scale is the screen's (--force-device-scale-factor), not
 // Playwright's emulated one: the screencast sends emulated pages at their CSS size.
@@ -64,7 +64,7 @@ const HOLD = { zoomStill: 8.4, frameStep: 850 };
 const HAIR = { x: 0.76, y: 0.16 };
 const API = 'http://127.0.0.1:8000';
 // The page to film. Another port when :3000 is taken; the API's CORS_ORIGINS must then name it.
-const PAGE = process.env.DEMO_URL || 'http://localhost:3000/demo';
+const PAGE = process.env.DEMO_URL || 'http://localhost:3000';
 // Where the cursor waits once there are six panes: in the margin right of them.
 const REST = { x: 1765, y: 600 };
 fs.mkdirSync(out, { recursive: true });
