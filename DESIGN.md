@@ -221,9 +221,9 @@ and the same frame with bokeh on the right, each 720 pixels square. It is muted,
 a poster. It fetches nothing until the window has loaded and the clip is within half a screen
 of the viewport, and plays only while a tenth of it shows. Under reduced motion it stays on the
 poster until the visitor presses Play. "Sharp" and "Bokeh" chips sit top left and top right,
-the same as the slider's, and a Pause and Play chip sits bottom right in every case, so a clip
-that moves by itself can always be stopped. The chip is Paper White at 90 percent with a 6px
-radius and a label as well as an icon.
+the same as the slider's, and the controls bar below sits along the bottom, so a clip that
+moves by itself can always be stopped. In fullscreen the clip fits the screen on an Obsidian
+ground, as the film does.
 
 ### Film
 
@@ -237,8 +237,8 @@ second it starts.
 
 ### Video controls
 
-The film and the compare video use one bar of their own over the native video, in place of the
-browser's. The bar is a single Paper White chip at 90 percent with a faint ring and a 6px
+The hero clip, the film and the compare video use one bar of their own over the native video,
+in place of the browser's. The bar is a single Paper White chip at 90 percent with a faint ring and a 6px
 radius, 12px from the frame's bottom and sides, so it reads over a light and a dark frame. It
 holds a play and pause button, the current time, a scrubber, the length, a mute button only
 when the file has sound, and a fullscreen button. A button is 36px with a 44px hit area, and
