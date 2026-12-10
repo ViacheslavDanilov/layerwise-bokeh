@@ -27,6 +27,8 @@ RUN addgroup --system --gid 1001 nodejs && \
 # Copy built output
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
+# The standalone output leaves public/ out: the project page's images, clip and diagram.
+COPY --from=build --chown=nextjs:nodejs /app/public ./public
 
 USER nextjs
 

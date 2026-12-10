@@ -6,7 +6,10 @@
  * sequence that had none) shows in the interface without a change on this side.
  */
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const SAME_ORIGIN = process.env.NEXT_PUBLIC_LAYERWISE_SAME_ORIGIN === "1";
+const BASE = SAME_ORIGIN
+  ? "/api"
+  : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000");
 
 export type LibraryInfo = {
   id: string;
@@ -110,6 +113,9 @@ async function readError(response: Response): Promise<never> {
 
 /** Turn a failed connection into the one thing the person can act on. */
 function unreachable(cause: unknown): never {
+  if (SAME_ORIGIN) {
+    throw new ApiError(`Cannot reach the demo API. (${String(cause)})`);
+  }
   throw new ApiError(
     `Cannot reach the API at ${BASE}. Start it with "uv run uvicorn layerwise_bokeh.api.main:app" ` +
       `from backend/, or set NEXT_PUBLIC_API_URL. (${String(cause)})`,
@@ -231,6 +237,20 @@ async function readGeneration(
 }
 
 /**
+ * Absolute URL for a path the API listed, such as `/sequences/<id>/bokeh.mp4`, or for a URL
+ * this module already made absolute. `new URL` refuses the relative `/api` as a base, and
+ * would drop it before a path that starts with a slash, so the same-origin mode joins the
+ * two itself.
+ */
+function apiUrl(url: string): URL {
+  if (!SAME_ORIGIN) return new URL(url, BASE);
+  return new URL(
+    url.startsWith("/") ? `${BASE}${url}` : url,
+    window.location.origin,
+  );
+}
+
+/**
  * Absolute URL for a stream's video: in `colormap` when the stream takes it and it is not
  * the one the server renders anyway, drawn over the frames when `overlay` is asked for and
  * the stream has one, and the other way when `backward` is asked for and the stream has it.
@@ -252,11 +272,10 @@ export function streamUrl(
       overlay && stream.overlay_backward
         ? stream.overlay_backward
         : stream.backward;
-    return new URL(direction, BASE).toString();
+    return apiUrl(direction).toString();
   }
-  if (overlay && stream.overlay)
-    return new URL(stream.overlay, BASE).toString();
-  const url = new URL(stream.url, BASE);
+  if (overlay && stream.overlay) return apiUrl(stream.overlay).toString();
+  const url = apiUrl(stream.url);
   if (
     colormap &&
     colormap !== stream.default &&
@@ -273,7 +292,7 @@ export function streamUrl(
  * with its `download` attribute, since a browser ignores that across origins.
  */
 export function downloadUrl(url: string): string {
-  const attachment = new URL(url, BASE);
+  const attachment = apiUrl(url);
   attachment.searchParams.set("download", "true");
   return attachment.toString();
 }
@@ -306,7 +325,7 @@ function attachmentName(response: Response): string | null {
  * caller can show that it is under way and say why it failed, and the name is the API's.
  */
 export async function saveDownload(url: string): Promise<void> {
-  const target = new URL(url, BASE);
+  const target = apiUrl(url);
   let response: Response;
   try {
     response = await fetch(target);
