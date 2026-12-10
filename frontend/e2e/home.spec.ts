@@ -6,13 +6,13 @@ import { AFFILIATIONS, AUTHORS, LINKS } from "../src/content/site";
 // The 360 px overflow check for "/" lives in smoke.spec.ts, next to the one for "/demo".
 
 const SECTIONS = [
-  "Abstract",
-  "How it works",
+  "Overview",
+  "Pipeline",
   "Streams",
   "Compare",
   "Results",
   "Dataset",
-  "Citation",
+  "Cite",
 ];
 
 /** Count calls to `HTMLMediaElement.play`, so a test can tell "never tried" from "could not". */

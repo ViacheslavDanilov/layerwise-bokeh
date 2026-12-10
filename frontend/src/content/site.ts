@@ -237,8 +237,8 @@ export const DATASET = {
 
 /** The citation. Edit here when the paper has its own entry. */
 export const CITATION = `@misc{danilov2026layerwise,
-  author = {Danilov, Viacheslav and Dewil, Val{\\'e}ry and Brandonisio, Nicola and Arias, Pablo},
   title  = {LayerWise: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
+  author = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
   year   = {2026},
-  howpublished = {\\url{https://github.com/ViacheslavDanilov/layerwise-bokeh}}
+  url    = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
 }`;

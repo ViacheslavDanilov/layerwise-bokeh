@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import { CitationBlock } from "@/components/home/citation-block";
 import { CompareSlider } from "@/components/home/compare-slider";
 import { LoopVideo } from "@/components/home/loop-video";
@@ -29,9 +28,13 @@ import {
   SUMMARY,
   TITLE,
 } from "@/content/site";
+import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: TITLE };
+export const metadata: Metadata = {
+  title: "LayerWise",
+  alternates: { canonical: "/" },
+};
 
 /** The width of figures and tables; the reading column is narrower (see DESIGN.md). */
 const WIDE = "mx-auto w-full max-w-[68rem] px-6";
@@ -130,7 +133,7 @@ function Hero() {
               {name}
               <span className="sr-only">: </span>
             </span>
-            <span className="mx-auto mt-4 block max-w-[26ch] text-[1.625rem] leading-[1.15] text-balance italic sm:mt-5 sm:max-w-[30ch] sm:text-[2.5rem]">
+            <span className="mx-auto mt-4 block max-w-[26ch] font-sans text-[1.25rem] leading-[1.25] font-medium text-balance sm:mt-5 sm:max-w-[30ch] sm:text-[1.75rem]">
               <NoBreakHyphens text={subtitle} />
             </span>
           </>
@@ -198,7 +201,7 @@ function Hero() {
 
 function Abstract() {
   return (
-    <Section id="abstract" title="Abstract">
+    <Section id="overview" title="Overview">
       <div className={cn(COLUMN, "space-y-5")}>
         {ABSTRACT.map((paragraph) => (
           <p key={paragraph} className={BODY}>
@@ -213,7 +216,7 @@ function Abstract() {
 function HowItWorks() {
   const { diagram } = PIPELINE;
   return (
-    <Section id="how" title="How it works">
+    <Section id="pipeline" title="Pipeline">
       <ScrollRegion label="Pipeline diagram, scrolls sideways on a narrow screen">
         {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
         <img
@@ -335,7 +338,7 @@ function Dataset() {
         {DATASET.facts.map((fact) => (
           <div
             key={fact.label}
-            className="border-border flex flex-col-reverse justify-end border-t pt-4"
+            className="border-border flex flex-col-reverse items-center justify-end border-t pt-4 text-center"
           >
             <dt className="text-muted-foreground mt-2 text-sm text-balance">
               {fact.label}
@@ -371,7 +374,7 @@ function Dataset() {
 
 function Citation() {
   return (
-    <Section id="citation" title="Citation">
+    <Section id="cite" title="Cite">
       <div className={COLUMN}>
         <CitationBlock text={CITATION} />
       </div>
@@ -396,9 +399,38 @@ function Footer() {
   );
 }
 
+/** What a search engine reads about the page: the project as a dataset, with its authors. */
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: "LayerWise",
+  alternateName: TITLE,
+  description: SUMMARY,
+  url: `${SITE_URL}/`,
+  creator: AUTHORS.map((author) => ({
+    "@type": "Person",
+    name: author.name,
+  })),
+  sameAs: SHOWN.filter((entry) => entry.id !== "demo").map(
+    (entry) => entry.href,
+  ),
+  keywords: [
+    "video bokeh",
+    "depth of field",
+    "synthetic video",
+    "depth estimation",
+    "optical flow",
+    "alpha matting",
+  ],
+};
+
 export default function HomePage() {
   return (
     <div className="flex min-h-full flex-1 flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+      />
       <header className="border-border flex items-baseline justify-between border-b px-6 py-4">
         <span className="text-lg font-medium tracking-tight">LayerWise</span>
         <SiteNav />
