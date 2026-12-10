@@ -6,7 +6,9 @@ tags: [how-to, demo, deployment]
 
 # Deploy the demo as a container
 
-Build and test the CPU demo locally, then run the same image on a virtual machine.
+Build and test the CPU demo locally, then run the same image on one server. The image holds
+the project page at `/`, the viewer at `/demo` and the API under `/api`, so a single machine
+and a single address carry the whole site.
 Run the local commands from the repository root in Bash. You need Docker, Python 3, Git,
 curl, jq, and the [demo library](../../.assets/demo/README.md#the-demos-library).
 Keep the same local shell open through the build, checks, and archive export.
@@ -14,7 +16,7 @@ Keep the same local shell open through the build, checks, and archive export.
 ## 1. Assemble and build
 
 Choose an empty output directory outside the checkout. A second assembly with the same
-inputs leaves the folder as it is. For a VM deployment, run `uname -m` on the VM first.
+inputs leaves the folder as it is. For a server, run `uname -m` on it first.
 Use `linux/amd64` for `x86_64`, including when building on an ARM64 Mac. Use
 `linux/arm64` for `aarch64` or for a native build on an ARM64 Mac.
 
@@ -67,10 +69,12 @@ In the earlier two-core test on an ARM64 Mac, the page and API were ready in 1.2
 The image was 1.83 GB on ARM64 and 2.01 GB on AMD64. With four objects and 80 frames,
 generation took 39.3 s at 512 px and 119.4 s at 1024 px. Peak memory reached 5.7 GB,
 including filesystem cache. Start a fresh container to measure an uncached run again.
+On an x86-64 workstation with 24 threads, the same container limit of two CPUs and 7 GiB took
+30.6 s at 512 px and 126.7 s at 1024 px for 80 frames with four objects, behind Caddy and nginx.
 
 ## 3. Check playback and concurrent requests
 
-Open `http://127.0.0.1:17860/`, click **Generate sequence**, and watch the progress bar.
+Open `http://127.0.0.1:17860/demo`, click **Generate sequence**, and watch the progress bar.
 While generation is active, send a second request. It should return HTTP 429.
 
 ```bash
@@ -86,21 +90,30 @@ container when you finish.
 docker stop "$container"
 ```
 
-## Run it on a virtual machine
+## Run it on the server
 
-Use a VM with Docker and SSH access for an account with Docker rights. Put an HTTPS
-reverse proxy in front of the container if visitors will use a public domain.
+The server needs Docker with the Compose plugin and SSH access for an account with Docker
+rights. It needs ports 80 and 443 open to visitors, in the provider's firewall too. A server
+without a GPU is enough: the demo renders on the CPU.
 
 | Resource | Suggested size |
 |---|---|
-| CPU | 2 to 4 cores |
-| RAM | 8 GB, or 16 GB if available |
+| CPU | 4 cores or more (the container takes 2) |
+| RAM | 8 GB, or more if the machine runs other things |
 | Disk | 20 GB |
 
-1. Build for the VM's CPU architecture as shown in [Assemble and build](#1-assemble-and-build).
-   To ship an archive, save it on the build host and copy it into your home directory
-   on the VM over SSH. Load the archive in an SSH session. If you ship through a
-   registry, pull the image on the VM instead.
+`deploy/demo/compose.yaml` runs two containers. `demo` is the image, which is not published to
+the host. `caddy` is the only thing the internet reaches: it terminates TLS, gets and renews a
+certificate by itself when `SITE_ADDRESS` is a domain, and forwards everything to `demo`. In
+front of the API, the demo's nginx lets one address start three generations a minute (a short
+burst of two more is allowed) and the API itself runs one generation at a time, so a stranger
+cannot hold the CPU. Page, video and progress requests are not limited.
+
+1. Build for the server's CPU architecture as shown in
+   [Assemble and build](#1-assemble-and-build). To ship an archive, save it on the build host,
+   copy it and the two files of `deploy/demo/` (`compose.yaml` and `Caddyfile`) into one
+   folder on the server over SSH, and load it there. If you ship through a registry, pull the
+   image on the server instead.
 
    ```bash
    set -o pipefail
@@ -108,29 +121,41 @@ reverse proxy in front of the container if visitors will use a public domain.
    ```
 
    ```bash
-   docker load -i "$HOME/layerwise-demo.tar.gz"
+   docker load -i layerwise-demo.tar.gz
    ```
 
-2. Start or update the demo on port 7860 on the VM's loopback interface. For an
-   update, repeat step 1 with the new image, then run this block in any SSH session.
-   It replaces the previous container and clears its sequence cache. Docker restarts
-   the container after a reboot unless it was explicitly stopped. Set `image` in the
-   current session if the loaded or pulled tag differs from `layerwise-demo:local`.
-   For a local rehearsal, set `host_port` to 17860 before running the block.
+2. Point the domain's A record at the server, then start or update the site from the folder
+   that holds `compose.yaml` and `Caddyfile`. On an update, repeat step 1 with the new image
+   first: Compose recreates `demo` when its image changed, which clears its sequence cache,
+   and leaves Caddy and its certificate alone. The containers restart after a reboot. Set
+   `LAYERWISE_DEMO_IMAGE` if the loaded or pulled tag differs from `layerwise-demo:local`.
+   Without `SITE_ADDRESS`, Caddy serves plain HTTP on the ports below, which is what a
+   rehearsal wants (`HTTP_PORT` and `HTTPS_PORT` move them off 80 and 443).
 
    ```bash
-   if docker container inspect layerwise-demo >/dev/null 2>&1; then
-     docker stop layerwise-demo && docker rm layerwise-demo || exit 1
-   fi
-   docker run -d --restart unless-stopped --name layerwise-demo \
-     -p "127.0.0.1:${host_port:-7860}:7860" "${image:-layerwise-demo:local}"
+   SITE_ADDRESS=layerwise.example.org docker compose up -d
    ```
 
-3. Check the page and library list. The first request should succeed, and the second
-   should list all four libraries.
+3. Check the site. The pages and the library list should answer, and the library list
+   should name all four libraries.
 
    ```bash
-   url="http://127.0.0.1:${host_port:-7860}"
-   curl -fsS -o /dev/null -w 'Page HTTP %{http_code}\n' "$url/"
+   url="https://layerwise.example.org"
+   for path in / /demo /media/hero.mp4 /api/libraries; do
+     curl -fsS -o /dev/null -w "$path %{http_code}\n" "$url$path"
+   done
    curl -fsS "$url/api/libraries" | jq -e 'select(length == 4) | map(.name)'
    ```
+
+4. Check the limit. Starting more than a few generations in a minute from one address
+   answers HTTP 429 to the rest.
+
+   ```bash
+   for seed in 1 2 3 4 5 6; do
+     curl -sS -o /dev/null -w "%{http_code} " -H 'Content-Type: application/json' \
+       -d "{\"library\":\"$library\",\"seed\":$seed,\"size\":64,\"frames\":2}" "$url/api/sequences"
+   done; echo
+   ```
+
+To stop the site, run `docker compose down` in the same folder. The certificates stay in a
+named volume, so starting again does not ask for new ones.
