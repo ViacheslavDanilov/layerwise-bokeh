@@ -36,6 +36,8 @@ RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.l
 COPY --from=web /usr/local/bin/node /usr/local/bin/node
 COPY --from=web --chown=1000:1000 /build/.next/standalone /app/web
 COPY --from=web /build/.next/static /app/web/.next/static
+# The standalone output leaves public/ out: the project page's images, clip and diagram.
+COPY --from=web --chown=1000:1000 /build/public /app/web/public
 COPY --from=api /app/.venv /app/.venv
 COPY nginx.conf start.sh demo_api.py /app/
 COPY backend/data/library_demo/ /app/library/

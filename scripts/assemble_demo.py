@@ -29,6 +29,7 @@ SOURCE_PATHS = (
     "frontend/pnpm-lock.yaml",
     "frontend/pnpm-workspace.yaml",
     "frontend/postcss.config.mjs",
+    "frontend/public",
     "frontend/src",
     "frontend/tsconfig.json",
 )
