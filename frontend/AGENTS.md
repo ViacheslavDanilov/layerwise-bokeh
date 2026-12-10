@@ -131,6 +131,10 @@ scripts again and updating the sizes and the alt text in `site.ts`.
 variable it is read at build time, so a container built for one address cannot be pointed at
 another without rebuilding.
 
+A production build for one host sets `NEXT_PUBLIC_LAYERWISE_SAME_ORIGIN=1` (the demo image's
+Dockerfile does): the API is then reached at the relative path `/api` that the container's nginx
+forwards, so one image works behind any domain and `NEXT_PUBLIC_API_URL` is ignored.
+
 **Which streams a sequence has comes from the server's stream info.** Do not hardcode stream
 names in components: a stream added to the API appears in the interface on its own, and that
 is the point.

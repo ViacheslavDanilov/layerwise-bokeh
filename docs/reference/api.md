@@ -20,8 +20,8 @@ Interactive docs are at `/docs` when the server is running.
 
 ## Configuration
 
-Four environment variables configure the API, all optional. A fifth picks the device the
-bokeh renders on.
+Four environment variables configure the API, all optional. Two more set how the bokeh
+renders: on which device, and how many frames at once.
 
 | Variable | Default | Names |
 |---|---|---|
@@ -30,6 +30,7 @@ bokeh renders on.
 | `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | comma-separated origins a browser may call from |
 | `LAYERWISE_BOKEH_RENDER_BOKEH` | `1` | whether a sequence comes with its bokeh; `0` turns it off, and without torch it is off anyway |
 | `LAYERWISE_BOKEH_LAYERED_DEVICE` | `cpu` | the torch device the bokeh renders on: `cpu`, `mps` or `cuda` |
+| `LAYERWISE_BOKEH_LAYERED_CHUNK` | `8` | how many frames the bokeh renders at once, from 1 to 8; fewer hold less memory, and the demo image sets 1 |
 
 **The second one names a library or a directory of libraries.** A directory holding
 `foregrounds/` and `backgrounds/` is one library:
