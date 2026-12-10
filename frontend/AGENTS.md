@@ -71,6 +71,23 @@ client component that owns its own header; a layout that wraps it would change t
 panes and the transport bar are laid out in. Metadata for `/demo` lives in `src/app/demo/layout.tsx`
 because a client component cannot export it.
 
+## The project page's content
+
+`src/content/site.ts` is the one place the project page's text and numbers live: the title,
+authors, links, summary, abstract, pipeline text, stream captions, the results tables, the
+dataset facts and the citation. The page renders from it, so a number or a name is never typed
+in a component. Each block's comment names its source in the paper repository, and a changed
+number there is a one-line change here. A link with `href: null` is not rendered, which is how
+the Paper link stays out until the paper has an address.
+
+Headings on `/` use Instrument Serif through the `font-display` utility (`--font-display` in
+`globals.css`). `src/app/page.tsx` imports the Latin 400 normal and italic files from
+`@fontsource/instrument-serif`, and nothing else does, so the demo never loads the face.
+`DESIGN.md`, **Project page**, says where it is used.
+
+The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
+They are real frames and clips from the pipeline, never generated images.
+
 ## Talking to the API
 
 `src/lib/api.ts` is the only place that knows the API exists. The base URL comes from
