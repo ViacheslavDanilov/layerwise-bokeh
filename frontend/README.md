@@ -20,7 +20,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Then open <http://localhost:3000>.
+Then open <http://localhost:3000> for the project page and <http://localhost:3000/demo> for the viewer.
 
 It serves every dev-pool library under `backend/data/library_dev/<estimator>`. Full-pool
 libraries live in `backend/data/library/<estimator>`. If there is none yet, build the dev

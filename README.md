@@ -64,7 +64,7 @@ make api                            # terminal 1: the API on :8000
 make web                            # terminal 2: the page on :3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) (frontend) and [http://localhost:8000/docs](http://localhost:8000/docs) (API docs).
+Open [http://localhost:3000/demo](http://localhost:3000/demo) (the viewer; the project page is at `/`) and [http://localhost:8000/docs](http://localhost:8000/docs) (API docs).
 `make` alone lists every target, including `make check` and `make smoke`.
 
 The page picks a depth estimator, sets the sequence parameters, generates, and compares the

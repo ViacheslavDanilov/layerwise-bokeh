@@ -63,6 +63,13 @@ point at the components. It cost an hour once.
 
 Check it by reading a variable rather than guessing: `getComputedStyle(document.documentElement).getPropertyValue('--popover')` empty means stale. The fix is `rm -rf .next` and restart.
 
+## Routes
+
+`/` is the project page and `/demo` is the viewer, which needs the API. The viewer is a
+client component that owns its own header; a layout that wraps it would change the height the
+panes and the transport bar are laid out in. Metadata for `/demo` lives in `src/app/demo/layout.tsx`
+because a client component cannot export it.
+
 ## Talking to the API
 
 `src/lib/api.ts` is the only place that knows the API exists. The base URL comes from
