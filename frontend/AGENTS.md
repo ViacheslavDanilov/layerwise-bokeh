@@ -86,7 +86,43 @@ Headings on `/` use Instrument Serif through the `font-display` utility (`--font
 `DESIGN.md`, **Project page**, says where it is used.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
-They are real frames and clips from the pipeline, never generated images.
+They are real frames and clips from the pipeline, never generated images. The hero loop, the six
+streams and the compare clips are the paper's night scene; the provenance comment in `site.ts`
+has the generating command. A stream is two files, `<id>.webp` at 640 pixels for the page and
+`<id>-full.webp` at 1024 pixels for the picture viewer. The film's poster is a frame of the app,
+not its title card, so the Play button does not sit on the title.
+
+`src/components/home/` holds the page's own pieces, none of which the demo imports:
+
+- `image-viewer.tsx`: `ViewerProvider` wraps the page and owns the one modal `dialog`.
+  `Zoomable` (`group`, `src`, `alt`, `caption`, `width`, `height`, optional `preview`) turns a
+  picture into a button that opens it, and pictures with the same `group` page together in
+  document order. `ZoomButton` opens a group from another control, as the sliders do. Give
+  `width` and `height` always: the viewer fits the picture before the file arrives.
+- `video-controls.tsx`, `video-player.tsx`: the bar over a native video and the film. A film
+  has `preload="none"`, and a test asserts that its file is not requested before Play.
+- `compare-video.tsx`, `compare-slider.tsx`: two videos or two stills behind one divider.
+  `useDivider`, `Divider` and `FrameLabels` in `compare-slider.tsx` are shared by both.
+- `use-playback-gate.ts`, `loop-video.tsx`: when a clip may load and play (near the viewport,
+  after the window has loaded, not under reduced motion until asked), shared by the hero and
+  the compare video.
+
+The React Compiler rules in `eslint-config-next` are strict about refs. Reading `ref.current`
+or a member of an object that holds a ref during render, setting state in an effect, and a
+`useCallback` that reads a ref all fail `pnpm lint`. That is why a hook here returns its refs
+and handlers as separate values, not as one object, and why `useFullscreen` reads support
+through `useSyncExternalStore`.
+
+A change to a clip or a still is checked at 1440 and 360 pixels: `pnpm build` and
+`pnpm start`, then the first-load transfer of `/` read from the network panel. The hero's
+`hero.mp4` is most of it.
+
+The two figures of the Pipeline section, `pipeline.svg` and `layers.svg`, are built, not
+hand-edited: `docs/attachments/project-site/figure_media.py` renders the frames and blurs the
+layers with the repository's renderer, and `build_figures.py` draws the SVGs (its header has the
+commands). Each SVG embeds its pictures as WebP data URIs and a Geist subset, because an SVG
+shown through `img` loads nothing else. A change to a label or a frame means running both
+scripts again and updating the sizes and the alt text in `site.ts`.
 
 ## Talking to the API
 

@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import "@fontsource/instrument-serif/latin-400.css";
 import { CitationBlock } from "@/components/home/citation-block";
 import { CompareSlider } from "@/components/home/compare-slider";
+import { CompareVideo } from "@/components/home/compare-video";
+import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { LoopVideo } from "@/components/home/loop-video";
 import { ResultsTable } from "@/components/home/results-table";
 import { ScrollRegion } from "@/components/home/scroll-region";
+import { VideoPlayer } from "@/components/home/video-player";
 import { SiteNav } from "@/components/site-nav";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -14,15 +18,19 @@ import {
   AUTHORS,
   CITATION,
   COMPARE_INTRO,
+  COMPARE_VIDEO,
   COMPARISON,
   DATASET,
+  FILM,
   HERO,
+  LAYERS,
   LINKS,
   PIPELINE,
   SLIDERS,
   SLIDERS_IMAGE,
   SPEED,
   STREAMS,
+  STREAMS_FULL,
   STREAMS_IMAGE,
   STREAMS_INTRO,
   SUMMARY,
@@ -199,6 +207,46 @@ function Hero() {
   );
 }
 
+function Film() {
+  return (
+    <Section id="film" title="Film">
+      <p className={cn(COLUMN, BODY, "mb-10 text-center")}>{FILM.text}</p>
+      <VideoPlayer
+        src={FILM.video}
+        poster={FILM.poster}
+        width={FILM.width}
+        height={FILM.height}
+        duration={FILM.duration}
+        hasAudio
+        label={FILM.label}
+        subject="the film"
+      />
+      <details className="group mx-auto mt-8 max-w-[42rem]">
+        <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+          Transcript of the voice-over
+          <ChevronDown
+            aria-hidden
+            className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <ol className="mt-6 space-y-3">
+          {FILM.transcript.map((line) => (
+            <li key={line.at} className="flex gap-4">
+              <span className="text-muted-foreground w-10 shrink-0 pt-0.5 text-right font-mono text-xs tabular-nums">
+                {Math.floor(line.at / 60)}:
+                {String(line.at % 60).padStart(2, "0")}
+              </span>
+              <span className="text-[0.9375rem] leading-relaxed text-pretty">
+                {line.text}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </Section>
+  );
+}
+
 function Abstract() {
   return (
     <Section id="overview" title="Overview">
@@ -218,20 +266,67 @@ function HowItWorks() {
   return (
     <Section id="pipeline" title="Pipeline">
       <ScrollRegion label="Pipeline diagram, scrolls sideways on a narrow screen">
-        {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
-        <img
-          src={diagram.src}
-          alt={diagram.alt}
-          width={diagram.width}
-          height={diagram.height}
-          loading="lazy"
-          decoding="async"
-          className="mx-auto h-auto w-full min-w-[45rem]"
-        />
+        {/* The box holds the minimum width, so the viewer can wrap the img inside it. */}
+        <div className="mx-auto min-w-[45rem]">
+          <Zoomable
+            group="figures"
+            src={diagram.src}
+            alt={diagram.alt}
+            width={diagram.width}
+            height={diagram.height}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
+            <img
+              src={diagram.src}
+              alt=""
+              width={diagram.width}
+              height={diagram.height}
+              loading="lazy"
+              decoding="async"
+              className="h-auto w-full"
+            />
+          </Zoomable>
+        </div>
       </ScrollRegion>
       <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
         Scroll sideways to see the whole diagram.
       </p>
+      <figure className="mt-12 md:mt-16">
+        <ScrollRegion label="Layer-wise bokeh figure, scrolls sideways on a narrow screen">
+          <div className="mx-auto min-w-[45rem]">
+            <Zoomable
+              group="figures"
+              src={LAYERS.src}
+              alt={LAYERS.alt}
+              caption={LAYERS.caption}
+              width={LAYERS.width}
+              height={LAYERS.height}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
+              <img
+                src={LAYERS.src}
+                alt=""
+                width={LAYERS.width}
+                height={LAYERS.height}
+                loading="lazy"
+                decoding="async"
+                className="h-auto w-full"
+              />
+            </Zoomable>
+          </div>
+        </ScrollRegion>
+        <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
+          Scroll sideways to see the whole figure.
+        </p>
+        <figcaption
+          className={cn(
+            COLUMN,
+            "text-muted-foreground mt-4 text-center text-[0.9375rem] leading-relaxed text-pretty",
+          )}
+        >
+          {LAYERS.caption}
+        </figcaption>
+      </figure>
       <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-12">
         <p className={BODY}>{PIPELINE.stageA}</p>
         <p className={BODY}>{PIPELINE.stageB}</p>
@@ -248,16 +343,26 @@ function Streams() {
         {STREAMS.map((stream) => (
           <li key={stream.id}>
             <figure>
-              {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
-              <img
-                src={`/media/${stream.id}.webp`}
+              <Zoomable
+                group="streams"
+                src={`/media/${stream.id}-full.webp`}
+                preview={`/media/${stream.id}.webp`}
                 alt={`${stream.label} stream of the example frame`}
-                width={STREAMS_IMAGE.width}
-                height={STREAMS_IMAGE.height}
-                loading="lazy"
-                decoding="async"
-                className="border-border aspect-square w-full rounded-md border bg-white object-cover"
-              />
+                caption={`${stream.label}. ${stream.text}`}
+                width={STREAMS_FULL.width}
+                height={STREAMS_FULL.height}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
+                <img
+                  src={`/media/${stream.id}.webp`}
+                  alt=""
+                  width={STREAMS_IMAGE.width}
+                  height={STREAMS_IMAGE.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="border-border aspect-square w-full rounded-md border bg-white object-cover"
+                />
+              </Zoomable>
               <figcaption className="mt-3">
                 <span className="block text-[0.9375rem] font-medium">
                   {stream.label}
@@ -278,7 +383,17 @@ function Compare() {
   return (
     <Section id="compare" title="Compare">
       <p className={cn(COLUMN, BODY, "mb-10 text-center")}>{COMPARE_INTRO}</p>
-      <div className="grid gap-6 md:grid-cols-2">
+      <CompareVideo
+        sharp={COMPARE_VIDEO.sharp}
+        bokeh={COMPARE_VIDEO.bokeh}
+        width={COMPARE_VIDEO.width}
+        height={COMPARE_VIDEO.height}
+        duration={COMPARE_VIDEO.duration}
+        label={COMPARE_VIDEO.label}
+        handleLabel={COMPARE_VIDEO.handleLabel}
+        className="mx-auto max-w-[max(20rem,min(44rem,calc(100svh-16rem)))]"
+      />
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         {SLIDERS.map((pair, index) => (
           <CompareSlider
             key={pair.id}
@@ -288,6 +403,10 @@ function Compare() {
             label={`Compare sharp and bokeh, example ${index + 1} of ${SLIDERS.length}`}
             width={SLIDERS_IMAGE.width}
             height={SLIDERS_IMAGE.height}
+            zoom={{
+              group: pair.id,
+              label: `Open the sharp and bokeh frames full size, example ${index + 1} of ${SLIDERS.length}`,
+            }}
           />
         ))}
       </div>
@@ -426,26 +545,29 @@ const STRUCTURED_DATA = {
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
-      />
-      <header className="border-border flex items-baseline justify-between border-b px-6 py-4">
-        <span className="text-lg font-medium tracking-tight">LayerWise</span>
-        <SiteNav />
-      </header>
-      <main className="flex-1">
-        <Hero />
-        <Abstract />
-        <HowItWorks />
-        <Streams />
-        <Compare />
-        <Results />
-        <Dataset />
-        <Citation />
-      </main>
-      <Footer />
-    </div>
+    <ViewerProvider>
+      <div className="flex min-h-full flex-1 flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+        />
+        <header className="border-border flex items-baseline justify-between border-b px-6 py-4">
+          <span className="text-lg font-medium tracking-tight">LayerWise</span>
+          <SiteNav />
+        </header>
+        <main className="flex-1">
+          <Hero />
+          <Film />
+          <Abstract />
+          <HowItWorks />
+          <Streams />
+          <Compare />
+          <Results />
+          <Dataset />
+          <Citation />
+        </main>
+        <Footer />
+      </div>
+    </ViewerProvider>
   );
 }

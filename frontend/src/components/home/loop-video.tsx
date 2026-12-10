@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FrameLabels } from "./compare-slider";
+import { usePlaybackGate } from "./use-playback-gate";
+import { CHIP } from "./video-controls";
 
 type Props = {
   src: string;
@@ -14,12 +18,12 @@ type Props = {
 };
 
 /**
- * A muted looping clip that plays only while it is on screen.
+ * A muted looping clip that plays only while it is on screen, with the sharp frame on the left
+ * and the same frame with bokeh on the right, labeled as the compare frames are.
  *
- * It fetches nothing until the page has loaded and the clip is near the viewport
- * (`preload="none"`, then `auto` within half a screen's distance) and never starts by itself when the visitor asks for reduced motion:
- * the poster stays, with a Play button. A visitor's own press on that button wins over both
- * rules, in either direction, until the page is left.
+ * Its loading and playing follow `usePlaybackGate`. A clip that moves by itself needs only a
+ * way to stop it, so its one control is a Pause and Play chip, in the look of the controls
+ * bar of the film and the compare video.
  */
 export function LoopVideo({
   src,
@@ -29,73 +33,38 @@ export function LoopVideo({
   label,
   className,
 }: Props) {
+  const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [near, setNear] = useState(false);
-  /** True once the page has loaded, so the clip never competes with the first screen. */
-  const [loaded, setLoaded] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [reduced, setReduced] = useState(false);
-  /** What the visitor pressed last, or null while they have not pressed anything. */
-  const [choice, setChoice] = useState<"play" | "pause" | null>(null);
+  const gate = usePlaybackGate(container);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const element = video.current;
     if (!element) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => setReduced(motion.matches);
-    syncMotion();
-    motion.addEventListener("change", syncMotion);
-    const nearObserver = new IntersectionObserver(
-      ([entry]) => setNear(entry.isIntersecting),
-      { rootMargin: "50% 0px" },
-    );
-    const visibleObserver = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
-      { threshold: 0.1 },
-    );
-    const onLoad = () => setLoaded(true);
-    if (document.readyState === "complete") onLoad();
-    else window.addEventListener("load", onLoad);
-    nearObserver.observe(element);
-    visibleObserver.observe(element);
-    return () => {
-      motion.removeEventListener("change", syncMotion);
-      window.removeEventListener("load", onLoad);
-      nearObserver.disconnect();
-      visibleObserver.disconnect();
-    };
-  }, []);
-
-  const shouldPlay =
-    loaded && visible && (choice === "play" || (choice === null && !reduced));
-
-  useEffect(() => {
-    const element = video.current;
-    if (!element) return;
-    if (shouldPlay) {
+    if (gate.shouldPlay) {
       // A refused play (no gesture, no file yet) leaves the poster and the Play button.
       element.play().catch(() => {});
     } else {
       element.pause();
     }
-  }, [shouldPlay]);
+  }, [gate.shouldPlay]);
 
   /** Acts on the press itself too: when autoplay was refused, `shouldPlay` is already true
    * and the effect above would not run again. */
   function toggle() {
     const element = video.current;
     if (playing) {
-      setChoice("pause");
+      gate.choose("pause");
       element?.pause();
     } else {
-      setChoice("play");
+      gate.choose("play");
       element?.play().catch(() => {});
     }
   }
 
   return (
     <div
+      ref={container}
       className={cn(
         "border-border relative w-full overflow-hidden rounded-md border bg-white",
         className,
@@ -111,19 +80,28 @@ export function LoopVideo({
         muted
         loop
         playsInline
-        preload={near && loaded ? "auto" : "none"}
+        preload={gate.preload}
         aria-label={label}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         className="absolute inset-0 size-full object-cover"
       />
+      <FrameLabels />
       <button
         type="button"
         onClick={toggle}
-        className="bg-background/90 text-foreground hover:bg-background focus-visible:ring-ring absolute right-3 bottom-3 inline-flex h-8 items-center rounded-sm px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none after:absolute after:-inset-1.5 after:content-['']"
+        className={cn(
+          CHIP,
+          "absolute right-3 bottom-3 h-9 gap-1.5 px-3 after:absolute after:-inset-1 after:content-['']",
+        )}
       >
+        {playing ? (
+          <Pause aria-hidden className="size-3.5 fill-current" />
+        ) : (
+          <Play aria-hidden className="size-3.5 fill-current" />
+        )}
         {playing ? "Pause" : "Play"}
-        <span className="sr-only"> the video</span>
+        <span className="sr-only"> the looping clip</span>
       </button>
     </div>
   );
