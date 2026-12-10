@@ -1,7 +1,396 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import { CitationBlock } from "@/components/home/citation-block";
+import { CompareSlider } from "@/components/home/compare-slider";
+import { LoopVideo } from "@/components/home/loop-video";
+import { ResultsTable } from "@/components/home/results-table";
+import { ScrollRegion } from "@/components/home/scroll-region";
 import { SiteNav } from "@/components/site-nav";
 import { buttonVariants } from "@/components/ui/button";
+import {
+  ABSTRACT,
+  AFFILIATIONS,
+  AUTHORS,
+  CITATION,
+  COMPARE_INTRO,
+  COMPARISON,
+  DATASET,
+  HERO,
+  LINKS,
+  PIPELINE,
+  SLIDERS,
+  SLIDERS_IMAGE,
+  SPEED,
+  STREAMS,
+  STREAMS_IMAGE,
+  STREAMS_INTRO,
+  SUMMARY,
+  TITLE,
+} from "@/content/site";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: TITLE };
+
+/** The width of figures and tables; the reading column is narrower (see DESIGN.md). */
+const WIDE = "mx-auto w-full max-w-[68rem] px-6";
+const COLUMN = "mx-auto max-w-[42rem]";
+const BODY = "text-[1.0625rem] leading-[1.7] text-pretty";
+
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={`${id}-title`} className={WIDE}>
+      <div className="border-border border-t py-16 sm:py-24">
+        <h2
+          id={`${id}-title`}
+          className="font-display mb-8 text-center text-[2rem] leading-tight tracking-[-0.01em] text-balance sm:mb-10 sm:text-[2.5rem]"
+        >
+          {title}
+        </h2>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function LinkButton({
+  href,
+  primary,
+  className,
+  children,
+}: {
+  href: string;
+  primary?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const classes = cn(
+    buttonVariants({ variant: primary ? "default" : "outline" }),
+    "h-10 px-5 text-sm",
+    className,
+  );
+  return href.startsWith("/") ? (
+    <Link href={href} className={classes}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} className={classes}>
+      {children}
+    </a>
+  );
+}
+
+/** The links that have a URL: a missing one never renders a dead button. */
+const SHOWN = LINKS.flatMap(({ label, href }) =>
+  href === null ? [] : [{ label, href }],
+);
+
+function link(label: string) {
+  return SHOWN.find((entry) => entry.label === label);
+}
+
+/** Keeps a hyphenated word whole, so a title never breaks between "Depth-" and "Aware". */
+function NoBreakHyphens({ text }: { text: string }) {
+  return text.split(" ").map((word, index) => (
+    <span
+      key={index}
+      className={word.includes("-") ? "whitespace-nowrap" : undefined}
+    >
+      {index > 0 ? " " : null}
+      {word}
+    </span>
+  ));
+}
+
+function Hero() {
+  // The title is "Name: what it does". The name leads and the rest sets under it.
+  const [name, ...rest] = TITLE.split(": ");
+  const subtitle = rest.join(": ");
+  return (
+    <section
+      aria-labelledby="title"
+      className={cn(
+        WIDE,
+        "hero-enter pt-12 pb-16 text-center sm:pt-20 sm:pb-24",
+      )}
+    >
+      <h1 id="title" className="font-display tracking-[-0.01em]">
+        {subtitle ? (
+          <>
+            <span className="block text-[3.5rem] leading-none sm:text-[5.5rem]">
+              {name}
+              <span className="sr-only">: </span>
+            </span>
+            <span className="mx-auto mt-4 block max-w-[26ch] text-[1.625rem] leading-[1.15] text-balance italic sm:mt-5 sm:max-w-[30ch] sm:text-[2.5rem]">
+              <NoBreakHyphens text={subtitle} />
+            </span>
+          </>
+        ) : (
+          <span className="block text-[2.5rem] leading-[1.05] text-balance sm:text-[4rem]">
+            {TITLE}
+          </span>
+        )}
+      </h1>
+
+      <ul
+        aria-label="Authors"
+        className="mx-auto mt-9 flex max-w-[40rem] flex-wrap justify-center gap-x-5 gap-y-1 text-base sm:text-[1.0625rem]"
+      >
+        {AUTHORS.map((author) => (
+          <li key={author.name}>
+            {author.name}
+            <sup className="text-muted-foreground ml-0.5 text-[0.7em]">
+              <span className="sr-only">Affiliation </span>
+              {author.affiliations.join(",")}
+            </sup>
+          </li>
+        ))}
+      </ul>
+      <ol
+        aria-label="Affiliations"
+        className="text-muted-foreground mx-auto mt-3 flex max-w-[40rem] flex-wrap justify-center gap-x-6 gap-y-0.5 text-sm"
+      >
+        {AFFILIATIONS.map((affiliation, index) => (
+          <li key={affiliation.name}>
+            <sup className="mr-1 text-[0.7em]" aria-hidden>
+              {index + 1}
+            </sup>
+            {affiliation.name}, {affiliation.country}
+          </li>
+        ))}
+      </ol>
+
+      <ul className="mt-8 flex flex-wrap justify-center gap-3">
+        {SHOWN.map((entry) => (
+          <li key={entry.label}>
+            <LinkButton href={entry.href} primary={entry.label === "Demo"}>
+              {entry.label}
+            </LinkButton>
+          </li>
+        ))}
+      </ul>
+
+      <p className={cn(BODY, "mx-auto mt-9 max-w-[38rem] sm:text-lg")}>
+        {SUMMARY}
+      </p>
+
+      <div className="mt-12 sm:mt-14">
+        <LoopVideo
+          src={HERO.video}
+          poster={HERO.poster}
+          width={HERO.width}
+          height={HERO.height}
+          label={HERO.label}
+        />
+      </div>
+    </section>
+  );
+}
+
+function Abstract() {
+  return (
+    <Section id="abstract" title="Abstract">
+      <div className={cn(COLUMN, "space-y-5")}>
+        {ABSTRACT.map((paragraph) => (
+          <p key={paragraph} className={BODY}>
+            {paragraph}
+          </p>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function HowItWorks() {
+  const { diagram } = PIPELINE;
+  return (
+    <Section id="how" title="How it works">
+      <ScrollRegion label="Pipeline diagram, scrolls sideways on a narrow screen">
+        {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
+        <img
+          src={diagram.src}
+          alt={diagram.alt}
+          width={diagram.width}
+          height={diagram.height}
+          loading="lazy"
+          decoding="async"
+          className="mx-auto h-auto w-full min-w-[45rem]"
+        />
+      </ScrollRegion>
+      <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
+        Scroll sideways to see the whole diagram.
+      </p>
+      <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-12">
+        <p className={BODY}>{PIPELINE.stageA}</p>
+        <p className={BODY}>{PIPELINE.stageB}</p>
+      </div>
+    </Section>
+  );
+}
+
+function Streams() {
+  return (
+    <Section id="streams" title="Streams">
+      <p className={cn(COLUMN, BODY, "mb-10 text-center")}>{STREAMS_INTRO}</p>
+      <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {STREAMS.map((stream) => (
+          <li key={stream.id}>
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
+              <img
+                src={`/media/${stream.id}.webp`}
+                alt={`${stream.label}: ${stream.text}`}
+                width={STREAMS_IMAGE.width}
+                height={STREAMS_IMAGE.height}
+                loading="lazy"
+                decoding="async"
+                className="border-border aspect-square w-full rounded-md border bg-white object-cover"
+              />
+              <figcaption className="mt-3">
+                <span className="block text-[0.9375rem] font-medium">
+                  {stream.label}
+                </span>
+                <span className="text-muted-foreground mt-0.5 block text-sm text-pretty">
+                  {stream.text}
+                </span>
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Compare() {
+  return (
+    <Section id="compare" title="Compare">
+      <p className={cn(COLUMN, BODY, "mb-10 text-center")}>{COMPARE_INTRO}</p>
+      <div className="grid gap-6 md:grid-cols-2">
+        {SLIDERS.map((pair, index) => (
+          <CompareSlider
+            key={pair.id}
+            sharp={pair.sharp}
+            bokeh={pair.blurred}
+            alt={pair.alt}
+            label={`Compare sharp and bokeh, example ${index + 1} of ${SLIDERS.length}`}
+            width={SLIDERS_IMAGE.width}
+            height={SLIDERS_IMAGE.height}
+          />
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function Results() {
+  return (
+    <Section id="results" title="Results">
+      <h3 className="mb-5 text-center text-base font-medium">Image quality</h3>
+      <div className={COLUMN}>
+        <ResultsTable
+          label="Image quality table, scrolls sideways on a narrow screen"
+          caption={COMPARISON.caption}
+          columns={COMPARISON.columns}
+          groups={COMPARISON.groups}
+          format={(value) => value.toFixed(1)}
+        />
+      </div>
+      <p className={cn(COLUMN, BODY, "mt-8")}>{COMPARISON.caveat}</p>
+
+      <h3 className="mt-16 mb-5 text-center text-base font-medium">Speed</h3>
+      <div className={COLUMN}>
+        <ResultsTable
+          label="Speed table, scrolls sideways on a narrow screen"
+          caption={SPEED.caption}
+          heading={SPEED.widthLabel}
+          columns={SPEED.widths.map(String)}
+          groups={SPEED.groups}
+          format={(value) => value.toLocaleString("en-US")}
+        />
+      </div>
+    </Section>
+  );
+}
+
+function Dataset() {
+  const dataset = link("Dataset");
+  const code = link("Code");
+  return (
+    <Section id="dataset" title="Dataset">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+        {DATASET.facts.map((fact) => (
+          <div
+            key={fact.label}
+            className="border-border flex flex-col-reverse justify-end border-t pt-4"
+          >
+            <dt className="text-muted-foreground mt-2 text-sm text-balance">
+              {fact.label}
+            </dt>
+            <dd className="font-display text-[2.75rem] leading-none tabular-nums sm:text-6xl">
+              {fact.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className={cn(COLUMN, "mt-14 space-y-5")}>
+        <p className={BODY}>{DATASET.intro}</p>
+        <p className={BODY}>{DATASET.split}</p>
+        <p className={BODY}>{DATASET.streams}</p>
+      </div>
+      <ul className="mt-10 flex flex-wrap justify-center gap-3">
+        {dataset ? (
+          <li>
+            <LinkButton href={dataset.href} primary>
+              Dataset
+            </LinkButton>
+          </li>
+        ) : null}
+        {code ? (
+          <li>
+            <LinkButton href={code.href}>Code</LinkButton>
+          </li>
+        ) : null}
+      </ul>
+    </Section>
+  );
+}
+
+function Citation() {
+  return (
+    <Section id="citation" title="Citation">
+      <div className={COLUMN}>
+        <CitationBlock text={CITATION} />
+      </div>
+    </Section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-border border-t">
+      <p className="text-muted-foreground mx-auto max-w-[68rem] px-6 py-8 text-center text-sm text-balance">
+        {AFFILIATIONS.map((a) => `${a.name}, ${a.country}`).join("; ")}.{" "}
+        {DATASET.noncommercial}{" "}
+        <Link
+          href="/demo"
+          className="text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          Try the demo
+        </Link>
+      </p>
+    </footer>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -10,21 +399,17 @@ export default function HomePage() {
         <span className="text-lg font-medium tracking-tight">LayerWise</span>
         <SiteNav />
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-        <h1 className="text-4xl font-medium tracking-tight">
-          Composing layered video for depth-aware bokeh training
-        </h1>
-        <p className="text-muted-foreground mt-4 text-lg">
-          A pipeline that composes synthetic video with exact depth, alpha
-          mattes and bokeh, and the dataset made with it.
-        </p>
-        <Link
-          href="/demo"
-          className={cn(buttonVariants({ size: "default" }), "mt-8 h-9 px-4")}
-        >
-          Open the demo
-        </Link>
+      <main className="flex-1">
+        <Hero />
+        <Abstract />
+        <HowItWorks />
+        <Streams />
+        <Compare />
+        <Results />
+        <Dataset />
+        <Citation />
       </main>
+      <Footer />
     </div>
   );
 }

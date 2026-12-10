@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pipeline-title pipeline-desc" id="pipeline-root">
+        <title id="pipeline-title">The LayerWise pipeline, from still images to training video</title>
+        <desc id="pipeline-desc">Stage A runs once, offline: a depth estimator gives every foreground and background image a disparity map, each foreground's alpha matte refines its disparity at the object's edge, and the results form an asset library. Stage B composes a new sequence per seed from that library, moves the objects by homographies, and outputs all-in-focus frames, disparity, optical flow, alpha and occlusion masks, and bokeh from a layered renderer.</desc>
+        <defs>
+      <style>#pipeline-root { --color-paper:  #fafafa;
+      --color-ink:    #171717;
+      --color-muted:  #4d4d4d;
+      --color-accent: #c2303f;
+      --font-sans:    'Geist', ui-sans-serif, system-ui, sans-serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace; }
+      #pipeline-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #pipeline-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#pipeline-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="pipeline-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4d4d4d"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#fafafa"/>
+        <rect x="20" y="20" width="920" height="268" rx="8" fill="#171717" stroke="#171717" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.12"/>
+        <text x="40" y="46" fill="#171717" font-size="14" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif">Stage A<tspan fill="#4d4d4d" font-weight="400" dx="6">· once, offline, for every image</tspan></text>
+        <rect x="20" y="312" width="920" height="284" rx="8" fill="#171717" stroke="#171717" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.12"/>
+        <text x="40" y="338" fill="#171717" font-size="14" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif">Stage B<tspan fill="#4d4d4d" font-weight="400" dx="6">· a new sequence per seed, on the fly in a training loop's data loader, or written to disk</tspan></text>
+        <path d="M224,120 H264" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M224,232 H264" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M448,120 H488" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M672,120 H704" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M448,232 H704" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M812,268 V352 Q812,360 804,360 H140 Q132,360 132,368 V432" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M224,480 H264" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M448,428 H488" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M448,532 H488" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M672,428 H704" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M672,532 H704" fill="none" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#pipeline-arrow)"/>
+        <rect x="40" y="68" width="184" height="104" rx="6" fill="#fafafa"/>
+        <rect x="40" y="68" width="184" height="104" rx="6" fill="#4d4d4d" stroke="#666666" stroke-width="1" fill-opacity="0.10"/>
+        <text x="132" y="94" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Foregrounds</text>
+        <text x="132" y="116" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">one object, with a</text>
+        <text x="132" y="136" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">soft alpha matte,</text>
+        <text x="132" y="156" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">from MAGICK</text>
+        <rect x="40" y="196" width="184" height="72" rx="6" fill="#fafafa"/>
+        <rect x="40" y="196" width="184" height="72" rx="6" fill="#4d4d4d" stroke="#666666" stroke-width="1" fill-opacity="0.10"/>
+        <text x="132" y="226" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Backgrounds</text>
+        <text x="132" y="248" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">photos from BG-20K</text>
+        <rect x="264" y="68" width="184" height="200" rx="6" fill="#fafafa"/>
+        <rect x="264" y="68" width="184" height="200" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="356" y="126" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Depth estimator</text>
+        <text x="356" y="148" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">Depth Anything V2</text>
+        <text x="356" y="168" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">by default</text>
+        <text x="356" y="200" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">a disparity map</text>
+        <text x="356" y="220" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">for each image</text>
+        <rect x="488" y="68" width="184" height="104" rx="6" fill="#fafafa"/>
+        <rect x="488" y="68" width="184" height="104" rx="6" fill="#c2303f" stroke="#c2303f" stroke-width="1.2" fill-opacity="0.07"/>
+        <text x="580" y="94" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Refine the edge</text>
+        <text x="580" y="116" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">keeps the relief,</text>
+        <text x="580" y="136" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">fixes the edge</text>
+        <text x="580" y="156" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">with the matte</text>
+        <rect x="704" y="68" width="216" height="200" rx="6" fill="#fafafa"/>
+        <rect x="704" y="68" width="216" height="200" rx="6" fill="#171717" stroke="#4d4d4d" stroke-width="1" fill-opacity="0.05"/>
+        <text x="812" y="152" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Asset library</text>
+        <text x="812" y="174" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">image, matte and</text>
+        <text x="812" y="194" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">disparity per asset</text>
+        <rect x="40" y="432" width="184" height="96" rx="6" fill="#fafafa"/>
+        <rect x="40" y="432" width="184" height="96" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="132" y="464" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Compose layers</text>
+        <text x="132" y="486" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">one layer per object</text>
+        <text x="132" y="506" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">over a background</text>
+        <rect x="264" y="408" width="184" height="144" rx="6" fill="#fafafa"/>
+        <rect x="264" y="408" width="184" height="144" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="356" y="444" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Move objects</text>
+        <text x="356" y="466" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">by homographies;</text>
+        <text x="356" y="486" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">disparity tied to</text>
+        <text x="356" y="506" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">scale on screen;</text>
+        <text x="356" y="526" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">order can change</text>
+        <rect x="488" y="384" width="184" height="88" rx="6" fill="#fafafa"/>
+        <rect x="488" y="384" width="184" height="88" rx="6" fill="#ffffff" stroke="#171717" stroke-width="1"/>
+        <text x="580" y="412" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Composite frames</text>
+        <text x="580" y="434" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">back to front,</text>
+        <text x="580" y="454" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">from the same mattes</text>
+        <rect x="488" y="488" width="184" height="88" rx="6" fill="#fafafa"/>
+        <rect x="488" y="488" width="184" height="88" rx="6" fill="#c2303f" stroke="#c2303f" stroke-width="1.2" fill-opacity="0.07"/>
+        <text x="580" y="516" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Layered renderer</text>
+        <text x="580" y="538" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">blurs each layer,</text>
+        <text x="580" y="558" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">then composites</text>
+        <rect x="704" y="384" width="216" height="192" rx="6" fill="#fafafa"/>
+        <rect x="704" y="384" width="216" height="192" rx="6" fill="#171717" stroke="#4d4d4d" stroke-width="1" fill-opacity="0.05"/>
+        <text x="812" y="424" fill="#171717" font-size="16" font-weight="600" font-family="'Geist', ui-sans-serif, system-ui, sans-serif" text-anchor="middle">Output streams</text>
+        <text x="812" y="446" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">all-in-focus frames</text>
+        <text x="812" y="466" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">disparity</text>
+        <text x="812" y="486" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">optical flow, both ways</text>
+        <text x="812" y="506" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">soft amodal alpha masks</text>
+        <text x="812" y="526" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">occlusion masks</text>
+        <text x="812" y="546" fill="#4d4d4d" font-size="13" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle">bokeh</text>
+      </svg>

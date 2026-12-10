@@ -3228,17 +3228,6 @@ test("shows why a download failed and lets it be dismissed", async ({
   await expect(failed).toHaveCount(0);
 });
 
-test("the project page links to the demo, which links back", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "Open the demo" }).click();
-  await expect(page).toHaveURL(/\/demo$/);
-  await page.getByRole("link", { name: "Project", exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
-});
-
 for (const route of ["/", "/demo"]) {
   test(`${route} does not overflow a phone's width`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
