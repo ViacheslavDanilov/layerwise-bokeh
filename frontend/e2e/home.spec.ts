@@ -214,6 +214,26 @@ test("lets the visitor scrub the hero clip, not only pause it", async ({
   await expect(video).toHaveJSProperty("paused", true);
 });
 
+test("steps the hero clip by a twentieth with the arrows and plays it with K", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await showHeroVideo(page);
+  const video = page.locator("video").first();
+  await expect
+    .poll(() => video.evaluate((el: HTMLVideoElement) => el.duration))
+    .toBeGreaterThan(2);
+  await page.getByRole("slider", { name: "Seek the looping clip" }).focus();
+  await page.keyboard.press("ArrowRight");
+  // 3.3 s / 20 is about 0.17 s; the scrubber's own step would be 0.01 s, under a frame.
+  await expect
+    .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
+    .toBeGreaterThan(0.1);
+  await page.keyboard.press("k");
+  await expect(video).toHaveJSProperty("paused", false);
+});
+
 test("never starts the hero clip when motion is reduced", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await countPlayCalls(page);

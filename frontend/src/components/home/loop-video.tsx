@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { FrameLabels } from "./compare-slider";
 import { usePlaybackGate } from "./use-playback-gate";
 import {
+  onTransportKey,
   useFullscreen,
   useIdle,
   useMediaClock,
@@ -26,7 +27,8 @@ type Props = {
  * and the same frame with bokeh on the right, labeled as the compare frames are.
  *
  * Its loading and playing follow `usePlaybackGate`. It has the same controls bar as the film
- * and the compare video, which fades out while the clip plays and returns with any movement.
+ * and the compare video, which fades out while the clip plays and returns with any movement,
+ * and the same keys (see `onTransportKey`).
  */
 export function LoopVideo({
   src,
@@ -72,13 +74,23 @@ export function LoopVideo({
   function seek(seconds: number) {
     const element = video.current;
     if (!element) return;
-    element.currentTime = seconds;
-    setTime(seconds);
+    element.currentTime = Math.min(Math.max(seconds, 0), length);
+    setTime(element.currentTime);
   }
 
   return (
     <div
       ref={container}
+      onKeyDownCapture={(event) =>
+        onTransportKey(event, {
+          toggle,
+          skip: (seconds) => seek((video.current?.currentTime ?? 0) + seconds),
+          duration: length,
+          toggleFullscreen: fullscreen.supported
+            ? fullscreen.toggle
+            : undefined,
+        })
+      }
       className={cn(
         "border-border relative w-full overflow-hidden rounded-md border bg-white",
         className,
