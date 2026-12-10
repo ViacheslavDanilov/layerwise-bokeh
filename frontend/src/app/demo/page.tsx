@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Controls } from "@/components/controls";
+import { SiteNav } from "@/components/site-nav";
 import { Button } from "@/components/ui/button";
 import { Viewer } from "@/components/viewer";
 import type {
@@ -145,12 +145,7 @@ export default function Page() {
             {parametersShown ? <PanelLeftClose /> : <PanelLeftOpen />}
           </Button>
           <h1 className="text-lg font-medium tracking-tight">LayerWise</h1>
-          <Link
-            href="/"
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            Project page
-          </Link>
+          <SiteNav className="ml-2" />
         </div>
         {library ? (
           <p className="text-muted-foreground flex flex-wrap items-baseline gap-x-4 text-xs">

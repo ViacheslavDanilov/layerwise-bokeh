@@ -264,11 +264,11 @@ jobs:
         docker logs api-smoke
         exit 1
 
-    - name: The web image must serve its root
+    - name: The web image must serve both pages
       run: |
         docker run -d --name web-smoke -p 3000:3000 layerwise-bokeh-web
         for _ in $(seq 1 30); do
-          if curl -sf -o /dev/null http://127.0.0.1:3000/; then
+          if curl -sf -o /dev/null http://127.0.0.1:3000/ && curl -sf -o /dev/null http://127.0.0.1:3000/demo; then
             echo "web answered on 3000"
             exit 0
           fi

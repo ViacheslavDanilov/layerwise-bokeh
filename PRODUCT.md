@@ -18,9 +18,11 @@ All of them know what a matte, a disparity map and optical flow are. None needs 
 
 ## Product Purpose
 
-A local web demo of the LayerWise pipeline. It generates one sequence from a seed and shows
-its streams side by side, in step, so a person can judge them against each other. It is a
-viewer for a dataset, not a product with accounts, and it does not edit anything.
+A project page and a demo of the LayerWise pipeline. The project page at `/` says what the
+pipeline and the dataset are, with the paper's own figures and numbers. The demo at `/demo`
+generates one sequence from a seed and shows its streams side by side, in step, so a person can
+judge them against each other. It is a viewer for a dataset, not a product with accounts, and it
+does not edit anything.
 
 Success is a researcher who sees a stream is wrong, or right, within seconds of generating the
 sequence.

@@ -181,8 +181,8 @@ there; a take against the current app needs the script's pane steps rewritten, a
 film's voice lines and timings with them.
 
 The demo must run on that library: `make api LIBRARY=backend/data/library_demo` and `make web`
-from the repository root, which serve the API on `http://localhost:8000` and the page on
-`http://localhost:3000`. When `:3000` is taken, serve the page elsewhere and let the API
+from the repository root, which serve the API on `http://localhost:8000` and the viewer on
+`http://localhost:3000/demo`. When `:3000` is taken, serve the page elsewhere and let the API
 name that origin:
 
 ```bash
@@ -202,7 +202,7 @@ them outside the repository.
    DEMO_URL=http://localhost:3100 node record.cjs 245 frames
    ```
 
-   `DEMO_URL` names the page when it is not on `http://localhost:3000`. `frames` is any
+   `DEMO_URL` names the viewer when it is not on `http://localhost:3000/demo`. `frames` is any
    folder; the take is about 4,500 JPEG frames of 3840 × 2160.
 
    The window is 1920 × 1080 CSS px on a 2× screen, so the frames are 3840 × 2160 and the

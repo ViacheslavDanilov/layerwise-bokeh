@@ -1,15 +1,14 @@
 import Link from "next/link";
+import { SiteNav } from "@/components/site-nav";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default function HomePage() {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-border flex items-baseline justify-between border-b px-6 py-4">
         <span className="text-lg font-medium tracking-tight">LayerWise</span>
-        <nav aria-label="Pages" className="flex gap-4 text-sm">
-          <Link href="/demo" className="hover:underline">
-            Demo
-          </Link>
-        </nav>
+        <SiteNav />
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
         <h1 className="text-4xl font-medium tracking-tight">
@@ -21,7 +20,7 @@ export default function HomePage() {
         </p>
         <Link
           href="/demo"
-          className="bg-primary text-primary-foreground mt-8 inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+          className={cn(buttonVariants({ size: "default" }), "mt-8 h-9 px-4")}
         >
           Open the demo
         </Link>
