@@ -16,8 +16,8 @@ type Props = {
 /**
  * A muted looping clip that plays only while it is on screen.
  *
- * It fetches nothing until it is near the viewport (`preload="none"`, then `auto` within half a
- * screen's distance) and never starts by itself when the visitor asks for reduced motion:
+ * It fetches nothing until the page has loaded and the clip is near the viewport
+ * (`preload="none"`, then `auto` within half a screen's distance) and never starts by itself when the visitor asks for reduced motion:
  * the poster stays, with a Play button. A visitor's own press on that button wins over both
  * rules, in either direction, until the page is left.
  */
@@ -31,6 +31,8 @@ export function LoopVideo({
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
+  /** True once the page has loaded, so the clip never competes with the first screen. */
+  const [loaded, setLoaded] = useState(false);
   const [visible, setVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
   /** What the visitor pressed last, or null while they have not pressed anything. */
@@ -52,17 +54,21 @@ export function LoopVideo({
       ([entry]) => setVisible(entry.isIntersecting),
       { threshold: 0.1 },
     );
+    const onLoad = () => setLoaded(true);
+    if (document.readyState === "complete") onLoad();
+    else window.addEventListener("load", onLoad);
     nearObserver.observe(element);
     visibleObserver.observe(element);
     return () => {
       motion.removeEventListener("change", syncMotion);
+      window.removeEventListener("load", onLoad);
       nearObserver.disconnect();
       visibleObserver.disconnect();
     };
   }, []);
 
   const shouldPlay =
-    visible && (choice === "play" || (choice === null && !reduced));
+    loaded && visible && (choice === "play" || (choice === null && !reduced));
 
   useEffect(() => {
     const element = video.current;
@@ -92,7 +98,7 @@ export function LoopVideo({
         muted
         loop
         playsInline
-        preload={near ? "auto" : "none"}
+        preload={near && loaded ? "auto" : "none"}
         aria-label={label}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}

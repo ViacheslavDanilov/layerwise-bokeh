@@ -49,11 +49,7 @@ export function CitationBlock({ text }: { text: string }) {
           BibTeX
         </span>
         <div className="flex items-center gap-3">
-          <span
-            role="status"
-            aria-live="polite"
-            className="text-muted-foreground text-xs"
-          >
+          <span role="status" className="text-muted-foreground text-xs">
             {status}
           </span>
           <Button

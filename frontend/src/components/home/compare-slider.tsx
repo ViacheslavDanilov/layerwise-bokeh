@@ -154,10 +154,16 @@ export function CompareSlider({
         style={{ clipPath: `inset(0 0 0 ${position}%)` }}
       />
       {/* eslint-enable @next/next/no-img-element */}
-      <span className="bg-background/90 text-foreground pointer-events-none absolute top-3 left-3 rounded-sm px-2 py-0.5 text-xs font-medium">
+      <span
+        aria-hidden
+        className="bg-background/90 text-foreground pointer-events-none absolute top-3 left-3 rounded-sm px-2 py-0.5 text-xs font-medium"
+      >
         Sharp
       </span>
-      <span className="bg-background/90 text-foreground pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-0.5 text-xs font-medium">
+      <span
+        aria-hidden
+        className="bg-background/90 text-foreground pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-0.5 text-xs font-medium"
+      >
         Bokeh
       </span>
       <div

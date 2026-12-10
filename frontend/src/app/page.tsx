@@ -90,12 +90,12 @@ function LinkButton({
 }
 
 /** The links that have a URL: a missing one never renders a dead button. */
-const SHOWN = LINKS.flatMap(({ label, href }) =>
-  href === null ? [] : [{ label, href }],
+const SHOWN = LINKS.flatMap(({ id, label, href }) =>
+  href === null ? [] : [{ id, label, href }],
 );
 
-function link(label: string) {
-  return SHOWN.find((entry) => entry.label === label);
+function link(id: (typeof LINKS)[number]["id"]) {
+  return SHOWN.find((entry) => entry.id === id);
 }
 
 /** Keeps a hyphenated word whole, so a title never breaks between "Depth-" and "Aware". */
@@ -171,8 +171,8 @@ function Hero() {
 
       <ul className="mt-8 flex flex-wrap justify-center gap-3">
         {SHOWN.map((entry) => (
-          <li key={entry.label}>
-            <LinkButton href={entry.href} primary={entry.label === "Demo"}>
+          <li key={entry.id}>
+            <LinkButton href={entry.href} primary={entry.id === "demo"}>
               {entry.label}
             </LinkButton>
           </li>
@@ -248,7 +248,7 @@ function Streams() {
               {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
               <img
                 src={`/media/${stream.id}.webp`}
-                alt={`${stream.label}: ${stream.text}`}
+                alt={`${stream.label} stream of the example frame`}
                 width={STREAMS_IMAGE.width}
                 height={STREAMS_IMAGE.height}
                 loading="lazy"
@@ -280,7 +280,7 @@ function Compare() {
           <CompareSlider
             key={pair.id}
             sharp={pair.sharp}
-            bokeh={pair.blurred}
+            bokeh={pair.bokeh}
             alt={pair.alt}
             label={`Compare sharp and bokeh, example ${index + 1} of ${SLIDERS.length}`}
             width={SLIDERS_IMAGE.width}
@@ -305,7 +305,11 @@ function Results() {
           format={(value) => value.toFixed(1)}
         />
       </div>
-      <p className={cn(COLUMN, BODY, "mt-8")}>{COMPARISON.caveat}</p>
+      {COMPARISON.caveats.map((text) => (
+        <p key={text} className={cn(COLUMN, BODY, "mt-6 first:mt-8")}>
+          {text}
+        </p>
+      ))}
 
       <h3 className="mt-16 mb-5 text-center text-base font-medium">Speed</h3>
       <div className={COLUMN}>
@@ -323,8 +327,8 @@ function Results() {
 }
 
 function Dataset() {
-  const dataset = link("Dataset");
-  const code = link("Code");
+  const dataset = link("dataset");
+  const code = link("code");
   return (
     <Section id="dataset" title="Dataset">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">

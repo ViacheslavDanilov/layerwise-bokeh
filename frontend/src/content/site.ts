@@ -28,14 +28,20 @@ export const AUTHORS: Author[] = [
 ];
 
 /** A link is shown only when it has a URL, so a missing one never renders a dead button. */
-export const LINKS: { label: string; href: string | null }[] = [
-  { label: "Demo", href: "/demo" },
-  { label: "Paper", href: null },
+export const LINKS: {
+  id: "demo" | "paper" | "code" | "dataset";
+  label: string;
+  href: string | null;
+}[] = [
+  { id: "demo", label: "Demo", href: "/demo" },
+  { id: "paper", label: "Paper", href: null },
   {
+    id: "code",
     label: "Code",
     href: "https://github.com/ViacheslavDanilov/layerwise-bokeh",
   },
   {
+    id: "dataset",
     label: "Dataset",
     href: "https://huggingface.co/datasets/vdanilov/layerwise-bokeh",
   },
@@ -46,6 +52,12 @@ export const SUMMARY =
   "Models for depth-aware video bokeh learn from pairs of an all-in-focus video and the same video with a shallow depth of field. Such pairs are hard to capture, so these models train on synthetic video. LayerWise composes it from foregrounds with alpha mattes and background photographs, and gives every frame its disparity, optical flow, amodal alpha masks and bokeh, all computed from the same mattes.";
 
 /** The looping clip above the abstract: a sharp frame on the left, the same frame with bokeh on the right. */
+/**
+ * Where the page's real frames come from: sequences the pipeline generated on the lab
+ * machine from the full da2-large library, with the repository's own renderers, at
+ * layerwise-bokeh commit 2bef3f3. Hero clip and streams: seed 6 (frames 1 to 80 and frame
+ * 60). Slider 1: seed 4, frame 20. Slider 2: seed 7, frame 60.
+ */
 export const HERO = {
   video: "/media/hero.mp4",
   poster: "/media/hero-poster.webp",
@@ -129,13 +141,13 @@ export const SLIDERS = [
   {
     id: "slider-1",
     sharp: "/media/slider-1-sharp.webp",
-    blurred: "/media/slider-1-bokeh.webp",
+    bokeh: "/media/slider-1-bokeh.webp",
     alt: "One frame of a generated sequence, sharp on the left and with bokeh on the right",
   },
   {
     id: "slider-2",
     sharp: "/media/slider-2-sharp.webp",
-    blurred: "/media/slider-2-bokeh.webp",
+    bokeh: "/media/slider-2-bokeh.webp",
     alt: "A second generated frame, sharp on the left and with bokeh on the right",
   },
 ] as const;
@@ -166,8 +178,11 @@ export const COMPARISON = {
   ],
   caption:
     "PSNR in dB against the display-value ray tracer, higher is better. The edge band is the 16 pixels around every object's edge.",
-  caveat:
+  caveats: [
+    "The lead comes from the 65 sequences with only one object, in focus, where our renderer and the ray tracer agree on occlusion. In the 55 sequences with two objects, BokehMe is closer than ours in 34. The ray tracer fits one plane of disparity to each layer, so this distance also counts our relief as error.",
     "Against the linear-light ray tracer, MPIB's as published, our renderer ranks third of four in the edge band, 5.7 dB below Dr.Bokeh. The two ray tracers agree at only 33.3 dB there, so an edge-band score measures how a renderer composites as much as how it blurs.",
+    "The comparison set draws on both splits, because it was built before the split, though no compared method was trained on our data. Any-to-Bokeh renders 1024 by 576 pixels and is stretched vertically.",
+  ],
 } as const;
 
 /** Median time in ms per frame. Source: results/method-speed.csv, cvpr/sec/5_experiments.tex. */
