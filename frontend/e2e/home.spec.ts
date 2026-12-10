@@ -89,6 +89,19 @@ test("opens the demo from the first screen and comes back", async ({
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("names the tab LayerWise on both pages, each with its own canonical address", async ({
+  page,
+}) => {
+  for (const path of ["/", "/demo"]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle("LayerWise");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      path === "/" ? /:\d+\/?$/ : /\/demo$/,
+    );
+  }
+});
+
 test("moves a before and after slider with the keyboard", async ({ page }) => {
   await page.goto("/");
   const slider = page
