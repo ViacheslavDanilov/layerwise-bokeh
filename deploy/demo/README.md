@@ -5,6 +5,8 @@ bokeh, disparity, alpha, optical flow, and occlusion streams. The demo runs on C
 one background and seven foregrounds per estimator.
 
 See [Deploy the demo as a container](../../docs/how-to/deploy-the-demo.md) to build and run it.
+`compose.yaml` and `Caddyfile` here run it behind TLS on one server, and `nginx.conf` limits how
+often one address may start a generation.
 
 ## Sources and license
 

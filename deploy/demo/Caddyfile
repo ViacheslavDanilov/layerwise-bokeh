@@ -1,0 +1,23 @@
+# TLS and the public address in front of the demo container (deploy/demo/compose.yaml).
+#
+# SITE_ADDRESS is the domain, such as example.org: Caddy then gets and renews a certificate
+# by itself, and ports 80 and 443 must reach this machine. Left unset it is ":80", plain
+# HTTP, which is what a rehearsal on a laptop or the lab machine wants.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	reverse_proxy demo:7860 {
+		# The API streams its progress as it generates. A buffered proxy would show the bar
+		# only when the sequence is done.
+		flush_interval -1
+		transport http {
+			response_header_timeout 600s
+		}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
