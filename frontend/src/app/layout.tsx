@@ -10,7 +10,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "LayerWise",
   description:
-    "Generate a synthetic sequence from the mounted asset library and compare its streams.",
+    "Composing layered video for depth-aware bokeh training: a pipeline, a dataset and a demo.",
 };
 
 export default function RootLayout({

@@ -47,7 +47,8 @@ Run from `frontend/`.
 into the repository, not a dependency**: edit them directly, and `pnpm dlx shadcn@latest add
 <name>` brings in new ones (`dlx`, never `npx`: this repo is pnpm only).
 
-One local change so far: `slider.tsx` forwards the accessible name and description to the
+Two local changes so far. `button.tsx` also exports `buttonVariants`, so a link can look like a
+button. `slider.tsx` forwards the accessible name and description to the
 thumb, because that is the element carrying `role="slider"`. A label left on the root names a
 group and the control stays anonymous, and a description left there describes nothing a
 screen reader lands on. Re-adding the component from the registry would lose that.
@@ -62,6 +63,13 @@ so popovers are transparent, slider tracks vanish, and the page looks broken in 
 point at the components. It cost an hour once.
 
 Check it by reading a variable rather than guessing: `getComputedStyle(document.documentElement).getPropertyValue('--popover')` empty means stale. The fix is `rm -rf .next` and restart.
+
+## Routes
+
+`/` is the project page and `/demo` is the viewer, which needs the API. The viewer is a
+client component that owns its own header; a layout that wraps it would change the height the
+panes and the transport bar are laid out in. Metadata for `/demo` lives in `src/app/demo/layout.tsx`
+because a client component cannot export it.
 
 ## Talking to the API
 

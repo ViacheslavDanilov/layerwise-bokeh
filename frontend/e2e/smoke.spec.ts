@@ -18,7 +18,7 @@ const E2E_SIZE = 256;
 
 /** Open the page once its library is ready to generate, with the size the tests use. */
 async function openPage(page: Page) {
-  await page.goto("/");
+  await page.goto("/demo");
   await expect(page.getByText("2 objects, 2 backgrounds")).toBeVisible();
   const picker = page.getByRole("combobox", { name: "Size" });
   await picker.click();
@@ -282,7 +282,7 @@ test("lists a library built while the page is open", async ({ page }) => {
  */
 test("clears a failed library read once one works", async ({ page }) => {
   await page.route("**/libraries", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/demo");
   const alert = page.getByRole("main").getByRole("alert");
   await expect(alert).toHaveCount(1);
 
@@ -3227,3 +3227,28 @@ test("shows why a download failed and lets it be dismissed", async ({
   expect(download.suggestedFilename()).toMatch(/_all_in_focus\.mp4$/);
   await expect(failed).toHaveCount(0);
 });
+
+test("the project page links to the demo, which links back", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Open the demo" }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await page.getByRole("link", { name: "Project", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+for (const route of ["/", "/demo"]) {
+  test(`${route} does not overflow a phone's width`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(route);
+    await expect(page.getByRole("navigation", { name: "Site" })).toBeVisible();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
