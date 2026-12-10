@@ -32,8 +32,10 @@ services:
       demo:
         condition: service_healthy
     ports:
-    - "${HTTP_PORT:-80}:80"
-    - "${HTTPS_PORT:-443}:443"
+    # IPv4 only: through Docker's IPv6 proxy every visitor would arrive from the bridge
+    # address, and the per-address limit would count them all as one.
+    - "0.0.0.0:${HTTP_PORT:-80}:80"
+    - "0.0.0.0:${HTTPS_PORT:-443}:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:

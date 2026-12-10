@@ -13,11 +13,13 @@
 		transport http {
 			response_header_timeout 600s
 		}
+		# Upstream's version banners stay inside.
+		header_down -Server
+		header_down -X-Powered-By
 	}
 
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		-Server
 	}
 }

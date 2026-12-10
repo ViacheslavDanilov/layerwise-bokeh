@@ -29,7 +29,9 @@ the details, and a fresh clone has everything it needs.
 
 The API address comes from `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:8000`. It
 is baked in at build time, so a container built for one address cannot be pointed at another
-without rebuilding.
+without rebuilding. The one-host image sets `NEXT_PUBLIC_LAYERWISE_SAME_ORIGIN=1` instead, so
+the page reaches the API at the relative path `/api`; the how-to
+[Deploy the demo as a container](../docs/how-to/deploy-the-demo.md) has the rest.
 
 ## What the page does
 

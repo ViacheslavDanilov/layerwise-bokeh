@@ -105,9 +105,9 @@ without a GPU is enough: the demo renders on the CPU.
 `deploy/demo/compose.yaml` runs two containers. `demo` is the image, which is not published to
 the host. `caddy` is the only thing the internet reaches: it terminates TLS, gets and renews a
 certificate by itself when `SITE_ADDRESS` is a domain, and forwards everything to `demo`. In
-front of the API, the demo's nginx lets one address start three generations a minute (a short
-burst of two more is allowed) and the API itself runs one generation at a time, so a stranger
-cannot hold the CPU. Page, video and progress requests are not limited.
+front of the API, the demo's nginx lets one address start three generations in a row and then
+one every twenty seconds, and the API itself runs one generation at a time, so a stranger
+cannot hold the CPU. A refused start answers HTTP 429 with a short message the page shows. Page, video and progress requests are not limited.
 
 1. Build for the server's CPU architecture as shown in
    [Assemble and build](#1-assemble-and-build). To ship an archive, save it on the build host,
@@ -124,7 +124,9 @@ cannot hold the CPU. Page, video and progress requests are not limited.
    docker load -i layerwise-demo.tar.gz
    ```
 
-2. Point the domain's A record at the server, then start or update the site from the folder
+2. Point the domain's A record at the server. Create no AAAA record: the compose file
+   publishes the ports on IPv4 only, because Docker's IPv6 proxy would hide each visitor's
+   address and the per-address limit would count them all as one. Then start or update the site from the folder
    that holds `compose.yaml` and `Caddyfile`. On an update, repeat step 1 with the new image
    first: Compose recreates `demo` when its image changed, which clears its sequence cache,
    and leaves Caddy and its certificate alone. The containers restart after a reboot. Set
@@ -147,10 +149,11 @@ cannot hold the CPU. Page, video and progress requests are not limited.
    curl -fsS "$url/api/libraries" | jq -e 'select(length == 4) | map(.name)'
    ```
 
-4. Check the limit. Starting more than a few generations in a minute from one address
-   answers HTTP 429 to the rest.
+4. Check the limit. Six starts in a few seconds from one address are answered with the
+   status codes 200, 200, 200 and then 429 for the rest.
 
    ```bash
+   library=$(curl -fsS "$url/api/libraries" | jq -r '.[] | select(.name == "da2-large") | .id')
    for seed in 1 2 3 4 5 6; do
      curl -sS -o /dev/null -w "%{http_code} " -H 'Content-Type: application/json' \
        -d "{\"library\":\"$library\",\"seed\":$seed,\"size\":64,\"frames\":2}" "$url/api/sequences"
