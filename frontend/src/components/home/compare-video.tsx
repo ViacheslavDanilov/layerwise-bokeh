@@ -73,10 +73,16 @@ function pauseBoth(
 ) {
   clock?.pause();
   follower?.pause();
-  // Nothing to align before the files are asked for.
-  if (!clock || !follower || clock.readyState < HTMLMediaElement.HAVE_METADATA)
+  if (!clock || !follower) return;
+  // Before the clock has its metadata it has no frames: the follower waits at its time.
+  if (clock.readyState < HTMLMediaElement.HAVE_METADATA) {
+    follower.currentTime = clock.currentTime;
     return;
-  const time = (Math.floor(clock.currentTime * FPS) + 0.5) / FPS;
+  }
+  // The last frame at most, for a clock paused at its very end.
+  const last = Math.max(0, Math.round(clock.duration * FPS) - 1);
+  const frame = Math.min(Math.floor(clock.currentTime * FPS), last);
+  const time = (frame + 0.5) / FPS;
   clock.currentTime = time;
   follower.currentTime = time;
 }

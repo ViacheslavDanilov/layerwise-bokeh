@@ -723,13 +723,15 @@ test("stops both compare clips on the same frame, however long they played", asy
     await expectOneFrame();
   }
 
-  // A seek while paused moves the clock and takes the other clip to the same time.
+  // A seek while paused moves the clock a twentieth of the 3.3 s clip, away from its nearer
+  // end so the step is never cut short, and takes the other clip to the same time.
   const [before] = await compareTimes(page);
-  await page.keyboard.press("ArrowRight");
+  const forward = before < 1.6;
+  await page.keyboard.press(forward ? "ArrowRight" : "ArrowLeft");
   await page.waitForTimeout(300);
   const [first, second] = await compareTimes(page);
-  // A twentieth of the 3.3 s clip, or up to its end.
-  expect(first).toBeGreaterThan(Math.min(before + 0.1, 3.3));
+  expect(Math.abs(first - before)).toBeGreaterThan(0.1);
+  expect(first > before).toBe(forward);
   expect(Math.abs(first - second)).toBeLessThan(1 / 48);
 
   // The page's own pause, when the section leaves the screen, stops them on one frame too.
