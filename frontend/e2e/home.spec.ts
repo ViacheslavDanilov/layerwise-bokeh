@@ -2057,6 +2057,26 @@ test("opens each section that explains something with text, never with a picture
   }
 });
 
+test("sets the Stage A and Stage B paragraphs in one column at every width", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const width of [1440, 900, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const region = page.getByRole("region", { name: "Pipeline", exact: true });
+    const [a, b] = await region.locator("p").evaluateAll((ps) =>
+      ps.slice(0, 2).map((p) => {
+        const r = p.getBoundingClientRect();
+        return { left: r.left, width: r.width, top: r.top, bottom: r.bottom };
+      }),
+    );
+    // Stage B sits below Stage A, in the same column.
+    expect(b.top, `${width}px`).toBeGreaterThanOrEqual(a.bottom);
+    expect(Math.abs(b.left - a.left), `${width}px`).toBeLessThan(1);
+    expect(Math.abs(b.width - a.width), `${width}px`).toBeLessThan(1);
+  }
+});
+
 test("explains the pipeline stages, then layer-wise bokeh in a section of its own, and opens the real-frame appendix", async ({
   page,
 }) => {

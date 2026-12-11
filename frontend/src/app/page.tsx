@@ -292,7 +292,7 @@ function HowItWorks() {
   const { diagram } = PIPELINE;
   return (
     <Section id="pipeline" title="Pipeline">
-      <div className="mb-10 grid gap-5 md:grid-cols-2 md:gap-12">
+      <div className={cn(COLUMN, "mb-10 space-y-5")}>
         <p className={BODY}>{PIPELINE.stageA}</p>
         <p className={BODY}>{PIPELINE.stageB}</p>
       </div>

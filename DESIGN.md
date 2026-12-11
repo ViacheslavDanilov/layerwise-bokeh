@@ -282,8 +282,8 @@ diagram.
 
 ### Pipeline figures
 
-The Pipeline section opens with the Stage A and Stage B paragraphs, which sit in two columns on
-wide screens, and then shows the overview (`pipeline.svg`, capped at 46rem). A section never
+The Pipeline section opens with the Stage A and Stage B paragraphs, which sit in the one text
+column like every other paragraph on the page, and then shows the overview (`pipeline.svg`, capped at 46rem). A section never
 opens on a picture or a video: its first block is text, as in Abstract, Layer-wise bokeh,
 Streams and Compare; Results opens on its first table and Dataset on its four numbers. "Layer-wise bokeh" is
 a section of its own, with an `h2` like the others, because the Pipeline has no subsection to
