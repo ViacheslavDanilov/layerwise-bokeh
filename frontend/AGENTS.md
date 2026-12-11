@@ -143,8 +143,9 @@ is no monospaced face, numbers that must not jump use `tabular-nums`.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
 The photos and comparison videos are real frames and clips from the pipeline. The six streams
-and first compare clip come from the paper's night scene. The other two compare clips are
-sequences of the full da2-large library. The `COMPARE_CLIPS` comment in `site.ts` has the
+and first compare clip come from the paper's night scene. The second compare clip is the
+paper's dandelion sequence, fine-14, and the third a sequence of the full da2-large library.
+The `COMPARE_CLIPS` comment in `site.ts` has the
 generating commands. A stream is two files,
 `<id>.webp` at 640 pixels for the page and `<id>-full.webp` at 1024 pixels for the picture viewer. The film's poster is a frame of the app,
 not its title card, so the Play button does not sit on the title.
@@ -162,7 +163,7 @@ not its title card, so the Play button does not sit on the title.
   on narrow screens.
 - `compare-clips.tsx`, `compare-video.tsx`, `sliding-tabs.tsx`: the Compare section.
   `CompareClips` holds the clip picker and keys `CompareVideo` by the chosen clip, so only that
-  clip is fetched. It also holds the bokeh strength (8, 16, 24 and 32 from
+  clip is fetched. It also holds the bokeh strength (4, 8, 16, 24 and 32 from
   `COMPARE_STRENGTHS`) and hands the video the bokeh clip at that strength, which does not
   remount it. Both are a `SlidingTabs`, a radio group named by its `label`, with no visible
   caption: a pill whose chosen option draws an Obsidian background (`m.span` with a `layoutId`

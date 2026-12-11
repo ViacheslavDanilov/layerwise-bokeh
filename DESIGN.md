@@ -366,16 +366,17 @@ framer-motion with a layout id of its own for each row. The chosen option draws 
 server render already has it and the pill is the same before the motion chunk arrives and
 without script. With reduced motion it moves at once. The motion library is loaded after the
 page, as the navigation loads it, so the Demo's first load does not carry it. An option is 44px
-tall and at least 56px wide, so each row is 50px tall with its padding and border, and both
-fit a 390px screen. The keyboard works a row as a radio group: the chosen option is the one tab
+tall and at least 56px wide, with 16px of padding at its sides and 20px from 640px up, so each
+row is 50px tall with its padding and border, and both fit a 360px screen with the five
+strengths. The keyboard works a row as a radio group: the chosen option is the one tab
 stop, the arrows move to the next or previous option and choose it, wrapping round, and Home
 and End go to the ends.
 
-The first row chooses the sequence, Fireworks, Sea and Blossom. A choice remounts the video
+The first row chooses the sequence, Fireworks, Dandelion and Blossom. A choice remounts the video
 on the other clip, so only the chosen clip is fetched and the divider is back at the middle.
 The three sequences are 1024 pixels square, 80 frames at 24 per second.
 
-The second row chooses how strong the bokeh is: 8, 16, 24 or 32, opening on 16. A choice keeps
+The second row chooses how strong the bokeh is: 4, 8, 16, 24 or 32, opening on 16. A choice keeps
 the video: it does not remount, the divider stays, and the time and the play or pause state
 are kept. The bokeh clip of the new strength is fetched in a second, hidden video while the
 old one stays on screen, and only that one clip is requested, never the other strengths. Both

@@ -207,14 +207,14 @@ export const COMPARE_INTRO =
 export const COMPARE_HANDLE_LABEL = "Compare sharp and bokeh, video";
 
 /** The bokeh strengths the Compare section offers, and the one it opens with. */
-export const COMPARE_STRENGTHS = [8, 16, 24, 32] as const;
+export const COMPARE_STRENGTHS = [4, 8, 16, 24, 32] as const;
 export const COMPARE_DEFAULT_STRENGTH = 16;
 
 export type CompareStrength = (typeof COMPARE_STRENGTHS)[number];
 
 /**
- * The bokeh clip of a sequence at each strength: `<id>-bokeh-s8.mp4` and its poster, and the
- * same at 24 and 32. The strength the page opens with, 16, is the sequence's own
+ * The bokeh clip of a sequence at each strength: `<id>-bokeh-s4.mp4` and its poster, and the
+ * same at 8, 24 and 32. The strength the page opens with, 16, is the sequence's own
  * `<id>-bokeh.mp4`, so a visitor who never moves the control fetches what it did before.
  */
 function bokehByStrength(id: string) {
@@ -223,6 +223,7 @@ function bokehByStrength(id: string) {
     poster: `/media/${id}-bokeh${suffix}-poster.webp`,
   });
   return {
+    4: clip("-s4"),
     8: clip("-s8"),
     16: clip(""),
     24: clip("-s24"),
@@ -232,17 +233,16 @@ function bokehByStrength(id: string) {
 
 /**
  * The compare clips, in the order the picker lists them: each the all_in_focus clip and the
- * bokeh clips of one sequence at strengths 8, 16, 24 and 32, 80 frames at 24 per second,
+ * bokeh clips of one sequence at strengths 4, 8, 16, 24 and 32, 80 frames at 24 per second,
  * 1024 by 1024, H.264 at CRF 12; the posters are their first frames. Only the chosen sequence
  * and strength are fetched.
  *
- * The repository's own renderers generated these sequences. The sea and blossom clips
- * come from the full da2-large library, generated on the lab machine at layerwise-bokeh
- * 2bef3f3 with `python -m layerwise_bokeh.scenes.generate --library-root
- * data/library/da2-large --count 8 --frames 80 --size 1024 --seed 0 --n-objects-min 2
- * --n-objects-max 4 --layers --bokeh --bokeh-strength 16 --flow both --occlusion both`.
- * Sequence 000N is seed N-1. The sea is sequence 0004 (seed 3) and the blossom is 0006
- * (seed 5), both as the unscaled 1024-pixel frames.
+ * The repository's own renderers generated these sequences. The blossom clip comes from the
+ * full da2-large library, generated on the lab machine at layerwise-bokeh 2bef3f3 with
+ * `python -m layerwise_bokeh.scenes.generate --library-root data/library/da2-large --count 8
+ * --frames 80 --size 1024 --seed 0 --n-objects-min 2 --n-objects-max 4 --layers --bokeh
+ * --bokeh-strength 16 --flow both --occlusion both`. Sequence 000N is seed N-1, and the blossom
+ * is 0006 (seed 5), as the unscaled 1024-pixel frames.
  *
  * The paper's night scene is seed 245 from the da2-large library of backend/data/library_demo,
  * at layerwise-bokeh 5c8a3e0 (#212): `python -m layerwise_bokeh.scenes.generate --library-root
@@ -251,11 +251,21 @@ function bokehByStrength(id: string) {
  * are all 80 frames of all_in_focus and bokeh, unscaled, and the streams are its frame 60 in
  * the colors the demo gives them.
  *
- * Strengths 8, 24 and 32 re-run `scenes.generate` with the recorded arguments and only
- * `--bokeh-strength` changed: the night scene at 5c8a3e0, the sea and the blossom at 2bef3f3.
- * Each strength is the same sequence: the strength-16 re-renders match the shipped clips at 37
- * to 42 dB PSNR, a difference of the video encoder's CRF loss only, so the shipped clips stand
- * for strength 16.
+ * The dandelion is the paper's fine-14 (supplementary Fig. 3, row 2): the pool paper_test_v4,
+ * in the library lib_on_dark, rebuilt on the lab machine, regenerated there from a copy of the
+ * sources at layerwise-bokeh 2bef3f3 with `python -m layerwise_bokeh.scenes.generate
+ * --library-root lib_on_dark --count 1 --frames 80 --size 1024 --seed 2000083 --n-objects-min 1
+ * --n-objects-max 2 --split all --bokeh --bokeh-strength 16`. The paper's pool has 24 frames,
+ * so the clip's frames fall at other times: the same seed and library with `--frames 24` give
+ * an all_in_focus frame 14 that matches the pool's PNG to within one level. The seed head's
+ * cutout has a straight diagonal cut on its lower right, in every clip and at every strength,
+ * as in the paper's figure.
+ *
+ * Strengths 4, 8, 24 and 32 re-run `scenes.generate` with the recorded arguments and only
+ * `--bokeh-strength` changed: the night scene at 5c8a3e0, the blossom and the dandelion at
+ * 2bef3f3. Each strength is the same sequence: for the night scene and the blossom, the
+ * strength-16 re-renders match the shipped clips at 37 to 42 dB PSNR, a difference of the video
+ * encoder's CRF loss only, so the shipped clips stand for strength 16.
  */
 export const COMPARE_CLIPS = [
   {
@@ -273,18 +283,18 @@ export const COMPARE_CLIPS = [
       "The night scene's 80 frames, a woman with white hair against fireworks over a lake, sharp left of the divider and with bokeh right of it",
   },
   {
-    id: "sea",
-    label: "Sea",
+    id: "dandelion",
+    label: "Dandelion",
     sharp: {
-      src: "/media/sea-allinfocus.mp4",
-      poster: "/media/sea-allinfocus-poster.webp",
+      src: "/media/dandelion-allinfocus.mp4",
+      poster: "/media/dandelion-allinfocus-poster.webp",
     },
-    bokehByStrength: bokehByStrength("sea"),
+    bokehByStrength: bokehByStrength("dandelion"),
     width: 1024,
     height: 1024,
     duration: 80 / 24,
     description:
-      "A generated sequence of 80 frames, a goat and a boat on blue water, sharp left of the divider and with bokeh right of it",
+      "A generated sequence of 80 frames, a dandelion seed head that grows as it moves toward the camera, against a dark stone arch, sharp left of the divider and with bokeh right of it",
   },
   {
     id: "blossom",
