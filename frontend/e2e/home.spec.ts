@@ -1263,6 +1263,70 @@ test("swaps the bokeh clip while it plays, and keeps playing on one clock", asyn
   expect(Math.abs(first - second)).toBeLessThan(0.1);
 });
 
+/**
+ * A press of play or pause while the new clip is still on its way is what the pair does once
+ * it arrives: a pause is not undone by the swap, and a play swaps while it plays.
+ */
+test("keeps a play or pause pressed during a strength swap", async ({
+  page,
+}) => {
+  // Each chosen clip is held back until the test lets it through.
+  const gates = new Map<string, () => void>();
+  const opened = new Map(
+    ["24", "32"].map((strength) => [
+      strength,
+      new Promise<void>((resolve) => gates.set(strength, resolve)),
+    ]),
+  );
+  await page.route(/night-bokeh-s(24|32)\.mp4$/, async (route) => {
+    const strength = route
+      .request()
+      .url()
+      .match(/-s(\d+)\.mp4$/)![1];
+    await opened.get(strength);
+    await route.continue();
+  });
+  const release = (strength: string) => gates.get(strength)!();
+  await page.goto("/");
+  const compare = page.getByRole("region", { name: "Compare" });
+  const videos = compare.locator("video");
+  const play = compare.getByRole("button", {
+    name: /^(Play|Pause) the comparison$/,
+  });
+  await strengthGroup(page).scrollIntoViewIfNeeded();
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+
+  // Playing, then 24: the pair holds still while the clip is fetched; play, then pause.
+  await strengthGroup(page)
+    .getByRole("radio", { name: "24", exact: true })
+    .click();
+  await expect(videos).toHaveCount(3);
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  await play.click();
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  await play.click();
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  release("24");
+  await expect(videos).toHaveCount(2);
+  await expect(videos.last()).toHaveAttribute("src", /night-bokeh-s24\.mp4$/);
+  await page.waitForTimeout(500);
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  await expect(videos.last()).toHaveJSProperty("paused", true);
+
+  // Paused, then 32, then play while it is fetched: it swaps while it plays.
+  await strengthGroup(page)
+    .getByRole("radio", { name: "32", exact: true })
+    .click();
+  await expect(videos).toHaveCount(3);
+  await play.click();
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  release("32");
+  await expect(videos).toHaveCount(2);
+  await expect(videos.last()).toHaveAttribute("src", /night-bokeh-s32\.mp4$/);
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  await expect(videos.last()).toHaveJSProperty("paused", false);
+});
+
 test("stops both compare clips on the same frame, however long they played", async ({
   page,
 }) => {

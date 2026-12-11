@@ -136,6 +136,8 @@ export function CompareVideo({
   const idle = useIdle(frameRef, playing);
 
   useEffect(() => {
+    // During a swap the gate's answer is the one the pair takes up once it is over.
+    if (resume.current !== null) resume.current = gate.shouldPlay;
     if (gate.shouldPlay) playBoth(sharpVideo.current, bokehVideo.current);
     else pauseBoth(sharpVideo.current, bokehVideo.current);
   }, [gate.shouldPlay, sharpVideo, bokehVideo]);
@@ -199,8 +201,11 @@ export function CompareVideo({
     if (next.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || next.seeking) {
       return;
     }
-    // The scrubber moved the clock while the clip was fetched.
-    if (Math.abs(next.currentTime - clock.currentTime) > SAME) {
+    // The scrubber moved the clock while the clip was fetched. A playing clock moves on
+    // during every seek, so then a frame and a half is near enough: the drift check does the
+    // rest, as it does for any follower.
+    const near = clock.paused ? SAME : DRIFT;
+    if (Math.abs(next.currentTime - clock.currentTime) > near) {
       next.currentTime = clock.currentTime;
       return;
     }
@@ -209,7 +214,10 @@ export function CompareVideo({
   }
 
   function toggle() {
-    if (sharpVideo.current?.paused !== false) {
+    const play = sharpVideo.current?.paused !== false;
+    // A press during a swap is also what the pair does once the new clip is on screen.
+    if (resume.current !== null) resume.current = play;
+    if (play) {
       gate.choose("play");
       playBoth(sharpVideo.current, bokehVideo.current);
     } else {
