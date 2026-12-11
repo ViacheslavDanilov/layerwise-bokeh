@@ -407,6 +407,22 @@ test("sets the body text justified and hyphenated", async ({ page }) => {
   ).toHaveCSS("text-align", "justify");
 });
 
+test("sets every text in Newsreader or Geist, the BibTeX included", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // A `pre` falls back to the browser's monospace unless it is given a family.
+  await expect(page.locator("pre")).toHaveCSS("font-family", /^GeistSans/);
+  const families = await page.evaluate(() => [
+    ...new Set(
+      Array.from(document.body.querySelectorAll("*"))
+        .filter((element) => element.textContent?.trim())
+        .map((element) => getComputedStyle(element).fontFamily.split(",")[0]),
+    ),
+  ]);
+  expect(families.sort()).toEqual(['"Newsreader Variable"', "GeistSans"]);
+});
+
 /** The compare video's divider, the page's one before and after slider. */
 const divider = (page: Page) =>
   page.getByRole("slider", { name: "Compare sharp and bokeh, video" });

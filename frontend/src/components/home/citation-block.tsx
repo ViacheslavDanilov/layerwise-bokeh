@@ -64,7 +64,7 @@ export function CitationBlock({ text }: { text: string }) {
       </div>
       <pre
         ref={pre}
-        className="border-border bg-card overflow-x-auto rounded-md border p-4 text-[0.8125rem] leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap"
+        className="border-border bg-card overflow-x-auto rounded-md border p-4 font-sans text-[0.8125rem] leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap"
       >
         {text}
       </pre>
