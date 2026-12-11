@@ -1339,6 +1339,16 @@ test("keeps a play or pause pressed during a strength swap", async ({
   await expect(videos.last()).toHaveAttribute("src", /night-bokeh-s32\.mp4$/);
   await expect(videos.first()).toHaveJSProperty("paused", false);
   await expect(videos.last()).toHaveJSProperty("paused", false);
+  // A pause right after the handover, while the new clip may still be seeking, stops both on
+  // the middle of one frame.
+  await play.click();
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  await expect(videos.last()).toHaveJSProperty("paused", true);
+  await expect(videos.last()).toHaveJSProperty("seeking", false);
+  await expect(videos.first()).toHaveJSProperty("seeking", false);
+  const [clock, follower] = await compareTimes(page);
+  expect(Math.abs(clock - follower)).toBeLessThan(1 / 48);
+  expect(Math.abs(((clock * 24) % 1) - 0.5)).toBeLessThan(0.01);
 });
 
 test("stops both compare clips on the same frame, however long they played", async ({
