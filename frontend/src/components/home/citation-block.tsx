@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ICONS } from "@/components/site-icons";
+import { ActionButton } from "@/components/ui/action-button";
 
 /** How long the status text stays after a press. */
 const STATUS_MS = 4000;
+const COPIED = "Copied to the clipboard.";
 
 /**
  * The BibTeX entry in a `<pre>` with a Copy button. Where the clipboard API is missing, or
@@ -35,7 +37,7 @@ export function CitationBlock({ text }: { text: string }) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("no clipboard API");
       await navigator.clipboard.writeText(text);
-      setStatus("Copied to the clipboard.");
+      setStatus(COPIED);
     } catch {
       selectText();
       setStatus("Selected. Press Ctrl+C or Cmd+C to copy.");
@@ -52,14 +54,12 @@ export function CitationBlock({ text }: { text: string }) {
           <span role="status" className="text-muted-foreground text-xs">
             {status}
           </span>
-          <Button
-            type="button"
-            variant="outline"
+          <ActionButton
+            icon={status === COPIED ? ICONS.copied : ICONS.copy}
             onClick={copy}
-            className="h-9 px-4"
           >
             Copy
-          </Button>
+          </ActionButton>
         </div>
       </div>
       <pre

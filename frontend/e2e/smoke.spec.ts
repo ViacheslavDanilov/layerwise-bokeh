@@ -16,8 +16,9 @@ const LIBRARIES = path.join(os.tmpdir(), "layerwise-bokeh-e2e", "library");
  */
 const E2E_SIZE = 256;
 
-const demoToolbar = (page: Page) =>
-  page.getByRole("group", { name: "Demo toolbar" });
+/** The depth estimator picker, which names the library the page has chosen. */
+const estimator = (page: Page) =>
+  page.getByRole("combobox", { name: "Depth estimator" });
 
 /**
  * The scrollbar's gutter, which every page reserves (`scrollbar-gutter: stable`): a window's
@@ -43,9 +44,7 @@ const sidewaysOverflow = (page: Page) =>
 /** Open the page once its library is ready to generate, with the size the tests use. */
 async function openPage(page: Page) {
   await page.goto("/demo");
-  await expect(
-    demoToolbar(page).getByText("2 objects, 2 backgrounds"),
-  ).toBeVisible();
+  await expect(estimator(page)).toHaveText("da2-small");
   const picker = page.getByRole("combobox", { name: "Size" });
   await picker.click();
   await page.getByRole("option", { name: `${E2E_SIZE} × ${E2E_SIZE}` }).click();
@@ -260,14 +259,12 @@ test("shows the play and pause symbols on the transport button", async ({
  */
 test("generates from the depth estimator picked", async ({ page }) => {
   await openPage(page);
-  const toolbar = demoToolbar(page);
-  await expect(toolbar.getByText("da2-small")).toBeVisible();
-
-  const picker = page.getByRole("combobox", { name: "Depth estimator" });
+  const picker = estimator(page);
+  await expect(picker).toHaveText("da2-small");
   await picker.click();
   await expect(page.getByRole("option")).toHaveText(["da2-small", "depth-pro"]);
   await page.getByRole("option", { name: "depth-pro" }).click();
-  await expect(toolbar.getByText("depth-pro")).toBeVisible();
+  await expect(picker).toHaveText("depth-pro");
 
   await generateSequence(page);
   const shown = page.getByRole("group", { name: "Sequence on screen" });
@@ -275,7 +272,7 @@ test("generates from the depth estimator picked", async ({ page }) => {
 
   await picker.click();
   await page.getByRole("option", { name: "da2-small" }).click();
-  await expect(toolbar.getByText("da2-small")).toBeVisible();
+  await expect(picker).toHaveText("da2-small");
   await expect(shown).toContainText("depth-pro");
 });
 
@@ -310,36 +307,65 @@ test("clears a failed library read once one works", async ({ page }) => {
   await page.route("**/libraries", (route) => route.abort());
   await page.goto("/demo");
   const alert = page.getByRole("main").getByRole("alert");
-  const toolbar = demoToolbar(page);
+  const generate = page.getByRole("button", { name: "Generate sequence" });
   await expect(alert).toHaveCount(1);
-  await expect(toolbar.getByText("no library")).toBeVisible();
+  // With no library to generate from, Generate waits.
+  await expect(generate).toBeDisabled();
 
   await page.unroute("**/libraries");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(toolbar.getByText("2 objects, 2 backgrounds")).toBeVisible();
+  await expect(estimator(page)).toHaveText("da2-small");
+  await expect(generate).toBeEnabled();
   await expect(alert).toHaveCount(0);
 });
 
 /**
  * The parameters fold away to give the panes the width, and stay folded across a reload:
- * hiding them is a choice about the page, not about one sequence.
+ * hiding them is a choice about the page, not about one sequence. The toggle belongs to the
+ * parameters' own column, in its corner beside the first label, so the Demo has no toolbar
+ * row of its own and nothing names the library above the work area.
  */
 test("hides the parameters and keeps them hidden after a reload", async ({
   page,
 }) => {
   await openPage(page);
-  const toolbar = demoToolbar(page);
-  const toggle = toolbar.getByRole("button", { name: "Parameters" });
+  const toggle = page.getByRole("button", { name: "Parameters" });
   const generate = page.getByRole("button", { name: "Generate sequence" });
-  const banner = (await page.getByRole("banner").boundingBox())!;
-  expect((await toolbar.boundingBox())!.y).toBe(banner.y + banner.height);
+  const aside = page.locator("main > aside");
+  const area = page.locator("main > section");
+  await expect(page.getByRole("group", { name: "Demo toolbar" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(/no library|reading the libraries/)).toHaveCount(
+    0,
+  );
   await expect(toggle).toHaveAttribute("aria-controls", "parameters");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(generate).toBeVisible();
 
+  // The column starts 16 px under the header, where the toolbar's 28 px row used to be, and
+  // the toggle sits in its top corner, level with the first label.
+  const banner = (await page.getByRole("banner").boundingBox())!;
+  const column = (await aside.boundingBox())!;
+  expect(column.y).toBe(banner.y + banner.height + 16);
+  const corner = (await toggle.boundingBox())!;
+  const first = (await page
+    .getByText("Depth estimator", { exact: true })
+    .boundingBox())!;
+  expect(corner.y + corner.height / 2).toBeCloseTo(
+    first.y + first.height / 2,
+    -1,
+  );
+  expect(corner.x + corner.width).toBeLessThanOrEqual(column.x + column.width);
+  const wide = (await area.boundingBox())!;
+
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(generate).toBeHidden();
+  // Folded, the column is a rail as wide as the toggle, and the panes take the rest.
+  await expect(toggle).toBeVisible();
+  expect((await toggle.boundingBox())!.x).toBeCloseTo(column.x, 0);
+  expect((await area.boundingBox())!.width).toBeGreaterThan(wide.width + 200);
 
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -382,9 +408,10 @@ test("leaves the parameters in another tab as they are", async ({
  * than four and one.
  */
 test("wraps five panes into rows of three and two", async ({ page }) => {
-  // Tall enough for two rows of at least 200 px: the Demo's header and toolbar, 91 px above
-  // the work area, set how tall that is, and a window this tall leaves the panes 201 px.
-  const height = 806;
+  // Tall enough for two rows of at least 200 px: the Demo's header and its 16 px of padding, 79
+  // px above the work area, set how tall that is, and a window this tall leaves the panes
+  // 201 px.
+  const height = 794;
   await page.setViewportSize({ width: 1280, height });
   await openPage(page);
   const videos = await generateSequence(page);
@@ -3279,6 +3306,8 @@ for (const route of ["/", "/demo"]) {
     });
     const header = page.getByRole("banner");
     const nav = header.getByRole("navigation", { name: "Site" });
+    // The pill springs in when the page opens, scaling its links, so wait for it to stop.
+    await expect(nav).toHaveCSS("transform", "none");
     await header.getByRole("link", { name: "LayerWise" }).focus();
     for (const name of ["Project", "Demo"]) {
       const link = nav.getByRole("link", { name });
@@ -3297,15 +3326,8 @@ for (const route of ["/", "/demo"]) {
       () => document.documentElement.getBoundingClientRect().width,
     );
     expect(usable - (pill.x + pill.width)).toBeCloseTo(24, 0);
-    const toolbar = demoToolbar(page);
-    if (route === "/demo") {
-      await expect(toolbar).toBeVisible();
-      await expect(
-        toolbar.getByRole("button", { name: "Parameters" }),
-      ).toBeHidden();
-    } else {
-      await expect(toolbar).toHaveCount(0);
-    }
+    // The parameters sit above the panes here, so there is no toggle to fold them.
+    await expect(page.getByRole("button", { name: "Parameters" })).toBeHidden();
     expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   });
 }

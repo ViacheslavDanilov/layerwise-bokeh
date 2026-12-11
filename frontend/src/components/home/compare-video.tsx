@@ -17,8 +17,11 @@ type Clip = { src: string; poster: string };
 type Props = {
   /** The all-in-focus clip, under the other, visible left of the divider. */
   sharp: Clip;
-  /** The same clip with bokeh, visible right of the divider. */
-  bokeh: Clip;
+  /**
+   * The same clip with bokeh, visible right of the divider, and the strength it was rendered
+   * at. A change of `bokeh` swaps the clip in place (see `CompareVideo`).
+   */
+  bokeh: Clip & { strength: number };
   width: number;
   height: number;
   /** The clips' length in seconds, for the scrubber until the files have arrived. */
@@ -95,6 +98,12 @@ function pauseBoth(
  * they are put on the same frame (see `pauseBoth`). Both clips are posters until the section
  * is near the viewport (see `usePlaybackGate`), and the posters are plain images, so nothing
  * is fetched before then.
+ *
+ * A new `bokeh` clip, another strength of the same sequence, replaces the one on screen without
+ * a jump. Both videos stop together on one frame (see `pauseBoth`), the new clip is fetched in a
+ * second, hidden video while the old one stays on screen, and when it has the clock's frame it
+ * takes the old one's place. Then the pair is put on one time and starts again if it was
+ * playing, so a pause stays a pause and the time stays the time.
  */
 export function CompareVideo({
   sharp,
@@ -110,6 +119,14 @@ export function CompareVideo({
     useDivider();
   const sharpVideo = useRef<HTMLVideoElement>(null);
   const bokehVideo = useRef<HTMLVideoElement>(null);
+  const incomingVideo = useRef<HTMLVideoElement>(null);
+  // The bokeh clip on screen, and the one asked for when it is another: that one is being
+  // fetched, and takes the place of the first once it is on the clock's frame.
+  const [onScreen, setOnScreen] = useState(bokeh);
+  const incoming = bokeh.src === onScreen.src ? null : bokeh;
+  const incomingSrc = incoming?.src;
+  // While a swap holds the pair still: whether it was playing, so it starts again after.
+  const resume = useRef<boolean | null>(null);
   const gate = usePlaybackGate(frameRef);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState({ sharp: false, bokeh: false });
@@ -119,9 +136,28 @@ export function CompareVideo({
   const idle = useIdle(frameRef, playing);
 
   useEffect(() => {
+    // During a swap the gate's answer is the one the pair takes up once it is over.
+    if (resume.current !== null) resume.current = gate.shouldPlay;
     if (gate.shouldPlay) playBoth(sharpVideo.current, bokehVideo.current);
     else pauseBoth(sharpVideo.current, bokehVideo.current);
   }, [gate.shouldPlay, sharpVideo, bokehVideo]);
+
+  useEffect(() => {
+    const clock = sharpVideo.current;
+    if (incomingSrc) {
+      // The pair stops on one frame while the new clip is fetched. A second choice meanwhile
+      // keeps the first one's answer to whether it was playing.
+      resume.current ??= clock ? !clock.paused : false;
+      pauseBoth(clock, bokehVideo.current);
+    } else if (resume.current !== null) {
+      // The new clip is on screen, or the one on screen was chosen again: both go to one time,
+      // and play on if they were playing.
+      const again = resume.current;
+      resume.current = null;
+      if (again) playBoth(clock, bokehVideo.current);
+      else pauseBoth(clock, bokehVideo.current);
+    }
+  }, [incomingSrc, sharpVideo, bokehVideo]);
 
   // The drift check runs on every frame the sharp clip shows, where the browser can say so,
   // and on its time updates where it cannot.
@@ -145,12 +181,49 @@ export function CompareVideo({
     }
     clock.addEventListener("timeupdate", align);
     return () => clock.removeEventListener("timeupdate", align);
-  }, [sharpVideo, bokehVideo]);
+  }, [sharpVideo, bokehVideo, onScreen.src]);
+
+  /** Puts the incoming clip on the clock's time, once it knows its length. */
+  function placeIncoming() {
+    const clock = sharpVideo.current;
+    const next = incomingVideo.current;
+    if (clock && next) next.currentTime = clock.currentTime;
+  }
+
+  /**
+   * The incoming clip replaces the one on screen once it has a frame. Paused, it waits until it
+   * is on the clock's own frame, so a paused swap never shows a jump. Playing, it takes over at
+   * once, put on the clock's time: a playing clock moves on during every seek, so the clip
+   * would never catch it, and the drift check keeps it in step from then on, as it does any
+   * follower. It is checked after every event that could make it ready, and after a play.
+   */
+  function takeOver() {
+    const clock = sharpVideo.current;
+    const next = incomingVideo.current;
+    if (!clock || !next || !incoming) return;
+    if (next.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+    if (clock.paused) {
+      if (next.seeking) return;
+      // The scrubber moved the clock while the clip was fetched.
+      if (Math.abs(next.currentTime - clock.currentTime) > SAME) {
+        next.currentTime = clock.currentTime;
+        return;
+      }
+    } else {
+      follow(clock, next);
+    }
+    setReady((was) => ({ ...was, bokeh: true }));
+    setOnScreen(incoming);
+  }
 
   function toggle() {
-    if (sharpVideo.current?.paused !== false) {
+    const play = sharpVideo.current?.paused !== false;
+    // A press during a swap is also what the pair does once the new clip is on screen.
+    if (resume.current !== null) resume.current = play;
+    if (play) {
       gate.choose("play");
       playBoth(sharpVideo.current, bokehVideo.current);
+      takeOver();
     } else {
       gate.choose("pause");
       pauseBoth(sharpVideo.current, bokehVideo.current);
@@ -165,7 +238,7 @@ export function CompareVideo({
     setTime(target);
   }
 
-  const clip = { clipPath: `inset(0 0 0 ${position}%)` };
+  const clipPath = { clipPath: `inset(0 0 0 ${position}%)` };
   const layer =
     "absolute inset-0 size-full object-cover group-[:fullscreen]/frame:object-contain";
   return (
@@ -226,7 +299,7 @@ export function CompareVideo({
         className={cn(layer, !ready.sharp && "opacity-0")}
       />
       <img
-        src={bokeh.poster}
+        src={onScreen.poster}
         alt=""
         width={width}
         height={height}
@@ -234,28 +307,42 @@ export function CompareVideo({
         decoding="async"
         draggable={false}
         className={layer}
-        style={clip}
+        style={clipPath}
       />
-      <video
-        ref={bokehVideo}
-        src={bokeh.src}
-        width={width}
-        height={height}
-        muted
-        loop
-        playsInline
-        preload={gate.preload}
-        aria-hidden
-        onLoadedData={() => setReady((was) => ({ ...was, bokeh: true }))}
-        className={cn(layer, !ready.bokeh && "opacity-0")}
-        style={clip}
-      />
+      {[onScreen, incoming].map((clip, index) =>
+        clip ? (
+          <video
+            key={clip.src}
+            ref={index === 0 ? bokehVideo : incomingVideo}
+            src={clip.src}
+            width={width}
+            height={height}
+            muted
+            loop
+            playsInline
+            // The visitor asked for the incoming clip, so it loads whatever the gate says.
+            preload={index === 0 ? gate.preload : "auto"}
+            aria-hidden
+            onLoadedMetadata={index === 0 ? undefined : placeIncoming}
+            onLoadedData={
+              index === 0
+                ? () => setReady((was) => ({ ...was, bokeh: true }))
+                : takeOver
+            }
+            onSeeked={index === 0 ? undefined : takeOver}
+            onCanPlay={index === 0 ? undefined : takeOver}
+            className={cn(layer, (index > 0 || !ready.bokeh) && "opacity-0")}
+            style={clipPath}
+          />
+        ) : null,
+      )}
       {/* eslint-enable @next/next/no-img-element */}
       <Divider
         position={position}
         handleRef={handleRef}
         onKeyDown={onHandleKeyDown}
         label={handleLabel}
+        strength={onScreen.strength}
       />
       <VideoControls
         subject="the comparison"

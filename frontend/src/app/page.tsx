@@ -1,22 +1,25 @@
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import "@fontsource-variable/newsreader/opsz.css";
 import { CitationBlock } from "@/components/home/citation-block";
+import { ICONS } from "@/components/site-icons";
 import { CompareClips } from "@/components/home/compare-clips";
 import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { ResultsTable } from "@/components/home/results-table";
 import { ScrollRegion } from "@/components/home/scroll-region";
 import { VideoPlayer } from "@/components/home/video-player";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionLink } from "@/components/ui/action-button";
 import {
   ABSTRACT,
   AFFILIATIONS,
   AUTHORS,
   CITATION,
   COMPARE_CLIPS,
+  COMPARE_DEFAULT_STRENGTH,
   COMPARE_HANDLE_LABEL,
   COMPARE_INTRO,
+  COMPARE_STRENGTHS,
   COMPARISON,
   CONCEPT,
   DATASET,
@@ -72,43 +75,36 @@ function Section({
   );
 }
 
-function LinkButton({
-  href,
-  primary,
+/**
+ * A subsection title inside a section: the display face, a step below the section's own.
+ * `first` leaves out the space above, for the one that opens the section.
+ */
+function Subheading({
+  first,
   children,
 }: {
-  href: string;
-  primary?: boolean;
+  first?: boolean;
   children: React.ReactNode;
 }) {
-  const classes = cn(
-    buttonVariants({ variant: primary ? "default" : "outline", size: "touch" }),
-    // A press moves the button 1px (the base style); reduced motion keeps it still.
-    "motion-reduce:active:not-aria-[haspopup]:translate-y-0",
-    !primary && "hover:border-foreground/30",
-  );
-  // An internal link stays in the tab and points on; an external one opens a new tab, and
-  // says so.
-  return href.startsWith("/") ? (
-    <Link href={href} className={classes}>
-      {children}
-      <ArrowRight
-        aria-hidden
-        className="transition-transform duration-200 group-hover/button:translate-x-0.5 motion-reduce:transition-none"
-      />
-    </Link>
-  ) : (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={classes}
+  return (
+    <h3
+      className={cn(
+        "font-display mb-6 text-center text-[1.75rem] leading-tight font-normal tracking-[-0.01em] text-balance sm:text-[2rem]",
+        !first && "mt-16 sm:mt-20",
+      )}
     >
       {children}
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
+    </h3>
   );
 }
+
+/** What each link is about, shown in the button once its slider fills the pill. */
+const LINK_ICONS: Record<(typeof LINKS)[number]["id"], LucideIcon> = {
+  demo: ICONS.demo,
+  paper: ICONS.paper,
+  code: ICONS.code,
+  dataset: ICONS.dataset,
+};
 
 /** The links that have a URL: a missing one never renders a dead button. */
 const SHOWN = LINKS.flatMap(({ id, label, href }) =>
@@ -117,6 +113,15 @@ const SHOWN = LINKS.flatMap(({ id, label, href }) =>
 
 function link(id: (typeof LINKS)[number]["id"]) {
   return SHOWN.find((entry) => entry.id === id);
+}
+
+/** A link of the page as a button: Demo stays in the tab, the rest open a new one. */
+function LinkButton({ entry }: { entry: (typeof SHOWN)[number] }) {
+  return (
+    <ActionLink href={entry.href} icon={LINK_ICONS[entry.id]}>
+      {entry.label}
+    </ActionLink>
+  );
 }
 
 /** Keeps a hyphenated word whole, so a title never breaks between "Depth-" and "Aware". */
@@ -190,9 +195,7 @@ function Hero() {
       <ul className="mt-8 flex flex-wrap justify-center gap-3">
         {SHOWN.map((entry) => (
           <li key={entry.id}>
-            <LinkButton href={entry.href} primary={entry.id === "demo"}>
-              {entry.label}
-            </LinkButton>
+            <LinkButton entry={entry} />
           </li>
         ))}
       </ul>
@@ -316,14 +319,12 @@ function HowItWorks() {
         <p className={BODY}>{PIPELINE.stageB}</p>
       </div>
 
-      <h3 className="mt-16 mb-5 text-center text-base font-medium">
-        Layer-wise bokeh
-      </h3>
+      <Subheading>Layer-wise bokeh</Subheading>
       <p className={cn(COLUMN, BODY)}>{PIPELINE.layers}</p>
       <CaptionedPipelineFigure
         image={CONCEPT}
         label="Conceptual layered bokeh figure"
-        className="max-w-[60rem]"
+        className="max-w-[45rem]"
       />
       <details className="group mx-auto mt-8">
         <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
@@ -393,6 +394,8 @@ function Compare() {
       <p className={cn(COLUMN, BODY, "mb-10")}>{COMPARE_INTRO}</p>
       <CompareClips
         clips={COMPARE_CLIPS}
+        strengths={COMPARE_STRENGTHS}
+        defaultStrength={COMPARE_DEFAULT_STRENGTH}
         handleLabel={COMPARE_HANDLE_LABEL}
         className="mx-auto max-w-[max(20rem,min(44rem,calc(100svh-16rem)))]"
       />
@@ -403,7 +406,7 @@ function Compare() {
 function Results() {
   return (
     <Section id="results" title="Results">
-      <h3 className="mb-5 text-center text-base font-medium">Image quality</h3>
+      <Subheading first>Image quality</Subheading>
       <div className={COLUMN}>
         <ResultsTable
           label="Image quality table, scrolls sideways on a narrow screen"
@@ -419,7 +422,7 @@ function Results() {
         </p>
       ))}
 
-      <h3 className="mt-16 mb-5 text-center text-base font-medium">Speed</h3>
+      <Subheading>Speed</Subheading>
       <div className={COLUMN}>
         <ResultsTable
           label="Speed table, scrolls sideways on a narrow screen"
@@ -462,14 +465,12 @@ function Dataset() {
       <ul className="mt-10 flex flex-wrap justify-center gap-3">
         {dataset ? (
           <li>
-            <LinkButton href={dataset.href} primary>
-              Dataset
-            </LinkButton>
+            <LinkButton entry={dataset} />
           </li>
         ) : null}
         {code ? (
           <li>
-            <LinkButton href={code.href}>Code</LinkButton>
+            <LinkButton entry={code} />
           </li>
         ) : null}
       </ul>
