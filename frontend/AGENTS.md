@@ -47,11 +47,10 @@ Run from `frontend/`.
 into the repository, not a dependency**: edit them directly, and `pnpm dlx shadcn@latest add
 <name>` brings in new ones (`dlx`, never `npx`: this repo is pnpm only).
 
-Two local changes so far. `button.tsx` also exports `buttonVariants`, so a link can look like a
-button (the Compare clip picker uses it). `slider.tsx` forwards the accessible name and
-description to the thumb, because that is the element carrying `role="slider"`. A label left on
-the root names a group and the control stays anonymous, and a description left there describes
-nothing a screen reader lands on. Re-adding the component from the registry would lose that.
+One local change so far. `slider.tsx` forwards the accessible name and description to the
+thumb, because that is the element carrying `role="slider"`. A label left on the root names a
+group and the control stays anonymous, and a description left there describes nothing a screen
+reader lands on. Re-adding the component from the registry would lose that.
 
 `action-button.tsx` is not from the registry: it is the project page's one button, a pill with
 a circle that fills it on hover and swaps its icon, in CSS only (`ActionButton` for a button,
@@ -161,11 +160,14 @@ not its title card, so the Play button does not sit on the title.
   rounded box. The film has `preload="none"`, and a test asserts that Play triggers its first
   request. It is centered in the Abstract at up to 46rem (736px) and fills the available width
   on narrow screens.
-- `compare-clips.tsx`, `compare-video.tsx`, `strength-control.tsx`: the Compare section.
-  `CompareClips` holds the clip picker, three real buttons with `aria-pressed`, and keys
-  `CompareVideo` by the chosen clip, so only that clip is fetched. It also holds the bokeh
-  strength (`StrengthControl`, a radio group of 8, 16, 24 and 32 from `COMPARE_STRENGTHS`) and
-  hands the video the bokeh clip at that strength, which does not remount it. `CompareVideo` is
+- `compare-clips.tsx`, `compare-video.tsx`, `sliding-tabs.tsx`: the Compare section.
+  `CompareClips` holds the clip picker and keys `CompareVideo` by the chosen clip, so only that
+  clip is fetched. It also holds the bokeh strength (8, 16, 24 and 32 from
+  `COMPARE_STRENGTHS`) and hands the video the bokeh clip at that strength, which does not
+  remount it. Both are a `SlidingTabs`, a radio group named by its `label`, with no visible
+  caption: a pill whose chosen option draws an Obsidian background (`m.span` with a `layoutId`
+  of its own, from `useId`) that slides to the next on the navigation's spring. The loader of
+  the motion features and the spring are in `slide-motion.ts`, shared with `SiteNav`. `CompareVideo` is
   two videos behind one divider on one clock; paused, both are seeked to the middle of the
   clock's frame (see `pauseBoth`), or they stop up to a frame apart. A new `bokeh` prop is
   swapped in place: the pair is held on one frame, the new clip loads in a hidden second
