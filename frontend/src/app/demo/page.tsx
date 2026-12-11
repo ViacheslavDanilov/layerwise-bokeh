@@ -126,65 +126,43 @@ export default function Page() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div
-        role="group"
-        aria-label="Demo toolbar"
-        className="flex min-h-7 items-center gap-2 px-6 max-lg:py-2"
-      >
-        {/* Only where the parameters sit beside the panes. */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Parameters"
-          aria-expanded={parametersShown}
-          aria-controls="parameters"
-          title={parametersShown ? "Hide parameters" : "Show parameters"}
-          className="text-muted-foreground max-lg:hidden"
-          onClick={() => setParametersShown(!parametersShown)}
-        >
-          {parametersShown ? <PanelLeftClose /> : <PanelLeftOpen />}
-        </Button>
-        <p className="text-muted-foreground flex min-w-0 flex-wrap items-baseline gap-x-4 text-xs wrap-anywhere">
-          {library ? (
-            <>
-              <span>{libraryLabel(library)}</span>
-              <span>
-                {library.n_foregrounds} objects, {library.n_backgrounds}{" "}
-                backgrounds
-              </span>
-              {library.asset_size && (
-                <span>{library.asset_size} px assets</span>
-              )}
-              <span title="The library's id: a hash of its list of assets, its depth estimator and its asset size. Every cached sequence is keyed on it.">
-                id <span className="tabular-nums">{library.id}</span>
-              </span>
-            </>
-          ) : listError ? (
-            "no library"
-          ) : (
-            "reading the libraries"
-          )}
-        </p>
-      </div>
-
-      <main className="flex flex-1 flex-col gap-6 px-6 pb-6 lg:flex-row">
+      <main className="flex flex-1 flex-col gap-6 px-6 pt-4 pb-6 lg:flex-row">
         <h1 className="sr-only">LayerWise demo</h1>
         <aside
-          id="parameters"
           className={cn(
-            "lg:border-border w-full shrink-0 lg:w-64 lg:border-r lg:pr-6",
-            !parametersShown && "lg:hidden",
+            "lg:border-border relative w-full shrink-0 lg:w-64 lg:border-r lg:pr-6",
+            // Folded, only the toggle is left, in a rail as wide as it is.
+            !parametersShown && "lg:w-7 lg:border-r-0 lg:pr-0",
           )}
         >
-          <Controls
-            libraries={libraries}
-            params={params}
-            onChange={setParams}
-            onGenerate={generate}
-            busy={generating}
-            disabled={!library || busy}
-          />
+          {/* Only where the parameters sit beside the panes. It sits in the aside's top
+              corner, beside the first label, so it adds no row of its own. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Parameters"
+            aria-expanded={parametersShown}
+            aria-controls="parameters"
+            title={parametersShown ? "Hide parameters" : "Show parameters"}
+            className={cn(
+              "text-muted-foreground absolute -top-1.5 max-lg:hidden",
+              parametersShown ? "right-6" : "left-0",
+            )}
+            onClick={() => setParametersShown(!parametersShown)}
+          >
+            {parametersShown ? <PanelLeftClose /> : <PanelLeftOpen />}
+          </Button>
+          <div id="parameters" className={cn(!parametersShown && "lg:hidden")}>
+            <Controls
+              libraries={libraries}
+              params={params}
+              onChange={setParams}
+              onGenerate={generate}
+              busy={generating}
+              disabled={!library || busy}
+            />
+          </div>
         </aside>
 
         <section className="flex min-w-0 flex-1 flex-col gap-4">
