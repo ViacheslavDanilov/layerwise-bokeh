@@ -2,7 +2,9 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   AFFILIATIONS,
   AUTHORS,
+  CITATION,
   COMPARE_CLIPS,
+  COMPARE_STRENGTHS,
   CONCEPT,
   LAYERS,
   LINKS,
@@ -74,6 +76,22 @@ test("keeps the hero free of summary text and video", async ({ page }) => {
   const hero = page.locator('section[aria-labelledby="title"]');
   await expect(hero).toBeVisible();
   await expect(hero.locator("p, video")).toHaveCount(0);
+});
+
+test("sets the Abstract as the paper's three paragraphs", async ({ page }) => {
+  await page.goto("/");
+  const paragraphs = page
+    .getByRole("region", { name: "Abstract" })
+    .locator("p");
+  await expect(paragraphs).toHaveText([
+    /^Models for depth-aware video bokeh train on pairs .* thin structures such as hair\.$/,
+    /^We present LayerWise, a two-stage pipeline .* change their order without colliding\.$/,
+    /^We compare our layered bokeh renderer with four published ones\. .* are publicly available\.$/,
+  ]);
+  // The paper's figures, with their units kept to the number.
+  await expect(paragraphs.nth(2)).toContainText(
+    "On a single 32\u00a0GB GPU, it takes about 5\u00a0ms per frame at 1024×1024 pixels.",
+  );
 });
 
 test("puts the film in the Abstract, with no caption and no transcript", async ({
@@ -198,6 +216,12 @@ test("names the tab LayerWise on both pages, each with its own canonical address
   }
 });
 
+/** The nav pill springs in once when the page opens; it is still when it has no transform. */
+async function expectPillSettled(nav: Locator) {
+  await expect(nav).toHaveCSS("transform", "none");
+  await expect(nav).toHaveCSS("opacity", "1");
+}
+
 for (const width of [1280, 390]) {
   test(`keeps the header and the nav pill the same across pages at ${width} px`, async ({
     page,
@@ -211,6 +235,8 @@ for (const width of [1280, 390]) {
       await expect(brand).toHaveAttribute("href", "/");
       const nav = header.getByRole("navigation", { name: "Site" });
       await expect(nav.getByRole("link")).toHaveText(["Project", "Demo"]);
+      // The pill springs in when the page opens, so its boxes mean nothing until it stops.
+      await expectPillSettled(nav);
       // Nothing of the page itself sits in the bar: no toggle, no library line.
       await expect(header).toHaveText("LayerWiseProjectDemo");
       await expect(header.getByRole("button")).toHaveCount(0);
@@ -240,7 +266,11 @@ for (const width of [1280, 390]) {
             nav: measureBox(element.querySelector("nav")!),
             links: Array.from(element.querySelectorAll("nav a"), measureBox),
           },
-          indicator: measureBox(element.querySelector("nav > span")!),
+          indicator: measureBox(
+            element.querySelector(
+              'nav [aria-current="page"] > span[aria-hidden]',
+            )!,
+          ),
         };
       });
       const { brand: brandBox, nav: pill, links } = geometry.layout;
@@ -301,6 +331,7 @@ test("keeps the nav links 44 px tall where the pointer is coarse", async ({
       ).toBe(true);
       const header = page.getByRole("banner");
       const nav = header.getByRole("navigation", { name: "Site" });
+      await expectPillSettled(nav);
       for (const link of await nav.getByRole("link").all()) {
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
@@ -312,19 +343,39 @@ test("keeps the nav links 44 px tall where the pointer is coarse", async ({
   }
 });
 
-test("keeps one header while navigating and slides the indicator to the page", async ({
-  page,
-}) => {
+/** The nav's current-page background, which sits inside the current link. */
+const NAV_INDICATOR = 'header nav [aria-current="page"] > span[aria-hidden]';
+
+/** Where the indicator's left edge is, once per frame for `ms`: a slide shows values between. */
+const trackIndicator = (page: Page, ms: number) =>
+  page.evaluate(
+    ({ selector, ms }) =>
+      new Promise<number[]>((resolve) => {
+        const edges: number[] = [];
+        const start = performance.now();
+        const tick = () => {
+          const indicator = document.querySelector(selector);
+          if (indicator) edges.push(indicator.getBoundingClientRect().x);
+          if (performance.now() - start < ms) requestAnimationFrame(tick);
+          else resolve(edges);
+        };
+        requestAnimationFrame(tick);
+      }),
+    { selector: NAV_INDICATOR, ms },
+  );
+
+/**
+ * Press Demo and watch where the indicator goes: it ends behind Demo, and passes between the
+ * two links on the way unless it moves at once.
+ */
+async function slideToDemo(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   const header = page.getByRole("banner");
   const nav = header.getByRole("navigation", { name: "Site" });
-  const indicator = nav.locator(":scope > span");
   const project = nav.getByRole("link", { name: "Project" });
   const demo = nav.getByRole("link", { name: "Demo" });
-  const offset = async (from: Locator, to: Locator) =>
-    (await from.boundingBox())!.x - (await to.boundingBox())!.x;
-
+  await expectPillSettled(nav);
   // A press before hydration would load the page afresh and prove nothing.
   await page.waitForFunction(() =>
     Object.keys(document.querySelector("header nav a")!).some((key) =>
@@ -333,57 +384,168 @@ test("keeps one header while navigating and slides the indicator to the page", a
   );
   // The root layout renders the header once, so a mark on it outlives the navigation.
   await header.evaluate((element) => element.setAttribute("data-kept", ""));
-  expect(await offset(indicator, project)).toBeCloseTo(0, 0);
+  const from = (await project.boundingBox())!.x;
+  const to = (await demo.boundingBox())!.x;
+  expect((await page.locator(NAV_INDICATOR).boundingBox())!.x).toBeCloseTo(
+    from,
+    0,
+  );
 
+  const sliding = trackIndicator(page, 1200);
   await demo.click();
   await expect(page).toHaveURL(/\/demo$/);
   await expect(header).toHaveAttribute("data-kept", "");
   await expect(demo).toHaveAttribute("aria-current", "page");
   await expect(project).not.toHaveAttribute("aria-current", /.+/);
-  await expect.poll(() => offset(indicator, demo)).toBeCloseTo(0, 0);
+  const edges = await sliding;
+  expect(edges.at(-1)).toBeCloseTo(to, 0);
+  return { edges, from, to, project, demo, header };
+}
+
+test("keeps one header while navigating and slides the indicator to the page", async ({
+  page,
+}) => {
+  const { edges, from, to, project, header } = await slideToDemo(page);
+  // On its way it was drawn between the two links, not only at either.
+  expect(edges.some((x) => x > from + 8 && x < to - 8)).toBe(true);
 
   await project.click();
   await expect(page).toHaveURL(/\/$/);
   await expect(header).toHaveAttribute("data-kept", "");
   await expect(project).toHaveAttribute("aria-current", "page");
-  await expect.poll(() => offset(indicator, project)).toBeCloseTo(0, 0);
+  await expect
+    .poll(async () => (await page.locator(NAV_INDICATOR).boundingBox())!.x)
+    .toBeCloseTo(from, 0);
 });
 
-test("sizes the link buttons for touch and points the Demo button on", async ({
+test("moves the nav indicator at once when motion is reduced", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { edges, from, to } = await slideToDemo(page);
+  // It never takes a position between the two links.
+  expect(edges.filter((x) => x > from + 2 && x < to - 2)).toEqual([]);
+});
+
+test("sizes the link buttons for touch, as pills", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
-  // The hero's and the Dataset section's buttons are all 44 px tall.
+  // The hero's and the Dataset section's buttons are all 44 px tall, and the Copy button
+  // beside the BibTeX is too.
+  const buttons: Locator[] = [];
   for (const { label, href } of LINKS) {
     if (href === null) continue;
-    for (const link of await main
-      .getByRole("link", { name: named(label) })
-      .all()) {
-      expect((await link.boundingBox())!.height).toBeCloseTo(44, 0);
-    }
+    buttons.push(
+      ...(await main.getByRole("link", { name: named(label) }).all()),
+    );
   }
+  buttons.push(main.getByRole("button", { name: "Copy" }));
+  expect(buttons.length).toBeGreaterThanOrEqual(5);
+  for (const button of buttons) {
+    expect((await button.boundingBox())!.height).toBeCloseTo(44, 0);
+    // A pill: its radius is more than half its height.
+    const radius = await button.evaluate((element) =>
+      parseFloat(getComputedStyle(element).borderTopLeftRadius),
+    );
+    expect(radius).toBeGreaterThan(22);
+    // A hairline border, and no shadow outside focus.
+    await expect(button).toHaveCSS("border-top-width", "1px");
+    await expect(button).toHaveCSS("box-shadow", "none");
+  }
+});
 
-  // The Demo button carries an arrow, hidden from a screen reader, that moves 2 px on hover.
-  const demo = main.getByRole("link", { name: "Demo", exact: true });
-  const arrow = demo.locator("svg");
-  await expect(arrow).toHaveAttribute("aria-hidden", "true");
-  const rest = (await arrow.boundingBox())!.x;
+/** The pieces of an action button: its filling circle and the two icons over it. */
+const parts = (button: Locator) => ({
+  fill: button.locator(":scope > span[aria-hidden]").first(),
+  lead: button.locator(":scope > span[aria-hidden]").nth(1),
+  cameIn: button.locator(":scope > span[aria-hidden]").nth(2),
+});
+
+test("fills a link button's pill on hover and on focus, and swaps its icon", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const icons = { Demo: "play", Code: "code-xml", Dataset: "database" };
+  for (const [name, icon] of Object.entries(icons)) {
+    const button = main.getByRole("link", { name: named(name) }).first();
+    const { fill, lead, cameIn } = parts(button);
+    await button.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    // At rest: a small circle at the left, the arrow in it, the button's own icon out of
+    // sight at the left.
+    await expect(fill).toHaveCSS("clip-path", /calc\(100% - 39px\)/);
+    const pill = (await button.boundingBox())!;
+    // The same right arrow on every button, the ones that open a new tab included.
+    await expect(lead.locator("svg.lucide-arrow-right")).toHaveCount(1);
+    await expect(cameIn.locator(`svg.lucide-${icon}`)).toHaveCount(1);
+    expect((await lead.boundingBox())!.x).toBeLessThan(pill.x + 40);
+    expect((await cameIn.boundingBox())!.x).toBeLessThan(pill.x);
+
+    // Pointer over it: the circle fills the pill, the arrow leaves at the right and the
+    // icon takes its place.
+    await button.hover();
+    await expect(fill).toHaveCSS("clip-path", /^inset\(0px/);
+    await expect
+      .poll(async () => (await lead.boundingBox())!.x)
+      .toBeGreaterThan(pill.x + pill.width);
+    await expect
+      .poll(async () => (await cameIn.boundingBox())!.x)
+      .toBeCloseTo(pill.x + 4, 0);
+
+    // The same for the keyboard, with the pointer elsewhere, and the focus ring shows.
+    await page.mouse.move(0, 0);
+    await expect(fill).toHaveCSS("clip-path", /calc\(100% - 39px\)/);
+    await button.focus();
+    await expect(fill).toHaveCSS("clip-path", /^inset\(0px/);
+    await expect(button).not.toHaveCSS("box-shadow", "none");
+    await button.blur();
+  }
+});
+
+test("shows a link button's change at once when motion is reduced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const demo = page
+    .getByRole("main")
+    .getByRole("link", { name: "Demo", exact: true });
+  const { fill, lead, cameIn } = parts(demo);
+  for (const piece of [demo, fill, lead, cameIn]) {
+    await expect(piece).toHaveCSS("transition-property", "none");
+  }
   await demo.hover();
-  await expect
-    .poll(async () => (await arrow.boundingBox())!.x - rest)
-    .toBeCloseTo(2, 0);
-  // Its focus ring shows on the keyboard's focus.
-  await demo.focus();
-  await expect(demo).not.toHaveCSS("box-shadow", "none");
+  await expect(fill).toHaveCSS("clip-path", /^inset\(0px/);
+});
 
-  // An outline button darkens its border on hover.
-  const code = main.getByRole("link", { name: named("Code") }).first();
-  const border = await code.evaluate(
-    (element) => getComputedStyle(element).borderTopColor,
-  );
-  await code.hover();
-  await expect(code).not.toHaveCSS("border-top-color", border);
+test("copies the BibTeX from a button that shows it was copied", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    const copy = page.getByRole("button", { name: "Copy", exact: true });
+    await copy.scrollIntoViewIfNeeded();
+    const { cameIn } = parts(copy);
+    await expect(cameIn.locator("svg.lucide-copy")).toHaveCount(1);
+    await copy.click();
+    await expect(page.getByRole("status")).toHaveText(
+      "Copied to the clipboard.",
+    );
+    await expect(cameIn.locator("svg.lucide-check")).toHaveCount(1);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      CITATION,
+    );
+  } finally {
+    await context.close();
+  }
 });
 
 test("sets the body text justified and hyphenated", async ({ page }) => {
@@ -399,6 +561,43 @@ test("sets the body text justified and hyphenated", async ({ page }) => {
       .filter({ hasText: CONCEPT.caption })
       .locator("figcaption"),
   ).toHaveCSS("text-align", "justify");
+});
+
+test("sets the subsection titles in the display face, a step below the section titles", async ({
+  page,
+}) => {
+  for (const [width, size] of [
+    [1280, "32px"],
+    [390, "28px"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const titles = page.getByRole("heading", { level: 3 });
+    await expect(titles).toHaveText([
+      "Layer-wise bokeh",
+      "Image quality",
+      "Speed",
+    ]);
+    for (const title of await titles.all()) {
+      await expect(title).toHaveCSS("font-family", /^"Newsreader Variable"/);
+      await expect(title).toHaveCSS("font-size", size);
+      await expect(title).toHaveCSS("font-weight", "400");
+    }
+  }
+});
+
+test("lists Any-to-Bokeh in the speed table, with a dash for the widths it was not run at", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const group = page
+    .locator("tbody")
+    .filter({ hasText: "On a GPU, the all-in-focus frame" });
+  await expect(group.locator("tr")).toHaveCount(4);
+  const row = group.getByRole("row", { name: /^Any-to-Bokeh/ });
+  await expect(row.getByRole("cell")).toHaveText([/^–/, "485", /^–/]);
+  // A dash is read as "no value", not as punctuation.
+  await expect(row.getByRole("cell").first()).toHaveText("–no value");
 });
 
 test("sets every text in Newsreader or Geist, the BibTeX included", async ({
@@ -574,7 +773,7 @@ test("caps the width and height of each pipeline figure at 1440 by 900", async (
   await pipeline.locator("summary").click();
   const figures = [
     { src: PIPELINE.diagram.src, maxWidth: 736 },
-    { src: CONCEPT.src, maxWidth: 960 },
+    { src: CONCEPT.src, maxWidth: 720 },
     { src: LAYERS.src, maxWidth: 896 },
   ];
   for (const { src, maxWidth } of figures) {
@@ -905,6 +1104,147 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
     /blossom-allinfocus\.mp4$/,
   );
   await expect.poll(() => requests.includes("blossom")).toBe(true);
+});
+
+const strengthGroup = (page: Page) =>
+  page
+    .getByRole("region", { name: "Compare" })
+    .getByRole("radiogroup", { name: "Bokeh strength" });
+
+test("offers the bokeh strengths as a radio group that opens on 16", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const group = strengthGroup(page);
+  await group.scrollIntoViewIfNeeded();
+  const radios = group.getByRole("radio");
+  await expect(radios).toHaveText(COMPARE_STRENGTHS.map(String));
+  await expect(radios).toHaveText(["8", "16", "24", "32"]);
+  const chosen = (name: string) =>
+    group.getByRole("radio", { name, exact: true });
+  await expect(chosen("16")).toBeChecked();
+  for (const name of ["8", "24", "32"]) {
+    await expect(chosen(name)).not.toBeChecked();
+  }
+  // Each option is a 44 px target, and only the chosen one is a tab stop.
+  for (const radio of await radios.all()) {
+    expect((await radio.boundingBox())!.height).toBeCloseTo(44, 0);
+  }
+  expect(
+    await radios.evaluateAll((all) => all.map((el) => el.tabIndex)),
+  ).toEqual([-1, 0, -1, -1]);
+  // The strength on show is written beside the Bokeh tag.
+  const compare = page.getByRole("region", { name: "Compare" });
+  await expect(compare.getByText("strength 16")).toBeVisible();
+
+  // The arrows move to the next option and choose it, wrapping round; Home and End go to the
+  // ends.
+  await chosen("16").focus();
+  for (const [key, name] of [
+    ["ArrowRight", "24"],
+    ["End", "32"],
+    ["ArrowRight", "8"],
+    ["ArrowLeft", "32"],
+    ["ArrowUp", "24"],
+    ["Home", "8"],
+    ["ArrowDown", "16"],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(chosen(name)).toBeChecked();
+    await expect(chosen(name)).toBeFocused();
+  }
+});
+
+/**
+ * A strength swaps the bokeh clip for the one at that strength, on the frame the pair is on,
+ * and a paused pair stays paused. Only the clips asked for are fetched: the strength the page
+ * opens with and the one chosen.
+ */
+test("swaps the bokeh clip at the chosen strength on the same frame, and a pause stays a pause", async ({
+  page,
+}) => {
+  const requests = new Set<string>();
+  page.on("request", (request) => {
+    const match = request.url().match(/\/media\/(night-bokeh[^/?]*\.mp4)/);
+    if (match) requests.add(match[1]);
+  });
+  await page.goto("/");
+  const compare = page.getByRole("region", { name: "Compare" });
+  const videos = compare.locator("video");
+  const bar = compare.getByRole("group", {
+    name: "Controls for the comparison",
+  });
+  await bar.scrollIntoViewIfNeeded();
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  await expect(videos.last()).toHaveAttribute("src", /night-bokeh\.mp4$/);
+
+  // Pause away from the first frame, with the seek key moving a twentieth of the clip.
+  await bar.getByRole("slider", { name: "Seek the comparison" }).focus();
+  await page.keyboard.press("k");
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  for (let step = 0; step < 4; step++) await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(async () => (await compareTimes(page))[0])
+    .toBeGreaterThan(0.5);
+  await page.waitForTimeout(300);
+  const [before] = await compareTimes(page);
+
+  await strengthGroup(page)
+    .getByRole("radio", { name: "32", exact: true })
+    .click();
+  // The new clip takes the old one's place, and the pair is on one frame, at the same time.
+  await expect(videos).toHaveCount(2);
+  await expect(videos.last()).toHaveAttribute("src", /night-bokeh-s32\.mp4$/);
+  await expect(compare.getByText("strength 32")).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [first, second] = await compareTimes(page);
+      return (
+        Math.abs(first - before) < 1 / 24 && Math.abs(first - second) < 1 / 48
+      );
+    })
+    .toBe(true);
+  // Paused stays paused, and nothing moves on.
+  await page.waitForTimeout(500);
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  await expect(videos.last()).toHaveJSProperty("paused", true);
+  const [first, second] = await compareTimes(page);
+  expect(Math.abs(first - before)).toBeLessThan(1 / 24);
+  expect(Math.abs(first - second)).toBeLessThan(1 / 48);
+  // The clips at the strengths nobody chose were never asked for.
+  expect([...requests].sort()).toEqual([
+    "night-bokeh-s32.mp4",
+    "night-bokeh.mp4",
+  ]);
+});
+
+test("swaps the bokeh clip while it plays, and keeps playing on one clock", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const compare = page.getByRole("region", { name: "Compare" });
+  const videos = compare.locator("video");
+  await strengthGroup(page).scrollIntoViewIfNeeded();
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  // The divider is not touched by a swap, so it keeps where it was put.
+  await divider(page).focus();
+  await page.keyboard.press("End");
+  await expect(divider(page)).toHaveAttribute("aria-valuenow", "100");
+
+  await strengthGroup(page)
+    .getByRole("radio", { name: "24", exact: true })
+    .click();
+  await expect(videos).toHaveCount(2);
+  await expect(videos.last()).toHaveAttribute("src", /night-bokeh-s24\.mp4$/);
+  await expect(
+    strengthGroup(page).getByRole("radio", { name: "24" }),
+  ).toBeChecked();
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  await expect(videos.last()).toHaveJSProperty("paused", false);
+  await expect(divider(page)).toHaveAttribute("aria-valuenow", "100");
+  await page.waitForTimeout(800);
+  const [first, second] = await compareTimes(page);
+  expect(Math.abs(first - second)).toBeLessThan(0.1);
 });
 
 test("stops both compare clips on the same frame, however long they played", async ({

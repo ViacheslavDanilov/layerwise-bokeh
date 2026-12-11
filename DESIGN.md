@@ -49,8 +49,9 @@ viewer uses 16px gaps. On wide screens, the parameter sidebar is 256px wide.
 
 ### Border Radius
 
-Buttons, cards, inputs, and select triggers use a 6px radius. The navigation pill's track is
-the one 8px shape, around a 6px indicator and links.
+Buttons, cards, inputs, and select triggers use a 6px radius. The project page's action
+buttons and the navigation pill, with its links and its sliding background, are fully rounded:
+they are the only pills.
 The frontend maps both its medium and large radius tokens to 6px.
 Slider tracks and thumbs use fully rounded shapes.
 
@@ -73,14 +74,28 @@ Playback, Zoom out, Zoom in, Download and Add pane use outline buttons. The zoom
 the zoom buttons, pane actions and the sidebar toggle use ghost buttons. Muted hover
 backgrounds show interaction without adding decorative color.
 
-### Touch-size Buttons
+### Action Buttons
 
 The project page's link buttons, Demo, Code, Dataset and Paper in the hero and the Dataset
-section, are 44px tall, with 20px of horizontal padding, 14px text and an 8px gap to an icon.
-They are the same filled and outline buttons as above. Demo, the filled one, ends in an arrow
-that moves 2px to the right over 200ms on hover. An outline button darkens its border to
-Obsidian at 30% on hover. A press moves a button down 1px, which reduced motion drops. The
-focus ring is the 3px Obsidian ring at half opacity, and nothing around the buttons clips it.
+section, and the BibTeX's Copy button are one component, `ui/action-button.tsx`, adapted from
+21st.dev's glossy slider call button without its gloss, color or shadow. A button is a fully
+rounded pill, 44px tall, with a 1px border, 14px medium text, 20px of padding at its right and
+a 36px circle at its left that holds a 16px right arrow, the same on every button, including
+the ones that open a new tab.
+Filled, for Demo and Dataset in its section, is an Obsidian pill with a Pure White circle and
+white text. Outline, for Code, Paper, Dataset in the hero and Copy, is a Pure White pill with
+a Hairline border and an Obsidian circle.
+
+With the pointer over a button or the keyboard on it, the circle grows over 300ms to fill the
+pill, the arrow leaves at the right, the button's own icon comes in from the left and the
+label changes to the other tone, so it stays legible. The icons are Play for Demo, CodeXml
+for Code (lucide has no brand marks), Database for Dataset, FileText for Paper, and Copy for
+Copy, which becomes Check once the BibTeX is copied. Only CSS does this: there is no state and
+no script, and `hover` applies only where a pointer can hover. A press moves a button down 1px.
+With reduced motion every change is instant and a press does not move it. The focus ring is
+the 3px Obsidian ring at half opacity, and nothing around the buttons clips it. The Compare
+section's clip picker is not one of these: it chooses, as a set, and keeps the filled and
+outline 6px buttons above.
 
 ### Inputs, Selects, and Sliders
 
@@ -122,35 +137,40 @@ With reduced motion enabled, the sweep stops and uses a static half-opacity trea
 
 One header serves both pages. The root layout renders it once, above the page, so it is the
 same element on both and stays mounted when a visitor moves between them. The LayerWise home
-link sits at the left in 18px medium Geist, and the navigation pill sits at the far right. The
-single row has the same height (62px with a mouse, 70px where the pointer is coarse, plus its
-rule), 24px horizontal padding, and Hairline bottom border on both pages. Nothing page-specific sits in it: the Demo's parameters toggle
-and library line belong to the Demo's own toolbar.
+link sits at the left in 18px medium Geist, after the project's mark, the hexagon in a circle
+of `icon.svg`, drawn inline at 24px in the text color. The navigation pill sits at the far
+right. The single row has the same height (62px with a mouse, 70px where the pointer is
+coarse, plus its rule), 24px horizontal padding, and Hairline bottom border on both pages.
+Nothing page-specific sits in it.
 
-The pill is a segmented control of two links, Project with the BookOpen icon and Demo with the
-SlidersHorizontal icon, both at 16px, in two columns of equal width. Its track is Hairline
-with an 8px radius, a 1px Hairline border and 4px of padding, and no shadow. A 6px-radius
-indicator in Paper White with a Hairline border sits behind the current link and slides to the
-other column over 200ms ease-out, and with reduced motion it simply moves. The server render
-already puts it behind the current page, so it does not flash on load. The current link is
+The pill is a fully rounded container in Pure White with a 1px Hairline border, 4px of
+padding and no shadow, adapted from 21st.dev's bottom nav bar. It holds two links, Project with
+the BookOpen icon and Demo with the SlidersHorizontal icon, both at 16px, in two columns of
+equal width. Both labels are always visible, so the pill's width and place are the same on both
+pages. A Hairline, fully rounded background sits behind the current link and slides to the
+other on a spring (stiffness 300, damping 26), a shared layout element of framer-motion. When
+a page opens, the pill springs in once, scaling from 0.9 to 1 as it fades in. With reduced
+motion there is no entrance and the background moves at once. The server render already puts
+the background behind the current page, so it does not flash on load. The current link is
 Obsidian, the other is Stone and turns Obsidian on hover, all in medium-weight Geist. Each link
-is 36px tall, and 44px where the pointer is coarse, so a touch screen keeps its 44px target
-and a mouse keeps the header low. An Obsidian outline sits outside a link on keyboard focus. The links are
-navigation, not tabs, and the current one carries `aria-current="page"`. The labels show down
-to 360px and are visually hidden below it, where the icons stay and the links keep their names.
+is 36px tall, and 44px where the pointer is coarse, so a touch screen keeps its
+44px target and a mouse keeps the header low. An Obsidian outline sits outside a link on
+keyboard focus. The links are navigation, not tabs, and the current one carries
+`aria-current="page"`. The labels show from 360px up and are visually hidden below it, where
+the icons stay and the links keep their names.
 The root keeps a stable scrollbar gutter (`scrollbar-gutter: stable`), so the header does not
 move: without it, where scrollbars take space (a classic scrollbar, not a macOS overlay one),
 the page that scrolls would draw the header one scrollbar width to the left of the page that
 does not. The price is paid in the Demo, whose work area is that much narrower where scrollbars
 take space (15px in Chromium, nothing with an overlay scrollbar).
 
-The Demo toolbar sits directly below the shared header, with the same horizontal padding. It
-is a row 28px high from 1024px up, with no rule and no gap; below that it gains 8px above and
-below, and grows when the library line wraps. It takes the place of the work area's top
-padding, because the viewer sizes its panes from the window's height and every pixel above
-them costs pane size. It starts with the parameters toggle at 1024px and up. The library line
-uses 12px Stone text and wraps as needed. The Demo's `h1` ("LayerWise demo") is
-visually hidden.
+The Demo has no toolbar. Its work area starts 16px below the header, with the same 24px of
+horizontal padding, and every pixel above the panes costs pane size, because the viewer sizes
+them from the window's height. The parameters toggle, a 28px ghost icon, sits in the top
+corner of the parameters column, level with the first label, so it adds no row. It is there
+from 1024px up. Folded, the column becomes a rail as wide as the toggle and the panes take the
+rest. The page names no library above the panes: the picker shows the depth estimator, and
+the sequence on screen names its own. The Demo's `h1` ("LayerWise demo") is visually hidden.
 
 A parameter sidebar sits beside the viewer on wide screens and above it on narrow screens.
 The sidebar can collapse when it sits beside the panes.
@@ -174,9 +194,12 @@ as `--font-display`, which makes the `font-display` utility.
 - The `h1` sets the project's name in roman at 56px, 88px from 640px up, and the rest of the
   title under it in roman at 22px, 28px from 640px up.
 - Each section's `h2` is 32px, 40px from 640px up, centered, with tracking of `-0.01em`.
+- A subsection's `h3` (Layer-wise bokeh, Image quality, Speed) is 28px, 32px from 640px up,
+  centered, with tracking of `-0.01em`, 24px of space under it and 64px above it, 80px from
+  640px up, unless it opens its section.
 - The four dataset numbers are serif at 44 to 60px.
-- Everything else stays Geist: the `h3` labels, body text, captions, buttons, tables and the
-  BibTeX in Geist. A serif heading is regular weight, never bold.
+- Everything else stays Geist: body text, captions, buttons, tables and the BibTeX. A serif
+  heading is regular weight, never bold.
 
 ### Widths and rhythm
 
@@ -191,7 +214,8 @@ as `--font-display`, which makes the `font-display` utility.
   640px up. Spacing separates; there are no cards and no shadows, and nothing sits inside a
   bordered box except a figure and the BibTeX.
 - The hero is centered. Its order is title, authors with superscript affiliation numbers,
-  affiliations, and the link buttons, 44px tall, with Demo filled and the rest outlined. It has
+  affiliations, and the action buttons (see **Action Buttons**), with Demo filled and the rest
+  outlined. It has
   40px of vertical padding, or 56px from 640px up. An affiliation is printed as its name, then
   its city and country, such as "Huawei (Nice, France)".
 - The page runs in this order: the hero, Abstract (with the film), Pipeline, Streams, Compare,
@@ -214,7 +238,9 @@ hints and labels are centered. The stream captions and table captions stay left 
 ### Motion
 
 The hero enters once on load, rising 8px while it fades in over 400ms with an ease-out curve,
-and only where `prefers-reduced-motion` is not set. The compare video plays by itself while it
+and only where `prefers-reduced-motion` is not set. The header's navigation pill springs in
+once on load and its current-page background slides on a spring (see **Layout**), and the
+action buttons fill over 300ms; none of them moves under reduced motion. The compare video plays by itself while it
 is on screen, stays paused until asked under reduced motion, and can always be stopped. The
 picture viewer opens with a 150ms fade, and its zoom
 buttons ease over 200ms; under reduced motion both are instant. Dragging, the wheel and a pinch
@@ -242,7 +268,8 @@ diagram.
 The Pipeline section starts with the overview (`pipeline.svg`, capped at 46rem) followed by
 the Stage A and Stage B paragraphs, which sit in two columns on wide screens. The
 "Layer-wise bokeh" heading uses the same style as the Results subheadings, followed by a
-paragraph and the captioned concept figure (`layered-bokeh.svg`, 60rem). The captioned
+paragraph and the captioned concept figure (`layered-bokeh.svg`, 45rem, 720px, centered, with
+a click-to-zoom viewer for its small labels). The captioned
 real-frame example (`layers.svg`, 56rem) sits in a collapsed appendix labeled "The same on
 real frames". Its summary is small and muted, with a chevron that turns when opened.
 
@@ -272,7 +299,8 @@ in `docs/attachments/project-site/`, which git ignores.
 ### Before and after divider
 
 Two videos lie over each other, sharp underneath and bokeh above, clipped at a vertical
-divider, with a small white "Sharp" label top left and "Bokeh" top right. The divider is a 4px
+divider, with a small white "Sharp" label top left and "Bokeh" top right, followed in Stone by
+"strength 16" or the strength of the clip on show. The divider is a 4px
 white line with a faint dark edge so it shows on a light and a dark frame. The handle is a
 36px white circle with two arrows, inside a 44px hit area, and carries `role="slider"`. The
 compare video is the one place it is used.
@@ -325,6 +353,20 @@ chooses the sequence, Fireworks, Sea and Blossom, the chosen one filled in Obsid
 video on the other clip, so only the chosen clip is fetched and the divider is back at the
 middle. The three sequences are 1024 pixels square, 80 frames at 24 per second.
 
+Under the buttons a segmented control, "Bokeh strength" in Stone beside it, chooses how strong
+the bokeh is: 8, 16, 24 or 32, opening on 16. It is a fully rounded white pill with a
+Hairline border, like the navigation pill, and the chosen option is filled in Obsidian with
+white text. It is a radio group: the chosen option is the one tab stop, the arrows move to the
+next or previous option and choose it, wrapping round, and Home and End go to the ends. Each
+option is 44px tall and at least 56px wide. A choice keeps the video: it does not remount, the
+divider stays, and the time and the play or pause state are kept. The bokeh clip of the new
+strength is fetched in a second, hidden video while the old one stays on screen, and only that
+one clip is requested, never the other strengths. Both videos stop together on one frame
+meanwhile (a playing pair resumes when the new clip is ready), and when it is on the clock's
+frame it takes the old one's place, the pair is seeked to one time, and it plays on if it was
+playing, so a pause stays a pause. The "strength" next to the Bokeh tag changes with the clip
+on screen.
+
 The two files share one clock. The sharp one leads, and the other is set to its time whenever
 it drifts by more than a frame and a half while they play, checked every video frame where the
 browser offers `requestVideoFrameCallback` and on `timeupdate` where it does not. When they
@@ -364,7 +406,8 @@ show through, and the page behind it does not scroll.
 ### Tables
 
 A results table is a real `table` with a `caption` above it, column headers with `scope`, and
-rows grouped by what the method is given. Numbers are right aligned with tabular figures. Our
+rows grouped by what the method is given. Numbers are right aligned with tabular figures. A cell with no value, a width a method was not
+run at, is an en dash, which a screen reader hears as "no value". Our
 row is bold and has a small dot before its name: the mark is not a color, and "ours" is in the
 name for a screen reader. On a narrow screen a table scrolls sideways inside a focusable,
 named box.

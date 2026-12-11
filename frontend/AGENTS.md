@@ -48,11 +48,15 @@ into the repository, not a dependency**: edit them directly, and `pnpm dlx shadc
 <name>` brings in new ones (`dlx`, never `npx`: this repo is pnpm only).
 
 Two local changes so far. `button.tsx` also exports `buttonVariants`, so a link can look like a
-button, and has a `touch` size (44px high, `px-5`, `gap-2`, 14px text) that the project
-page's link buttons use. `slider.tsx` forwards the accessible name and description to the
-thumb, because that is the element carrying `role="slider"`. A label left on the root names a
-group and the control stays anonymous, and a description left there describes nothing a
-screen reader lands on. Re-adding the component from the registry would lose that.
+button (the Compare clip picker uses it). `slider.tsx` forwards the accessible name and
+description to the thumb, because that is the element carrying `role="slider"`. A label left on
+the root names a group and the control stays anonymous, and a description left there describes
+nothing a screen reader lands on. Re-adding the component from the registry would lose that.
+
+`action-button.tsx` is not from the registry: it is the project page's one button, a pill with
+a circle that fills it on hover and swaps its icon, in CSS only (`ActionButton` for a button,
+`ActionLink` for a link, which opens a new tab unless the address starts with `/`).
+`DESIGN.md`, **Action Buttons**, says how it looks.
 
 Everything else under `src/components/` is this project's own.
 
@@ -75,17 +79,26 @@ and a client navigation keeps it mounted. It holds the LayerWise home link at th
 routes. Nothing page-specific goes in it. A page puts its own controls below it.
 
 `SiteNav` is a client component, because it reads `usePathname`, and the only one the header
-needs. It draws a segmented pill with a CSS-only indicator: a `grid-cols-2` track, one
-absolutely positioned indicator span, and two `next/link` links, each with an icon (BookOpen,
-SlidersHorizontal) and its label. The indicator is `translate-x-full` when the path is `/demo`,
-computed from the pathname, so the server render is already right and nothing flashes. Its
-width is one column minus the track's padding, so the offset is exactly one column, which is
-why the two columns must stay equal: do not give one link its own width. The links are
-navigation with `aria-current="page"` on the current one, not ARIA tabs. Each is 36px tall, and
-44px where `pointer-coarse` matches (Tailwind's variant for `@media (pointer: coarse)`), so a
-touch screen keeps its target and a mouse keeps the header 62px. The labels become
-screen-reader only below 360px. A path outside the two (a missing page)
-hides the indicator.
+needs. It draws a pill, adapted from 21st.dev's bottom nav bar: a `grid-cols-2` container with
+a border and `rounded-full`, and two `next/link` links, each with an icon (BookOpen,
+SlidersHorizontal) and its label. The current link holds a `layoutId` span, the Hairline
+background, which framer-motion slides to the other link on a spring when the path changes.
+It is drawn from the pathname, so the server render is already right and nothing flashes. The
+pill itself springs in once (scale 0.9 to 1, with opacity) when the page opens, and
+`useReducedMotion` turns both into instant changes. The columns stay equal and both labels
+always show, so the pill is the same width and in the same place on both routes: do not hide
+a label on one page or give a link its own width. The links are navigation with
+`aria-current="page"` on the current one, not ARIA tabs. Each is 36px tall, and 44px where
+`pointer-coarse` matches (Tailwind's variant for `@media (pointer: coarse)`), so a touch
+screen keeps its target and a mouse keeps the header 62px. The labels become screen-reader only
+below 360px. A path outside the two (a missing page) shows no background.
+
+framer-motion is loaded through `LazyMotion` with `m` components and a dynamic import of
+`site-nav-features.ts` (`domMax`, which holds layout animation), so the feature code is a
+chunk fetched after the page, not part of its first load. Until it arrives, and without script,
+the pill stays at the entrance's first frame, transparent; nothing else on the page depends
+on it. A test that measures the pill waits for `transform: none` on it first,
+because the entrance scales it.
 
 `html` has `scrollbar-gutter: stable` (`globals.css`), so the header sits at the same place on
 `/`, which scrolls, and on `/demo`, which does not: the owner dislikes the pill moving when a
@@ -97,11 +110,14 @@ measures against the page's width reads `document.documentElement.getBoundingCli
 not `clientWidth`, which in Chromium counts the empty gutter of a page that does not scroll.
 The helpers `gutterWidth` and `sidewaysOverflow` in `e2e/smoke.spec.ts` do both.
 
-The Demo client page renders its own toolbar directly below the shared header, in a group
-named "Demo toolbar": a 28px row at `lg` and up (`max-lg:py-2` below) with no rule or gap that stands in for the work area's top
-padding (`main` is `px-6 pb-6`), because the viewer sizes its panes from the window's height
-and the e2e tests derive window heights from the chrome above the panes. The parameters toggle is visible at `lg` and above, and the muted
-library line wraps on narrow screens. The page's `h1` is visually hidden. Metadata for `/demo`
+The Demo client page has no toolbar. `main` starts 16px below the header (`pt-4`), because the
+viewer sizes its panes from the window's height and every pixel above them costs pane size,
+and the e2e tests derive window heights from the chrome above the panes: 63px of header and
+16px of padding. The parameters toggle sits in the corner of the parameters column, an
+absolutely positioned ghost icon level with the first label, and shows at `lg` and above. Folded,
+the column becomes a rail as wide as the toggle (`lg:w-7`) and the controls, in `#parameters`,
+are hidden. The page names no library: the depth estimator picker shows the one in use and the
+sequence on screen names its own. The page's `h1` is visually hidden. Metadata for `/demo`
 lives in `src/app/demo/layout.tsx` because a client component cannot export it.
 
 ## The project page's content
@@ -142,11 +158,17 @@ not its title card, so the Play button does not sit on the title.
   rounded box. The film has `preload="none"`, and a test asserts that Play triggers its first
   request. It is centered in the Abstract at up to 46rem (736px) and fills the available width
   on narrow screens.
-- `compare-clips.tsx`, `compare-video.tsx`: the Compare section. `CompareClips` holds the
-  clip picker, three real buttons with `aria-pressed`, and keys `CompareVideo` by the chosen
-  clip, so only that clip is fetched. `CompareVideo` is two videos behind one divider on one
-  clock; paused, both are seeked to the middle of the clock's frame (see `pauseBoth`), or they
-  stop up to a frame apart.
+- `compare-clips.tsx`, `compare-video.tsx`, `strength-control.tsx`: the Compare section.
+  `CompareClips` holds the clip picker, three real buttons with `aria-pressed`, and keys
+  `CompareVideo` by the chosen clip, so only that clip is fetched. It also holds the bokeh
+  strength (`StrengthControl`, a radio group of 8, 16, 24 and 32 from `COMPARE_STRENGTHS`) and
+  hands the video the bokeh clip at that strength, which does not remount it. `CompareVideo` is
+  two videos behind one divider on one clock; paused, both are seeked to the middle of the
+  clock's frame (see `pauseBoth`), or they stop up to a frame apart. A new `bokeh` prop is
+  swapped in place: the pair is held on one frame, the new clip loads in a hidden second
+  video, and `takeOver` puts it on screen once it is on the clock's frame, after which the
+  pair is seeked to one time and plays on if it was playing. While a swap is under way the
+  section holds three `video` elements, not two.
 - `video-controls.tsx`: the bar of the compare video, drawn like a native player's (a dark
   scrim, white icons), and the keys and hooks it uses. Nothing else draws a bar.
   `compare-slider.tsx` holds the divider's pieces, `useDivider`, `Divider` and `FrameLabels`.
@@ -154,10 +176,11 @@ not its title card, so the Play button does not sit on the title.
   has loaded, and under reduced motion only when asked), for the compare video.
 
 Body text on the page is justified and hyphenated (`BODY` in `src/app/page.tsx`). The hero,
-the section titles and the one-line hints are centered. An external link opens in a
-new tab through `LinkButton`, which draws every link button with the `touch` size: the internal
-Demo button carries a trailing arrow that moves 2px on hover, and the outline ones darken
-their border.
+the section titles and the one-line hints are centered. A link of the page is a `LinkButton`,
+which draws it as an `ActionLink`: the filled variant for Demo, and for Dataset in its own
+section, the outline one for the rest, each with the icon `LINK_ICONS` gives it. An external
+link opens in a new tab. The BibTeX's Copy button is an `ActionButton`. A section's `h3` is a
+`Subheading`, in the display face.
 
 The React Compiler rules in `eslint-config-next` are strict about refs. Reading `ref.current`
 or a member of an object that holds a ref during render, setting state in an effect, and a
@@ -170,7 +193,7 @@ A change to a clip or a still is checked at 1440 and 360 pixels: `pnpm build` an
 
 The Pipeline section starts with `pipeline.svg` (912 by 836, capped at 46rem), followed by
 the Stage A and Stage B paragraphs in two columns on wide screens. The "Layer-wise bokeh"
-subheading and paragraph introduce `layered-bokeh.svg` (960 by 600, capped at 60rem).
+subheading and paragraph introduce `layered-bokeh.svg` (960 by 600, capped at 45rem).
 The "The same on real frames" disclosure starts closed and holds `layers.svg` (960 by 544,
 capped at 56rem). Both bokeh figures have captions. Each figure is centered, keeps a 45rem
 minimum width inside its scroll box, and belongs to the `figures` viewer group.
