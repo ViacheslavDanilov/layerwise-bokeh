@@ -678,8 +678,8 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
     element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, [session]);
 
-  // No page scroll behind it. The dialog is opaque, so the page widening by its scrollbar's
-  // width is not seen.
+  // No page scroll behind it. The root's stable gutter keeps the page's width while its
+  // scrollbar is gone.
   const isOpen = session !== null;
   useEffect(() => {
     if (!isOpen) return;

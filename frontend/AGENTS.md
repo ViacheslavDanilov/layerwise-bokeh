@@ -94,8 +94,8 @@ gutter's width narrower where scrollbars take space (15 px in Chromium, 0 with o
 scrollbars, and Playwright's headless Chromium reserves 15 px although it draws none). A test
 that sets a window width to get a given work area therefore adds the gutter, and one that
 measures against the page's width reads `document.documentElement.getBoundingClientRect().width`,
-not `clientWidth`, which in headless Chromium still counts the gutter. The e2e helpers
-`gutterWidth` and `sidewaysOverflow` do both.
+not `clientWidth`, which in Chromium counts the empty gutter of a page that does not scroll.
+The helpers `gutterWidth` and `sidewaysOverflow` in `e2e/smoke.spec.ts` do both.
 
 The Demo client page renders its own toolbar directly below the shared header, in a group
 named "Demo toolbar": a 28px row at `lg` and up (`max-lg:py-2` below) with no rule or gap that stands in for the work area's top
