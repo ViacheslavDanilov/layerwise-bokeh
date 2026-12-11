@@ -1907,6 +1907,48 @@ test.describe("the compare frame's zoom by touch", () => {
     expect((await settledView(page)).scale).toBeLessThan(zoomed.scale);
   });
 
+  test("takes Safari's gesture events from a trackpad, and not from fingers the pointers pinch", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const cdp = await page.context().newCDPSession(page);
+    const y = inside.y + inside.height * 0.5;
+    /** Sends Safari's pinch, which no other browser has, as it would arrive. */
+    const gesture = (scale: number) =>
+      frame.evaluate(
+        (element, { scale, x, y }) => {
+          for (const [type, by] of [
+            ["gesturestart", 1],
+            ["gesturechange", scale],
+            ["gestureend", scale],
+          ] as const) {
+            element.dispatchEvent(
+              Object.assign(new Event(type, { cancelable: true }), {
+                scale: by,
+                clientX: x,
+                clientY: y,
+              }),
+            );
+          }
+        },
+        { scale, x: inside.x + inside.width / 2, y },
+      );
+
+    // Two fingers that stay where they are: Safari's own event must not zoom on top of them.
+    await fingers(cdp, "touchStart", [
+      [inside.x + inside.width * 0.4, y],
+      [inside.x + inside.width * 0.6, y],
+    ]);
+    await gesture(3);
+    await fingers(cdp, "touchEnd", []);
+    expect((await settledView(page)).scale).toBe(1);
+
+    // With no finger down it is a trackpad's pinch, and zooms.
+    await gesture(2);
+    expect((await settledView(page)).scale).toBeCloseTo(2, 2);
+  });
+
   test("keeps the picture point between the fingers there when only one finger moves", async ({
     page,
   }) => {

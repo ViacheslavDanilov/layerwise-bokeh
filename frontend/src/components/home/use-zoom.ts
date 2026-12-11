@@ -169,6 +169,11 @@ export function useZoom(
   });
   const onGesture = useEffectEvent((event: Event) => {
     event.preventDefault();
+    // Safari on a phone or tablet sends these for fingers too, which the pointers already pinch.
+    if ([...pointers.current.values()].some((pointer) => pointer.touch)) {
+      pinch.current = null;
+      return;
+    }
     const { scale, clientX, clientY } = event as GestureEvent;
     if (event.type === "gesturestart") pinch.current = state.zoom;
     else if (event.type === "gesturechange" && pinch.current !== null) {
