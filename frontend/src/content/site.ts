@@ -255,13 +255,14 @@ function bokehByStrength(id: string) {
  * are all 80 frames of all_in_focus and bokeh, and the streams are its frame 60 in the colors
  * the demo gives them, unscaled at 1024 by 1024 pixels.
  *
- * The garden is seed 231 of the same full da2-large library: a person standing in a pond of a
- * Japanese garden, with trees, a stone bridge and their reflections behind. Its background has
- * texture at every depth, so a change of strength reads across the whole frame. Generated on the lab machine from a copy of the sources at layerwise-bokeh
- * 2bef3f3 with `python -m layerwise_bokeh.scenes.generate --library-root
- * data/library/da2-large --count 1 --frames 80 --size 1024 --seed 231 --n-objects-min 1
- * --n-objects-max 1 --split all --bokeh --bokeh-strength 16`; the seed picks the foreground
- * 6z__6zUwzpRkNT and the background train__h_7e560eb9.
+ * The garden is seed 231 of the full da2-large library, like the blossom: a person standing in
+ * a pond of a Japanese garden, with trees, a stone bridge and their reflections behind. Its
+ * background has texture at every depth, so a change of strength reads across the whole frame.
+ * Generated on the lab machine from a copy of the sources at layerwise-bokeh 2bef3f3 with
+ * `python -m layerwise_bokeh.scenes.generate --library-root data/library/da2-large --count 1
+ * --frames 80 --size 1024 --seed 231 --n-objects-min 1 --n-objects-max 1 --split all --bokeh
+ * --bokeh-strength 16`; the seed picks the foreground 6z__6zUwzpRkNT and the background
+ * train__h_7e560eb9.
  *
  * Strengths 4, 8, 24 and 32 re-run `scenes.generate` with the recorded arguments and only
  * `--bokeh-strength` changed: the night scene at 5c8a3e0, the blossom and the garden at
