@@ -1,7 +1,12 @@
 import { ScrollRegion } from "@/components/home/scroll-region";
 import { cn } from "@/lib/utils";
 
-type Row = { method: string; values: readonly number[]; ours: boolean };
+/** A null value is a cell the method was not run for. */
+type Row = {
+  method: string;
+  values: readonly (number | null)[];
+  ours: boolean;
+};
 type Group = { input: string; rows: readonly Row[] };
 
 type Props = {
@@ -100,7 +105,14 @@ export function ResultsTable({
                       row.ours && "font-semibold",
                     )}
                   >
-                    {format(value)}
+                    {value === null ? (
+                      <>
+                        <span aria-hidden>&ndash;</span>
+                        <span className="sr-only">no value</span>
+                      </>
+                    ) : (
+                      format(value)
+                    )}
                   </td>
                 ))}
               </tr>
