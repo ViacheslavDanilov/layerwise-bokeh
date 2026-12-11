@@ -255,18 +255,17 @@ function bokehByStrength(id: string) {
  * are all 80 frames of all_in_focus and bokeh, and the streams are its frame 60 in the colors
  * the demo gives them, unscaled at 1024 by 1024 pixels.
  *
- * The dandelion is the paper's fine-14 (supplementary Fig. 3, row 2): the pool paper_test_v4,
- * in the library lib_on_dark, rebuilt on the lab machine, regenerated there from a copy of the
- * sources at layerwise-bokeh 2bef3f3 with `python -m layerwise_bokeh.scenes.generate
- * --library-root lib_on_dark --count 1 --frames 80 --size 1024 --seed 2000083 --n-objects-min 1
- * --n-objects-max 2 --split all --bokeh --bokeh-strength 16`. The paper's pool has 24 frames,
- * so the clip's frames fall at other times: the same seed and library with `--frames 24` give
- * an all_in_focus frame 14 that matches the pool's PNG to within one level. The seed head's
- * cutout has a straight diagonal cut on its lower right, in every clip and at every strength,
- * as in the paper's figure.
+ * The garden is seed 231 of the full da2-large library, like the blossom: a person standing in
+ * a pond of a Japanese garden, with trees, a stone bridge and their reflections behind. Its
+ * background has texture at every depth, so a change of strength reads across the whole frame.
+ * Generated on the lab machine from a copy of the sources at layerwise-bokeh 2bef3f3 with
+ * `python -m layerwise_bokeh.scenes.generate --library-root data/library/da2-large --count 1
+ * --frames 80 --size 1024 --seed 231 --n-objects-min 1 --n-objects-max 1 --split all --bokeh
+ * --bokeh-strength 16`; the seed picks the foreground 6z__6zUwzpRkNT and the background
+ * train__h_7e560eb9.
  *
  * Strengths 4, 8, 24 and 32 re-run `scenes.generate` with the recorded arguments and only
- * `--bokeh-strength` changed: the night scene at 5c8a3e0, the blossom and the dandelion at
+ * `--bokeh-strength` changed: the night scene at 5c8a3e0, the blossom and the garden at
  * 2bef3f3. Each strength is the same sequence.
  *
  * The clips are 2048 by 2048 so the Compare zoom has detail to show. All five strengths of
@@ -276,7 +275,7 @@ function bokehByStrength(id: string) {
  * samples a background in its own pixels, a window the size of the frame, instead of scaling
  * it to the frame. The seeds pick the same assets, and the blur radius scales with the frame
  * width. Frame 40 of each,
- * scaled down to 1024, matches the earlier 1024-pixel clips at 34 to 40 dB PSNR. The
+ * scaled down to 1024, matches the earlier 1024-pixel clips at 34 to 44 dB PSNR. The
  * foregrounds are 1024-pixel images, so they are used at about their own size, while the
  * backgrounds, about 1080 pixels, are stretched and gain no detail.
  */
@@ -296,18 +295,18 @@ export const COMPARE_CLIPS = [
       "The night scene's 80 frames, a woman with white hair against fireworks over a lake, sharp left of the divider and with bokeh right of it",
   },
   {
-    id: "dandelion",
-    label: "Dandelion",
+    id: "garden",
+    label: "Garden",
     sharp: {
-      src: "/media/dandelion-allinfocus.mp4",
-      poster: "/media/dandelion-allinfocus-poster.webp",
+      src: "/media/garden-allinfocus.mp4",
+      poster: "/media/garden-allinfocus-poster.webp",
     },
-    bokehByStrength: bokehByStrength("dandelion"),
+    bokehByStrength: bokehByStrength("garden"),
     width: 2048,
     height: 2048,
     duration: 80 / 24,
     description:
-      "A generated sequence of 80 frames, a dandelion seed head that grows as it moves toward the camera, against a dark stone arch, sharp left of the divider and with bokeh right of it",
+      "A generated sequence of 80 frames, a person standing in the pond of a Japanese garden, with trees and a stone bridge behind, sharp left of the divider and with bokeh right of it",
   },
   {
     id: "blossom",
