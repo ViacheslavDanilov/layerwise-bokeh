@@ -294,7 +294,7 @@ export const COMPARE_CLIPS = [
     height: 1024,
     duration: 80 / 24,
     description:
-      "A generated sequence of 80 frames, a dandelion seed head against a dark stone arch that grows as it moves toward the camera, sharp left of the divider and with bokeh right of it",
+      "A generated sequence of 80 frames, a dandelion seed head that grows as it moves toward the camera, against a dark stone arch, sharp left of the divider and with bokeh right of it",
   },
   {
     id: "blossom",
