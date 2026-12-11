@@ -210,7 +210,7 @@ as `--font-display`, which makes the `font-display` utility.
 - The `h1` sets the project's name in roman at 56px, 88px from 640px up, and the rest of the
   title under it in roman at 22px, 28px from 640px up.
 - Each section's `h2` is 32px, 40px from 640px up, centered, with tracking of `-0.01em`.
-- A subsection's `h3` (Layer-wise bokeh, Image quality, Speed) is 28px, 32px from 640px up,
+- A subsection's `h3` (Image quality and Speed, in Results) is 28px, 32px from 640px up,
   centered, with tracking of `-0.01em`, 24px of space under it and 64px above it, 80px from
   640px up, unless it opens its section.
 - The four dataset numbers are serif at 44 to 60px.
@@ -233,8 +233,8 @@ as `--font-display`, which makes the `font-display` utility.
   affiliations, and the action buttons (see **Action Buttons**), all alike. It has
   40px of vertical padding, or 56px from 640px up. An affiliation is printed as its name, then
   its city and country, such as "Huawei (Nice, France)".
-- The page runs in this order: the hero, Abstract (with the film), Pipeline, Streams, Compare,
-  Results, Dataset, Cite.
+- The page runs in this order: the hero, Abstract (with the film), Pipeline, Layer-wise bokeh,
+  Streams, Compare, Results, Dataset, Cite.
 
 ### Links
 
@@ -282,11 +282,11 @@ diagram.
 
 ### Pipeline figures
 
-The Pipeline section starts with the overview (`pipeline.svg`, capped at 46rem) followed by
-the Stage A and Stage B paragraphs, which sit in two columns on wide screens. The
-"Layer-wise bokeh" heading uses the same style as the Results subheadings, followed by a
-paragraph and the captioned concept figure (`layered-bokeh.svg`, 45rem, 720px, centered, with
-a click-to-zoom viewer for its small labels). The captioned
+The Pipeline section holds the overview (`pipeline.svg`, capped at 46rem) followed by the
+Stage A and Stage B paragraphs, which sit in two columns on wide screens. "Layer-wise bokeh" is
+a section of its own, with an `h2` like the others, because the Pipeline has no subsection to
+pair it with: it holds a paragraph and the captioned concept figure (`layered-bokeh.svg`,
+45rem, 720px, centered, with a click-to-zoom viewer for its small labels). The captioned
 real-frame example (`layers.svg`, 56rem) sits in a collapsed appendix labeled "The same on
 real frames". Its summary is small and muted, with a chevron that turns when opened.
 

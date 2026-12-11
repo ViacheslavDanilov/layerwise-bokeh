@@ -37,12 +37,19 @@ import {
 const SECTIONS = [
   "Abstract",
   "Pipeline",
+  "Layer-wise bokeh",
   "Streams",
   "Compare",
   "Results",
   "Dataset",
   "Cite",
 ];
+
+/** The Pipeline and Layer-wise bokeh sections together: where the page's three figures are. */
+const pipelineFigures = (page: Page) =>
+  page.locator(
+    "section[aria-labelledby='pipeline-title'], section[aria-labelledby='layerwise-title']",
+  );
 
 /** Count calls to `HTMLMediaElement.play`, so a test can tell "never tried" from "could not". */
 async function countPlayCalls(page: Page) {
@@ -869,11 +876,7 @@ test("sets the subsection titles in the display face, a step below the section t
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const titles = page.getByRole("heading", { level: 3 });
-    await expect(titles).toHaveText([
-      "Layer-wise bokeh",
-      "Image quality",
-      "Speed",
-    ]);
+    await expect(titles).toHaveText(["Image quality", "Speed"]);
     for (const title of await titles.all()) {
       await expect(title).toHaveCSS("font-family", /^"Newsreader Variable"/);
       await expect(title).toHaveCSS("font-size", size);
@@ -2032,40 +2035,46 @@ test("describes the diagram and scrolls it in its own box on a phone", async ({
   expect(scrolls).toBe(true);
 });
 
-test("explains the pipeline stages before layer-wise bokeh and opens the real-frame appendix", async ({
+test("explains the pipeline stages, then layer-wise bokeh in a section of its own, and opens the real-frame appendix", async ({
   page,
 }) => {
   await page.goto("/");
   const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
-  const heading = pipeline.getByRole("heading", {
+  const layerwise = page.getByRole("region", {
     name: "Layer-wise bokeh",
-    level: 3,
+    exact: true,
   });
-  const details = pipeline.locator("details");
+  // The same level as Pipeline and Streams, not a subsection of Pipeline.
+  await expect(
+    layerwise.getByRole("heading", { name: "Layer-wise bokeh", level: 2 }),
+  ).toBeVisible();
+  await expect(pipeline.getByRole("heading", { level: 3 })).toHaveCount(0);
+  const details = layerwise.locator("details");
   const summary = details.locator("summary");
   const realFrames = details.locator(`img[src="${LAYERS.src}"]`);
   const overview = pipeline.locator(`img[src="${PIPELINE.diagram.src}"]`);
-  const concept = pipeline.locator(`img[src="${CONCEPT.src}"]`);
-  const content = overview
-    .or(pipeline.getByText(PIPELINE.stageA, { exact: true }))
-    .or(pipeline.getByText(PIPELINE.stageB, { exact: true }))
-    .or(heading)
-    .or(pipeline.getByText(PIPELINE.layers, { exact: true }))
-    .or(concept)
-    .or(summary);
+  const concept = layerwise.locator(`img[src="${CONCEPT.src}"]`);
+  /** The parts of a section in page order: an image's source or an element's text. */
+  const inOrder = (parts: Locator[]) =>
+    parts
+      .reduce((all, part) => all.or(part))
+      .evaluateAll((elements) =>
+        elements.map((el) => el.getAttribute("src") ?? el.textContent?.trim()),
+      );
   expect(
-    await content.evaluateAll((elements) =>
-      elements.map((el) => el.getAttribute("src") ?? el.textContent?.trim()),
-    ),
-  ).toEqual([
-    PIPELINE.diagram.src,
-    PIPELINE.stageA,
-    PIPELINE.stageB,
-    "Layer-wise bokeh",
-    PIPELINE.layers,
-    CONCEPT.src,
-    "The same on real frames",
-  ]);
+    await inOrder([
+      overview,
+      pipeline.getByText(PIPELINE.stageA, { exact: true }),
+      pipeline.getByText(PIPELINE.stageB, { exact: true }),
+    ]),
+  ).toEqual([PIPELINE.diagram.src, PIPELINE.stageA, PIPELINE.stageB]);
+  expect(
+    await inOrder([
+      layerwise.getByText(PIPELINE.layers, { exact: true }),
+      concept,
+      summary,
+    ]),
+  ).toEqual([PIPELINE.layers, CONCEPT.src, "The same on real frames"]);
   await expect(details).toHaveJSProperty("open", false);
   await expect(realFrames).toHaveCount(1);
   await expect(realFrames).toBeHidden();
@@ -2083,7 +2092,7 @@ test("shows both bokeh captions and loads all three pipeline figures", async ({
     if (response.status() >= 400) failed.push(response.url());
   });
   await page.goto("/");
-  const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
+  const pipeline = pipelineFigures(page);
   await pipeline.locator("summary").click();
   for (const { alt, caption } of [CONCEPT, LAYERS]) {
     const figure = pipeline.getByRole("figure").filter({ hasText: caption });
@@ -2109,7 +2118,7 @@ test("caps the width and height of each pipeline figure at 1440 by 900", async (
   const viewportHeight = 900;
   await page.setViewportSize({ width: 1440, height: viewportHeight });
   await page.goto("/");
-  const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
+  const pipeline = pipelineFigures(page);
   await pipeline.locator("summary").click();
   const figures = [
     { src: PIPELINE.diagram.src, maxWidth: 736 },
@@ -2170,7 +2179,7 @@ test("pages through the pipeline figures exposed on the page", async ({
   await page.keyboard.press("Escape");
   await expect(viewer).toBeHidden();
   await page
-    .locator("section[aria-labelledby='pipeline-title'] summary")
+    .locator("section[aria-labelledby='layerwise-title'] summary")
     .click();
   await concept.click();
   await expect(viewer.getByText("2 / 3")).toBeVisible();
