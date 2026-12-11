@@ -147,7 +147,7 @@ cannot hold the CPU. A refused start answers HTTP 429 with a short message the p
 
    ```bash
    url="https://layerwise.example.org"
-   for path in / /demo /media/hero.mp4 /api/libraries; do
+   for path in / /demo /media/night-allinfocus.mp4 /api/libraries; do
      curl -fsS -o /dev/null -w "$path %{http_code}\n" "$url$path"
    done
    curl -fsS "$url/api/libraries" | jq -e 'select(length == 4) | map(.name)'

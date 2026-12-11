@@ -48,10 +48,9 @@
  */
 @theme inline {
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
   /* Headings on the project page only (DESIGN.md, Project page). The faces load from the
      page's own imports, so the demo never requests them. */
-  --font-display: "Instrument Serif", "Times New Roman", Georgia, serif;
+  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

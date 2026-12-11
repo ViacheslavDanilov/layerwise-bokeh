@@ -77,7 +77,7 @@ type ControlsProps = {
  * fullscreen, a fullscreen button. It takes nothing from the picture while the clip plays:
  * `hidden` fades it out, and it returns with any movement or a key. A bar with focus inside
  * never hides. Only the compare video uses it, because two stacked videos under a divider
- * cannot use the browser's own controls; the hero and the film do.
+ * cannot use the browser's own controls; the film does.
  */
 export function VideoControls({
   subject,
@@ -120,7 +120,7 @@ export function VideoControls({
       </BarButton>
       <span
         aria-hidden
-        className="w-10 shrink-0 text-right font-mono text-xs tabular-nums"
+        className="w-10 shrink-0 text-right text-xs tabular-nums"
       >
         {formatTime(shown, fine)}
       </span>
@@ -141,7 +141,7 @@ export function VideoControls({
       />
       <span
         aria-hidden
-        className="w-10 shrink-0 font-mono text-xs text-white/80 tabular-nums"
+        className="w-10 shrink-0 text-xs text-white/80 tabular-nums"
       >
         {formatTime(total, fine)}
       </span>

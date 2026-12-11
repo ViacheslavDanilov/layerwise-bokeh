@@ -432,10 +432,7 @@ function Stage({
   return (
     <div className="contents" onKeyDown={onKeyDown}>
       <header className="flex h-14 items-center justify-between gap-3 px-3 sm:px-4">
-        <span
-          aria-hidden
-          className="text-background/70 font-mono text-xs tabular-nums"
-        >
+        <span aria-hidden className="text-background/70 text-xs tabular-nums">
           {multiple ? `${index + 1} / ${items.length}` : null}
         </span>
         <div className="flex items-center gap-1">
@@ -462,10 +459,7 @@ function Stage({
               aria-label={`Zoom ${label}, show the whole picture`}
               aria-disabled={shown.zoom <= 1}
               onClick={() => shown.zoom > 1 && zoomTo(1, { x: 0, y: 0 }, true)}
-              className={cn(
-                STAGE_BUTTON,
-                "w-12 font-mono text-xs tabular-nums",
-              )}
+              className={cn(STAGE_BUTTON, "w-12 text-xs tabular-nums")}
             >
               {label}
             </button>
@@ -650,9 +644,13 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       open(id) {
         const entry = entries.current.get(id);
         if (!entry) return;
-        // The group in page order, however its members registered.
+        // Closed details still register their pictures. Page only through the ones exposed.
         const group = [...entries.current.values()]
-          .filter((other) => other.group === entry.group)
+          .filter(
+            (other) =>
+              other.group === entry.group &&
+              !other.element.closest("details:not([open])"),
+          )
           .sort((a, b) =>
             a.element.compareDocumentPosition(b.element) &
             Node.DOCUMENT_POSITION_FOLLOWING

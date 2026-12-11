@@ -122,7 +122,7 @@ export function useDivider() {
 }
 
 /** A white "Sharp" label top left of a frame and "Bokeh" top right, for any frame that shows both. */
-export function FrameLabels() {
+function FrameLabels() {
   return (
     <>
       <span
