@@ -2898,10 +2898,15 @@ test("stops both compare clips on the same frame, however long they played", asy
   // Both new files have frames to show; a slow runner takes a while to fetch them.
   for (const video of [videos.first(), videos.last()]) {
     await expect
-      .poll(() => video.evaluate((el: HTMLVideoElement) => el.readyState), {
-        timeout: 40_000,
-      })
-      .toBeGreaterThanOrEqual(3);
+      .poll(
+        () =>
+          video.evaluate(
+            (el: HTMLVideoElement) =>
+              `${el.readyState} network ${el.networkState} error ${el.error?.code ?? "none"} ${el.error?.message ?? ""} buffered ${el.buffered.length} src ${el.currentSrc} h264 ${el.canPlayType('video/mp4; codecs="avc1.640033"')}`,
+          ),
+        { timeout: 40_000 },
+      )
+      .toMatch(/^[34] /);
   }
   await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
   for (const played of [650, 917]) {
