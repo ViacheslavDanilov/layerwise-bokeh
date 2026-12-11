@@ -105,7 +105,11 @@ test("centers the film and caps its width at 736 pixels at 1440 by 900", async (
   await expect(film).toBeVisible();
   const box = (await player.boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(736);
-  expect(box.x + box.width / 2).toBeCloseTo(720, 0);
+  // Centered in the usable width, which a classic scrollbar narrows.
+  const usable = await page.evaluate(
+    () => document.documentElement.clientWidth,
+  );
+  expect(box.x + box.width / 2).toBeCloseTo(usable / 2, 0);
 
   await page.setViewportSize({ width: 360, height: 740 });
   const paragraph = (await abstract.locator("p").first().boundingBox())!;
