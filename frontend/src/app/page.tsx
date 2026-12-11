@@ -292,6 +292,10 @@ function HowItWorks() {
   const { diagram } = PIPELINE;
   return (
     <Section id="pipeline" title="Pipeline">
+      <div className="mb-10 grid gap-5 md:grid-cols-2 md:gap-12">
+        <p className={BODY}>{PIPELINE.stageA}</p>
+        <p className={BODY}>{PIPELINE.stageB}</p>
+      </div>
       <ScrollRegion
         label="Pipeline diagram, scrolls sideways on a narrow screen"
         className="mx-auto w-full max-w-[46rem]"
@@ -322,10 +326,6 @@ function HowItWorks() {
       <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
         Scroll sideways to see the whole diagram.
       </p>
-      <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-12">
-        <p className={BODY}>{PIPELINE.stageA}</p>
-        <p className={BODY}>{PIPELINE.stageB}</p>
-      </div>
     </Section>
   );
 }
