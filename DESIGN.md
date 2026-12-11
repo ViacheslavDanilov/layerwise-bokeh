@@ -326,7 +326,8 @@ compare video is the one place it is used.
 - The divider follows the pointer with no easing, and a drag started anywhere on the frame
   keeps working outside it. `touch-action: pan-y` leaves a vertical swipe to the page, and a
   touch moves nothing until it moves sideways or lifts, so a tap sets the divider where it
-  lands.
+  lands. Zoomed in, a drag on the frame moves the picture instead and the divider is taken by
+  its handle and a strip along its line (see **Compare zoom**).
 - Left and Right move 2 percent, Shift with an arrow or Page Up and Page Down 10 percent, Home
   and End go to the ends. Keyboard steps are instant. The focus ring shows on the circle.
 - It starts at 50 percent and keeps its box from the video's width and height.
@@ -406,6 +407,61 @@ takes the other along. Without it the pair stops up to a frame apart and a thing
 changes size as the divider crosses it. Both files and their posters are requested only within
 half a screen of the section after the page loads. The clip starts by itself while visible
 unless the visitor has paused it or asked for reduced motion.
+
+### Compare zoom
+
+The compare frame zooms from 1× to 4× so fine detail can be inspected. Both clips and both
+posters are one picture under one scale and shift, so the divider cuts the same point of the
+scene on each side. The divider, its handle, the labels, the control bar and the zoom control
+are not scaled: the divider stays at its screen column and clips the zoomed layers there, and
+its drag works at every zoom. The picture never leaves the frame uncovered, and at 1× it is
+the unzoomed picture, with no transform.
+
+The control is a small chip in the frame's bottom right corner, 8px from the right side and above
+the control bar, so it covers neither the labels nor the bar. It is fully rounded, Obsidian at
+55 percent over a light blur so it reads on a bright and on a dark frame, with 2px of padding and
+no border or shadow. It holds round buttons 28px across with white 14px icons, zoom out and zoom
+in, and it is quiet: it rests at 60 percent opacity and is whole while the pointer is over the
+frame or focus is inside it. Only once the frame is zoomed does a third button appear at the
+right, showing the level in 11px Geist at 80 percent white ("2.8×", never "1×"), and it takes
+the frame back to the whole. At 1× it is not rendered, so the keyboard has no dead stop. A button
+at its limit is `aria-disabled` at 40 percent, not `disabled`, so the focus stays where it was,
+and when the reset button goes the focus it had moves to zoom in. The group is `role="group"`
+named "Zoom", each button has an `aria-label` ("Zoom out", "Zoom in", "Show the whole frame,
+zoom now 2.8×"), and the group's `title` lists the gestures. A polite live region in the frame
+says "Zoom 2.8×" once the zoom has rested for 300ms, so a pinch is one announcement, and "Zoom
+1×, the whole frame" on the way back. The focus ring is 2px of white on the button, forced
+colors draw an outline for it and a border for the chip, and the chip is whole there.
+
+The 44px touch target is by hit area, not by looks. On a coarse pointer an invisible 44px box
+is centered on each 28px button and the gap widens to 16px so no two targets overlap; the chip
+is then 76px wide at 1× and at most 132px when zoomed. With a mouse the target is the button
+itself and the chip is at most 100px wide.
+
+- **Mouse.** Ctrl or Cmd with the wheel zooms about the pointer, and so does a trackpad's
+  pinch, which the browser reports as that wheel (Safari's own gesture events are handled the
+  same way). The plain wheel is never taken: it scrolls the page, zoomed or not. Zoomed in, a
+  drag on the picture moves it, with a grab and a grabbing cursor, and the picture follows the
+  hand with no easing. A double click goes between 1× and 2.5× about the pointer.
+- **Touch.** Two fingers pinch about their midpoint, and the second finger takes over from a
+  divider drag that the first had begun. One finger drags the picture, only while zoomed:
+  `touch-action` is `pan-y` at 1× so a swipe still scrolls the page, and `none` when zoomed. A
+  double tap goes between 1× and 2.5× like a double click.
+- **Keys.** `+` or `=` zooms in and `-` or `_` zooms out, a factor of the square root of 2 a
+  step, so four steps from 1× to 4×, and `0` shows the whole frame, from anywhere in the frame.
+  The browser's own zoom keys, with Ctrl, Cmd or Alt, are left alone. The arrows keep their
+  meanings: on the divider's handle they move the divider at any zoom, elsewhere in the player
+  they seek, and they move the picture only with a zoom button focused while zoomed, by 10 percent
+  of the frame, 30 with Shift. At 1× they are not the zoom's at all.
+- **Motion.** A button, a key or a double tap eases the change in 180ms with `cubic-bezier(0.23, 1, 0.32, 1)`
+  on the transform alone. A drag, a pinch and the wheel follow the hand at once, and with reduced
+  motion every change is instant. The transform is `translate3d()` and `scale()` from the top
+  left corner of a wrapper that holds a layer's poster and its videos, so the strength swap
+  does not know of it, and `will-change: transform` is set only while the picture moves and for
+  300ms after.
+- **Reset.** A change of the bokeh strength keeps the zoom and the part in view, since only the
+  clip on top is swapped. A new sequence, which remounts the video, and entering or leaving
+  fullscreen, which changes the frame's size and shape, take it back to 1×.
 
 ### Picture viewer
 

@@ -75,6 +75,11 @@ export function useDivider() {
     if (drag.current?.id === event.pointerId) drag.current = null;
   }
 
+  /** Lets go of a drag, for a second finger that has made it a pinch. */
+  function cancel() {
+    drag.current = null;
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const step = event.shiftKey ? LARGE_STEP : STEP;
     let next: number;
@@ -116,6 +121,7 @@ export function useDivider() {
       onPointerCancel: onPointerEnd,
       onLostPointerCapture: onPointerEnd,
     },
+    cancel,
     handleRef: handle,
     onHandleKeyDown: onKeyDown,
   };
