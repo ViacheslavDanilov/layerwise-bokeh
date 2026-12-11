@@ -2035,6 +2035,28 @@ test("describes the diagram and scrolls it in its own box on a phone", async ({
   expect(scrolls).toBe(true);
 });
 
+test("opens each section that explains something with text, never with a picture or a video", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // Results opens on a subheading and its table, and Dataset on its four numbers: data, not
+  // a picture. Every other section's first block is text.
+  for (const name of [
+    "Abstract",
+    "Pipeline",
+    "Layer-wise bokeh",
+    "Streams",
+    "Compare",
+  ]) {
+    const region = page.getByRole("region", { name, exact: true });
+    // The first of the section's paragraphs, pictures and videos, in page order, is a paragraph.
+    const first = await region.evaluate(
+      (section) => section.querySelector("p, img, video, figure, svg")?.tagName,
+    );
+    expect(first, name).toBe("P");
+  }
+});
+
 test("explains the pipeline stages, then layer-wise bokeh in a section of its own, and opens the real-frame appendix", async ({
   page,
 }) => {
@@ -2063,11 +2085,11 @@ test("explains the pipeline stages, then layer-wise bokeh in a section of its ow
       );
   expect(
     await inOrder([
-      overview,
       pipeline.getByText(PIPELINE.stageA, { exact: true }),
       pipeline.getByText(PIPELINE.stageB, { exact: true }),
+      overview,
     ]),
-  ).toEqual([PIPELINE.diagram.src, PIPELINE.stageA, PIPELINE.stageB]);
+  ).toEqual([PIPELINE.stageA, PIPELINE.stageB, PIPELINE.diagram.src]);
   expect(
     await inOrder([
       layerwise.getByText(PIPELINE.layers, { exact: true }),
