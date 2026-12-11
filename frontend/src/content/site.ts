@@ -238,22 +238,22 @@ function bokehByStrength(id: string) {
 /**
  * The compare clips, in the order the picker lists them: each the all_in_focus clip and the
  * bokeh clips of one sequence at strengths 4, 8, 16, 24 and 32, 80 frames at 24 per second,
- * 1024 by 1024, H.264 at CRF 12; the posters are their first frames. Only the chosen sequence
- * and strength are fetched.
+ * 2048 by 2048, H.264 at CRF 16; the posters are their first frames at 1024 by 1024. Only the
+ * chosen sequence and strength are fetched.
  *
  * The repository's own renderers generated these sequences. The blossom clip comes from the
  * full da2-large library, generated on the lab machine at layerwise-bokeh 2bef3f3 with
  * `python -m layerwise_bokeh.scenes.generate --library-root data/library/da2-large --count 8
  * --frames 80 --size 1024 --seed 0 --n-objects-min 2 --n-objects-max 4 --layers --bokeh
  * --bokeh-strength 16 --flow both --occlusion both`. Sequence 000N is seed N-1, and the blossom
- * is 0006 (seed 5), as the unscaled 1024-pixel frames.
+ * is 0006 (seed 5).
  *
  * The paper's night scene is seed 245 from the da2-large library of backend/data/library_demo,
  * at layerwise-bokeh 5c8a3e0 (#212): `python -m layerwise_bokeh.scenes.generate --library-root
  * data/library_demo/da2-large --count 1 --frames 80 --size 1024 --seed 245 --n-objects-min 2
- * --n-objects-max 2 --bokeh --bokeh-strength 16`, in 1024 by 1024 pixels. Its compare clips
- * are all 80 frames of all_in_focus and bokeh, unscaled, and the streams are its frame 60 in
- * the colors the demo gives them.
+ * --n-objects-max 2 --bokeh --bokeh-strength 16`. Its compare clips
+ * are all 80 frames of all_in_focus and bokeh, and the streams are its frame 60 in the colors
+ * the demo gives them, unscaled at 1024 by 1024 pixels.
  *
  * The dandelion is the paper's fine-14 (supplementary Fig. 3, row 2): the pool paper_test_v4,
  * in the library lib_on_dark, rebuilt on the lab machine, regenerated there from a copy of the
@@ -267,9 +267,16 @@ function bokehByStrength(id: string) {
  *
  * Strengths 4, 8, 24 and 32 re-run `scenes.generate` with the recorded arguments and only
  * `--bokeh-strength` changed: the night scene at 5c8a3e0, the blossom and the dandelion at
- * 2bef3f3. Each strength is the same sequence: for the night scene and the blossom, the
- * strength-16 re-renders match the shipped clips at 37 to 42 dB PSNR, a difference of the video
- * encoder's CRF loss only, so the shipped clips stand for strength 16.
+ * 2bef3f3. Each strength is the same sequence.
+ *
+ * The clips are 2048 by 2048 so the Compare zoom has detail to show. They are the same
+ * sequences with `--size 2048`, from a copy of the library in which the assets each sequence
+ * uses are doubled (RGB and alpha with a Lanczos filter, depth with a bicubic one), because the
+ * generator crops a background that is smaller than the frame instead of scaling it. The seeds
+ * pick the same assets, and the blur radius scales with the frame width. Frame 40 of each,
+ * scaled down to 1024, matches the earlier 1024-pixel clips at 34 to 40 dB PSNR. The
+ * foregrounds are 1024-pixel images, so they are used at about their own size, while the
+ * backgrounds, about 1080 pixels, are stretched and gain no detail.
  */
 export const COMPARE_CLIPS = [
   {
@@ -280,8 +287,8 @@ export const COMPARE_CLIPS = [
       poster: "/media/night-allinfocus-poster.webp",
     },
     bokehByStrength: bokehByStrength("night"),
-    width: 1024,
-    height: 1024,
+    width: 2048,
+    height: 2048,
     duration: 80 / 24,
     description:
       "The night scene's 80 frames, a woman with white hair against fireworks over a lake, sharp left of the divider and with bokeh right of it",
@@ -294,8 +301,8 @@ export const COMPARE_CLIPS = [
       poster: "/media/dandelion-allinfocus-poster.webp",
     },
     bokehByStrength: bokehByStrength("dandelion"),
-    width: 1024,
-    height: 1024,
+    width: 2048,
+    height: 2048,
     duration: 80 / 24,
     description:
       "A generated sequence of 80 frames, a dandelion seed head that grows as it moves toward the camera, against a dark stone arch, sharp left of the divider and with bokeh right of it",
@@ -308,8 +315,8 @@ export const COMPARE_CLIPS = [
       poster: "/media/blossom-allinfocus-poster.webp",
     },
     bokehByStrength: bokehByStrength("blossom"),
-    width: 1024,
-    height: 1024,
+    width: 2048,
+    height: 2048,
     duration: 80 / 24,
     description:
       "A generated sequence of 80 frames, three people in front of a blossoming tree, sharp left of the divider and with bokeh right of it",
