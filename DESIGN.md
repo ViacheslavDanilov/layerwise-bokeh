@@ -282,7 +282,8 @@ an outline inside its edge.
 The concept figure comes from `docs/diagrams/layered-bokeh.svg`. It shows three whole layers
 in far-to-near order and how a sharp edge shows through a blurred object in front. The site
 version embeds Geist subsets and uses labels of at least 11 pixels in its
-960-pixel viewBox.
+960-pixel viewBox. Its formula is set as mathematics in Newsreader, the variables italic and
+the operators upright, so the figure uses the page's two faces and no other.
 
 The overview and real-frame example use the diagram-design skill's editorial style. They use
 Paper White, Hairline panels, Geist for names and labels, and Spectral

@@ -208,7 +208,9 @@ changes, rerun both scripts and update the sizes and alt text in `site.ts`.
 
 The isometric `layered-bokeh.svg` comes from `docs/diagrams/layered-bokeh.svg` at the repository
 root. The site version embeds Geist subsets and raises the smallest labels to
-11 pixels.
+11 pixels. Its formula is set in Newsreader, italic for the variables and upright for the
+operators, both embedded as subsets of only the glyphs it uses: a character a subset lacks
+falls back to a system font, so a new label needs its glyphs added.
 
 ## Talking to the API
 
