@@ -1542,12 +1542,23 @@ test.describe("the compare frame's zoom", () => {
     const inside = await frameInside(frame);
     const layer = zoomLayers(page).first();
     await expect(layer).toHaveCSS("will-change", "auto");
+    // The promotion lasts as long as the ease, which a slow runner can outlast between two
+    // polls: the layer's style says every value it had.
+    await layer.evaluate((element) => {
+      const seen: string[] = [getComputedStyle(element).willChange];
+      (window as unknown as { seen: string[] }).seen = seen;
+      new MutationObserver(() =>
+        seen.push(getComputedStyle(element).willChange),
+      ).observe(element, { attributes: true, attributeFilter: ["style"] });
+    });
     await zoomButton(page, /^Zoom in$/).click();
     // A short ease out, on the transform only, and the layer is promoted while it moves.
     await expect(layer).toHaveCSS("transition-duration", "0.18s");
     await expect(layer).toHaveCSS("transition-property", "transform");
-    await expect(layer).toHaveCSS("will-change", "transform");
     await settledView(page);
+    expect(
+      await page.evaluate(() => (window as unknown as { seen: string[] }).seen),
+    ).toContain("transform");
     // Not for as long as it stays zoomed.
     await expect(layer).toHaveCSS("will-change", "auto");
     await page.mouse.move(inside.x + inside.width * 0.2, inside.y + 200);
