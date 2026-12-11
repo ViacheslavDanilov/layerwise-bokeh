@@ -724,7 +724,7 @@ export function Viewer({
     timeRef.current = at;
     videos.current.forEach((v) => {
       v.currentTime = at;
-      void v.play();
+      v.play().catch(() => {});
     });
   }
 
@@ -880,7 +880,7 @@ export function Viewer({
     setScrub(null);
     seekToFrame(nearest(position));
     videos.current.forEach((video, key) => {
-      if (playingRef.current) void video.play();
+      if (playingRef.current) video.play().catch(() => {});
       // A video with nothing loaded yet does not seek, and covers nothing.
       if (video.readyState === HTMLMediaElement.HAVE_NOTHING) return;
       video.addEventListener(
@@ -1255,7 +1255,7 @@ export function Viewer({
                       video.currentTime = lead
                         ? lead.currentTime
                         : timeRef.current;
-                      if (playingRef.current) void video.play();
+                      if (playingRef.current) video.play().catch(() => {});
                     }}
                     onTimeUpdate={(e) => {
                       // Only the lead reports, or the panes fight over the value.
