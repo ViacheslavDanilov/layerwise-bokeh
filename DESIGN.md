@@ -149,8 +149,8 @@ the BookOpen icon and Demo with the SlidersHorizontal icon, both at 16px, in two
 equal width. Both labels are always visible, so the pill's width and place are the same on both
 pages. A Hairline, fully rounded background sits behind the current link and slides to the
 other on a spring (stiffness 300, damping 26), a shared layout element of framer-motion. When
-a page opens, the pill springs in once, scaling from 0.9 to 1 as it fades in over 450ms with a
-slight overshoot, in CSS, so the pill is visible before any script runs. With reduced
+a page opens, the pill scales in once from 0.9 to 1 as it fades in, over 400ms on the hero's
+ease-out curve, in CSS, so the pill is visible before any script runs. With reduced
 motion there is no entrance and the background moves at once. The server render already puts
 the background behind the current page, so it does not flash on load. The current link is
 Obsidian, the other is Stone and turns Obsidian on hover, all in medium-weight Geist. Each link
@@ -239,7 +239,7 @@ hints and labels are centered. The stream captions and table captions stay left 
 ### Motion
 
 The hero enters once on load, rising 8px while it fades in over 400ms with an ease-out curve,
-and only where `prefers-reduced-motion` is not set. The header's navigation pill springs in
+and only where `prefers-reduced-motion` is not set. The header's navigation pill scales in
 once on load and its current-page background slides on a spring (see **Layout**), and the
 action buttons fill over 300ms; none of them moves under reduced motion. The compare video plays by itself while it
 is on screen, stays paused until asked under reduced motion, and can always be stopped. The

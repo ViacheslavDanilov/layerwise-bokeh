@@ -16,7 +16,7 @@ const loadFeatures = () =>
   import("@/components/site-nav-features").then((module) => module.default);
 
 /**
- * The site's two links, in the header the root layout renders once: a pill that springs in
+ * The site's two links, in the header the root layout renders once: a pill that scales in
  * when the page opens, with a background that slides to the current link. The links are real
  * `next/link` links with `aria-current`, and the background is drawn from the path the server
  * rendered, so nothing jumps. Both labels are always on screen, so the pill is the same

@@ -84,7 +84,7 @@ a border and `rounded-full`, and two `next/link` links, each with an icon (BookO
 SlidersHorizontal) and its label. The current link holds a `layoutId` span, the Hairline
 background, which framer-motion slides to the other link on a spring when the path changes.
 It is drawn from the pathname, so the server render is already right and nothing flashes. The
-pill itself springs in once (scale 0.9 to 1, with opacity) when the page opens, from the CSS
+pill itself scales in once (0.9 to 1, with opacity) when the page opens, from the CSS
 class `nav-enter` in `globals.css`, which reduced motion leaves out; `useReducedMotion` makes
 the background's slide instant. The columns stay equal and both labels
 always show, so the pill is the same width and in the same place on both routes: do not hide
