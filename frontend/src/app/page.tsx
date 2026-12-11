@@ -326,8 +326,14 @@ function HowItWorks() {
         <p className={BODY}>{PIPELINE.stageA}</p>
         <p className={BODY}>{PIPELINE.stageB}</p>
       </div>
+    </Section>
+  );
+}
 
-      <Subheading>Layer-wise bokeh</Subheading>
+/** The idea behind the renderer, in a section of its own: the concept, then real frames. */
+function LayerwiseBokeh() {
+  return (
+    <Section id="layerwise" title="Layer-wise bokeh">
       <p className={cn(COLUMN, BODY)}>{PIPELINE.layers}</p>
       <CaptionedPipelineFigure
         image={CONCEPT}
@@ -550,6 +556,7 @@ export default function HomePage() {
           <Hero />
           <Abstract />
           <HowItWorks />
+          <LayerwiseBokeh />
           <Streams />
           <Compare />
           <Results />

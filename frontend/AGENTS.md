@@ -214,8 +214,9 @@ A change to a clip or a still is checked at 1440 and 360 pixels: `pnpm build` an
 `pnpm start`, then the first-load transfer of `/` read from the network panel.
 
 The Pipeline section starts with `pipeline.svg` (912 by 836, capped at 46rem), followed by
-the Stage A and Stage B paragraphs in two columns on wide screens. The "Layer-wise bokeh"
-subheading and paragraph introduce `layered-bokeh.svg` (960 by 600, capped at 45rem).
+the Stage A and Stage B paragraphs in two columns on wide screens. "Layer-wise bokeh" is a
+section of its own (an `h2`, the sections' level), because Pipeline has no subsection to pair
+it with; its paragraph introduces `layered-bokeh.svg` (960 by 600, capped at 45rem).
 The "The same on real frames" disclosure starts closed and holds `layers.svg` (960 by 544,
 capped at 56rem). Both bokeh figures have captions. Each figure is centered, keeps a 45rem
 minimum width inside its scroll box, and belongs to the `figures` viewer group.
