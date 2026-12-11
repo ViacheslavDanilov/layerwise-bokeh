@@ -480,6 +480,45 @@ test("sizes the link buttons for touch, as pills", async ({ page }) => {
   }
 });
 
+test("gives the same thing one icon, and every button the same cursor and slide", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const icon = (link: Locator) =>
+    link
+      .locator("svg")
+      .evaluateAll((svgs) =>
+        svgs.map((svg) => [...svg.classList].find((c) => /^lucide-/.test(c))),
+      );
+  const navDemo = page
+    .getByRole("banner")
+    .getByRole("navigation", { name: "Site" })
+    .getByRole("link", { name: "Demo" });
+  const buttonDemo = page
+    .getByRole("main")
+    .getByRole("link", { name: "Demo", exact: false })
+    .first();
+  // The Demo button holds its arrow and its own icon: the nav's Demo icon is the second.
+  expect(await icon(navDemo)).toContain("lucide-play");
+  expect(await icon(buttonDemo)).toContain("lucide-play");
+
+  const copy = page.getByRole("main").getByRole("button", { name: "Copy" });
+  const code = page
+    .getByRole("main")
+    .getByRole("link", { name: /^Code/ })
+    .first();
+  const feel = (button: Locator) =>
+    button.evaluate((element) => {
+      const fill = element.querySelector(":scope > span[aria-hidden]")!;
+      return {
+        cursor: getComputedStyle(element).cursor,
+        slide: getComputedStyle(fill).transitionDuration,
+      };
+    });
+  expect(await feel(copy)).toEqual(await feel(code));
+  expect((await feel(copy)).cursor).toBe("pointer");
+});
+
 /** The pieces of an action button: its filling circle and the two icons over it. */
 const parts = (button: Locator) => ({
   fill: button.locator(":scope > span[aria-hidden]").first(),

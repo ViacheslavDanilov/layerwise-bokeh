@@ -1,15 +1,9 @@
-import {
-  ChevronDown,
-  CodeXml,
-  Database,
-  FileText,
-  type LucideIcon,
-  Play,
-} from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import "@fontsource-variable/newsreader/opsz.css";
 import { CitationBlock } from "@/components/home/citation-block";
+import { ICONS } from "@/components/site-icons";
 import { CompareClips } from "@/components/home/compare-clips";
 import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { ResultsTable } from "@/components/home/results-table";
@@ -106,10 +100,10 @@ function Subheading({
 
 /** What each link is about, shown in the button once its slider fills the pill. */
 const LINK_ICONS: Record<(typeof LINKS)[number]["id"], LucideIcon> = {
-  demo: Play,
-  paper: FileText,
-  code: CodeXml,
-  dataset: Database,
+  demo: ICONS.demo,
+  paper: ICONS.paper,
+  code: ICONS.code,
+  dataset: ICONS.dataset,
 };
 
 /** The links that have a URL: a missing one never renders a dead button. */
@@ -122,19 +116,9 @@ function link(id: (typeof LINKS)[number]["id"]) {
 }
 
 /** A link of the page as a button: Demo stays in the tab, the rest open a new one. */
-function LinkButton({
-  entry,
-  primary,
-}: {
-  entry: (typeof SHOWN)[number];
-  primary?: boolean;
-}) {
+function LinkButton({ entry }: { entry: (typeof SHOWN)[number] }) {
   return (
-    <ActionLink
-      href={entry.href}
-      icon={LINK_ICONS[entry.id]}
-      variant={primary ? "filled" : "outline"}
-    >
+    <ActionLink href={entry.href} icon={LINK_ICONS[entry.id]}>
       {entry.label}
     </ActionLink>
   );
@@ -211,7 +195,7 @@ function Hero() {
       <ul className="mt-8 flex flex-wrap justify-center gap-3">
         {SHOWN.map((entry) => (
           <li key={entry.id}>
-            <LinkButton entry={entry} primary={entry.id === "demo"} />
+            <LinkButton entry={entry} />
           </li>
         ))}
       </ul>
@@ -481,7 +465,7 @@ function Dataset() {
       <ul className="mt-10 flex flex-wrap justify-center gap-3">
         {dataset ? (
           <li>
-            <LinkButton entry={dataset} primary />
+            <LinkButton entry={dataset} />
           </li>
         ) : null}
         {code ? (

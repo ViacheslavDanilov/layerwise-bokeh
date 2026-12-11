@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ICONS } from "@/components/site-icons";
 import { ActionButton } from "@/components/ui/action-button";
 
 /** How long the status text stays after a press. */
@@ -55,8 +55,7 @@ export function CitationBlock({ text }: { text: string }) {
             {status}
           </span>
           <ActionButton
-            variant="outline"
-            icon={status === COPIED ? Check : Copy}
+            icon={status === COPIED ? ICONS.copied : ICONS.copy}
             onClick={copy}
           >
             Copy

@@ -88,6 +88,13 @@
     scrollbar-gutter: stable;
   }
 
+  /* Tailwind 4 leaves a button's cursor as the arrow; every enabled button shows the hand. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="radio"] {
+    cursor: pointer;
+  }
+
   body {
     font-family: var(--font-sans);
   }

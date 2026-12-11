@@ -82,20 +82,19 @@ section, and the BibTeX's Copy button are one component, `ui/action-button.tsx`,
 rounded pill, 44px tall, with a 1px border, 14px medium text, 20px of padding at its right and
 a 36px circle at its left that holds a 16px right arrow, the same on every button, including
 the ones that open a new tab.
-Filled, for Demo and Dataset in its section, is an Obsidian pill with a Pure White circle and
-white text. Outline, for Code, Paper, Dataset in the hero and Copy, is a Pure White pill with
-a Hairline border and an Obsidian circle.
+Every action button, Demo included, is a Pure White pill with a Hairline border and an
+Obsidian circle; there is no filled variant, so no button is darker than the others.
 
 With the pointer over a button or the keyboard on it, the circle grows over 300ms to fill the
 pill, the arrow leaves at the right, the button's own icon comes in from the left and the
 label changes to the other tone, so it stays legible. The icons are Play for Demo, CodeXml
 for Code (lucide has no brand marks), Database for Dataset, FileText for Paper, and Copy for
 Copy, which becomes Check once the BibTeX is copied. Only CSS does this: there is no state and
-no script, and `hover` applies only where a pointer can hover. A press moves a button down 1px.
-With reduced motion every change is instant and a press does not move it. The focus ring is
+no script, and `hover` applies only where a pointer can hover. A press dips the
+button's opacity to 0.8 and moves nothing. With reduced motion every change is instant. The focus ring is
 the 3px Obsidian ring at half opacity, and nothing around the buttons clips it. The Compare
-section's clip picker is not one of these: it chooses, as a set, and keeps the filled and
-outline 6px buttons above.
+section's clip picker is not one of these: it chooses, as a set, and keeps its own
+6px buttons.
 
 ### Inputs, Selects, and Sliders
 
@@ -145,7 +144,7 @@ Nothing page-specific sits in it.
 
 The pill is a fully rounded container in Pure White with a 1px Hairline border, 4px of
 padding and no shadow, adapted from 21st.dev's bottom nav bar. It holds two links, Project with
-the BookOpen icon and Demo with the SlidersHorizontal icon, both at 16px, in two columns of
+the BookOpen icon and Demo with the Play icon, the same as the Demo button, both at 16px, in two columns of
 equal width. Both labels are always visible, so the pill's width and place are the same on both
 pages. A Hairline, fully rounded background sits behind the current link and slides to the
 other on a spring (stiffness 300, damping 26), a shared layout element of framer-motion. When
@@ -215,8 +214,7 @@ as `--font-display`, which makes the `font-display` utility.
   640px up. Spacing separates; there are no cards and no shadows, and nothing sits inside a
   bordered box except a figure and the BibTeX.
 - The hero is centered. Its order is title, authors with superscript affiliation numbers,
-  affiliations, and the action buttons (see **Action Buttons**), with Demo filled and the rest
-  outlined. It has
+  affiliations, and the action buttons (see **Action Buttons**), all alike. It has
   40px of vertical padding, or 56px from 640px up. An affiliation is printed as its name, then
   its city and country, such as "Huawei (Nice, France)".
 - The page runs in this order: the hero, Abstract (with the film), Pipeline, Streams, Compare,

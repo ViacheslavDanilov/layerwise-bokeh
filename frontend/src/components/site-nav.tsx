@@ -1,14 +1,14 @@
 "use client";
 
 import { LazyMotion, m, useReducedMotion } from "framer-motion";
-import { BookOpen, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ICONS } from "@/components/site-icons";
 import { cn } from "@/lib/utils";
 
 const PAGES = [
-  { href: "/", label: "Project", icon: BookOpen },
-  { href: "/demo", label: "Demo", icon: SlidersHorizontal },
+  { href: "/", label: "Project", icon: ICONS.project },
+  { href: "/demo", label: "Demo", icon: ICONS.demo },
 ] as const;
 
 /** Fetched after the page, so the library stays out of the first load of both routes. */
