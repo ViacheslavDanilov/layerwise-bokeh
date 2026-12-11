@@ -191,23 +191,26 @@ export function CompareVideo({
   }
 
   /**
-   * The incoming clip replaces the one on screen once it has a frame, is not seeking and is
-   * at the clock's time: it is checked after every event that could make it so.
+   * The incoming clip replaces the one on screen once it has a frame. Paused, it waits until it
+   * is on the clock's own frame, so a paused swap never shows a jump. Playing, it takes over at
+   * once, put on the clock's time: a playing clock moves on during every seek, so the clip
+   * would never catch it, and the drift check keeps it in step from then on, as it does any
+   * follower. It is checked after every event that could make it ready, and after a play.
    */
   function takeOver() {
     const clock = sharpVideo.current;
     const next = incomingVideo.current;
     if (!clock || !next || !incoming) return;
-    if (next.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || next.seeking) {
-      return;
-    }
-    // The scrubber moved the clock while the clip was fetched. A playing clock moves on
-    // during every seek, so then a frame and a half is near enough: the drift check does the
-    // rest, as it does for any follower.
-    const near = clock.paused ? SAME : DRIFT;
-    if (Math.abs(next.currentTime - clock.currentTime) > near) {
-      next.currentTime = clock.currentTime;
-      return;
+    if (next.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+    if (clock.paused) {
+      if (next.seeking) return;
+      // The scrubber moved the clock while the clip was fetched.
+      if (Math.abs(next.currentTime - clock.currentTime) > SAME) {
+        next.currentTime = clock.currentTime;
+        return;
+      }
+    } else {
+      follow(clock, next);
     }
     setReady((was) => ({ ...was, bokeh: true }));
     setOnScreen(incoming);
@@ -220,6 +223,7 @@ export function CompareVideo({
     if (play) {
       gate.choose("play");
       playBoth(sharpVideo.current, bokehVideo.current);
+      takeOver();
     } else {
       gate.choose("pause");
       pauseBoth(sharpVideo.current, bokehVideo.current);
@@ -326,6 +330,7 @@ export function CompareVideo({
                 : takeOver
             }
             onSeeked={index === 0 ? undefined : takeOver}
+            onCanPlay={index === 0 ? undefined : takeOver}
             className={cn(layer, (index > 0 || !ready.bokeh) && "opacity-0")}
             style={clipPath}
           />

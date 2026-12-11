@@ -1280,6 +1280,10 @@ test("swaps the bokeh clip while it plays, and keeps playing on one clock", asyn
 test("keeps a play or pause pressed during a strength swap", async ({
   page,
 }) => {
+  // A slow machine, as CI's two cores are: a swap while playing must not wait for the new clip
+  // to catch a moving clock.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   // Each chosen clip is held back until the test lets it through.
   const gates = new Map<string, () => void>();
   const opened = new Map(
