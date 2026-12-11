@@ -179,6 +179,18 @@ test("links only to what exists", async ({ page }) => {
   }
 });
 
+test("keeps the link buttons in the hero row only", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const dataset = page.getByRole("region", { name: "Dataset" });
+  await expect(dataset.getByRole("link")).toHaveCount(0);
+  await expect(dataset.getByRole("button")).toHaveCount(0);
+  for (const { label, href } of LINKS) {
+    if (href === null) continue;
+    await expect(main.getByRole("link", { name: named(label) })).toHaveCount(1);
+  }
+});
+
 test("opens every external link in a new tab, and the demo in the same one", async ({
   page,
 }) => {
@@ -188,7 +200,6 @@ test("opens every external link in a new tab, and the demo in the same one", asy
     if (href === null) continue;
     const links = main.getByRole("link", { name: named(label) });
     const external = href.startsWith("http");
-    // The hero and the Dataset section both have a Dataset and a Code button.
     expect(await links.count()).toBeGreaterThan(0);
     for (const link of await links.all()) {
       if (external) {
@@ -492,8 +503,7 @@ test("moves the nav indicator at once when motion is reduced", async ({
 test("sizes the link buttons for touch, as pills", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
-  // The hero's and the Dataset section's buttons are all 44 px tall, and the Copy button
-  // beside the BibTeX is too.
+  // The hero's buttons are all 44 px tall, and the Copy button beside the BibTeX is too.
   const buttons: Locator[] = [];
   for (const { label, href } of LINKS) {
     if (href === null) continue;
@@ -502,7 +512,7 @@ test("sizes the link buttons for touch, as pills", async ({ page }) => {
     );
   }
   buttons.push(main.getByRole("button", { name: "Copy" }));
-  expect(buttons.length).toBeGreaterThanOrEqual(5);
+  expect(buttons.length).toBeGreaterThanOrEqual(4);
   for (const button of buttons) {
     expect((await button.boundingBox())!.height).toBeCloseTo(44, 0);
     // A pill: its radius is more than half its height.
@@ -646,15 +656,8 @@ test.describe("a link with no address yet", () => {
     }
   });
 
-  test("is left out of the Dataset section's buttons and the structured data", async ({
-    page,
-  }) => {
+  test("is left out of the structured data", async ({ page }) => {
     await page.goto("/");
-    await expect(
-      page
-        .getByRole("region", { name: "Dataset" })
-        .getByText(label, { exact: true }),
-    ).toHaveCount(0);
     const ld = JSON.parse(
       (await page.locator('script[type="application/ld+json"]').textContent())!,
     );

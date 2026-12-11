@@ -106,14 +106,10 @@ const LINK_ICONS: Record<(typeof LINKS)[number]["id"], LucideIcon> = {
   dataset: ICONS.dataset,
 };
 
-/** The links that have a URL: the Dataset section and the structured data use only these. */
+/** The links that have a URL: the structured data lists only these. */
 const SHOWN = LINKS.flatMap(({ id, label, href }) =>
   href === null ? [] : [{ id, label, href }],
 );
-
-function link(id: (typeof LINKS)[number]["id"]) {
-  return SHOWN.find((entry) => entry.id === id);
-}
 
 /**
  * A link of the page as a button: Demo stays in the tab, the rest open a new one. A link with
@@ -452,8 +448,6 @@ function Results() {
 }
 
 function Dataset() {
-  const dataset = link("dataset");
-  const code = link("code");
   return (
     <Section id="dataset" title="Dataset">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
@@ -476,18 +470,6 @@ function Dataset() {
         <p className={BODY}>{DATASET.split}</p>
         <p className={BODY}>{DATASET.streams}</p>
       </div>
-      <ul className="mt-10 flex flex-wrap justify-center gap-3">
-        {dataset ? (
-          <li>
-            <LinkButton entry={dataset} />
-          </li>
-        ) : null}
-        {code ? (
-          <li>
-            <LinkButton entry={code} />
-          </li>
-        ) : null}
-      </ul>
     </Section>
   );
 }

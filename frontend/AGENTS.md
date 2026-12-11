@@ -132,7 +132,7 @@ dataset facts and the citation. The page renders from it, so a number or a name 
 in a component. Each block's comment names its source in the paper repository, and a changed
 number there is a one-line change here. A link with `href: null` is not a link: the hero
 shows it as a muted "Soon" placeholder in its place in the row (the Paper button, until the
-paper has an address), and the Dataset section and the JSON-LD leave it out. Giving it a URL
+paper has an address), and the JSON-LD leaves it out. Giving it a URL
 turns it into a normal button with no other edit.
 
 The hero contains the title, authors, affiliations, and link buttons. The Abstract follows

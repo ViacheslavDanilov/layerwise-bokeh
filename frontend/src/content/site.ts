@@ -29,8 +29,8 @@ export const AUTHORS: Author[] = [
 
 /**
  * The hero's links, in the order of the row. A link with no URL yet, `href: null`, keeps its
- * place as a "Soon" placeholder that is not a link, and the Dataset section and the structured
- * data leave it out. Setting its URL makes it a normal button: nothing else changes.
+ * place as a "Soon" placeholder that is not a link, and the structured data leaves it out.
+ * Setting its URL makes it a normal button: nothing else changes.
  */
 export const LINKS: {
   id: "demo" | "paper" | "code" | "dataset";
