@@ -255,9 +255,11 @@ function bokehByStrength(id: string) {
  * in the library lib_on_dark, rebuilt on the lab machine, regenerated there from a copy of the
  * sources at layerwise-bokeh 2bef3f3 with `python -m layerwise_bokeh.scenes.generate
  * --library-root lib_on_dark --count 1 --frames 80 --size 1024 --seed 2000083 --n-objects-min 1
- * --n-objects-max 2 --split all --bokeh --bokeh-strength 16`. Its all_in_focus frame 14 matches
- * the paper's pool PNG to within one level. The seed head's cutout has a straight diagonal cut
- * on its lower right, in every clip and at every strength, as in the paper's figure.
+ * --n-objects-max 2 --split all --bokeh --bokeh-strength 16`. The paper's pool has 24 frames,
+ * so the clip's frames fall at other times: the same seed and library with `--frames 24` give
+ * an all_in_focus frame 14 that matches the pool's PNG to within one level. The seed head's
+ * cutout has a straight diagonal cut on its lower right, in every clip and at every strength,
+ * as in the paper's figure.
  *
  * Strengths 4, 8, 24 and 32 re-run `scenes.generate` with the recorded arguments and only
  * `--bokeh-strength` changed: the night scene at 5c8a3e0, the blossom and the dandelion at
