@@ -82,6 +82,12 @@
     @apply bg-background text-foreground;
   }
 
+  /* The scrollbar's width is reserved on every page, so the header does not move when one
+     page scrolls and the other does not. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     font-family: var(--font-sans);
   }

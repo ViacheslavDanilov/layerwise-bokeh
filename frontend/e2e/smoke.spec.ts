@@ -19,6 +19,27 @@ const E2E_SIZE = 256;
 const demoToolbar = (page: Page) =>
   page.getByRole("group", { name: "Demo toolbar" });
 
+/**
+ * The scrollbar's gutter, which every page reserves (`scrollbar-gutter: stable`): a window's
+ * width less the width the page lays out in. It is 15 px in Chromium with classic scrollbars,
+ * and 0 where they overlay the page. A test that sets a window width to get a work area of a
+ * given width adds it.
+ */
+const gutterWidth = (page: Page) =>
+  page.evaluate(
+    () =>
+      window.innerWidth -
+      document.documentElement.getBoundingClientRect().width,
+  );
+
+/** How far the page runs past the width it lays out in, sideways. */
+const sidewaysOverflow = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.getBoundingClientRect().width,
+  );
+
 /** Open the page once its library is ready to generate, with the size the tests use. */
 async function openPage(page: Page) {
   await page.goto("/demo");
@@ -1689,7 +1710,7 @@ test("lines up the controls under six narrow panes", async ({ page }) => {
         el.getBoundingClientRect().height /
         parseFloat(getComputedStyle(el).lineHeight);
       const wholeNow = whole();
-      el.style.maxWidth = `${el.clientWidth - margin}px`;
+      el.style.maxWidth = `${el.getBoundingClientRect().width - margin}px`;
       const slack = whole();
       el.style.maxWidth = "";
       return { whole: wholeNow, lines, slack };
@@ -1724,11 +1745,7 @@ async function columnEdges(page: Page) {
     transport: await edges(
       page.getByRole("button", { name: "Play" }).locator("xpath=.."),
     ),
-    overflow: await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    ),
+    overflow: await sidewaysOverflow(page),
   };
 }
 
@@ -2982,8 +2999,10 @@ test("keeps the transport on one line wherever the work area allows", async ({
     await page.getByRole("button", { name: `Close ${name} pane` }).click();
   const pane = page.locator("[data-pane-view]");
   await expect(pane).toHaveCount(1);
+  // The work area is a window's width less the sidebar, the padding and the gutter.
+  const gutter = await gutterWidth(page);
   const sizeAt = async (width: number) => {
-    await page.setViewportSize({ width, height: 760 });
+    await page.setViewportSize({ width: width + gutter, height: 760 });
     await expect.poll(layout).toEqual({ lines: 1, overflow: 0 });
     // Settled: the same height twice, a quarter of a second apart.
     let height = 0;
@@ -3246,6 +3265,12 @@ for (const route of ["/", "/demo"]) {
   test(`${route} does not overflow a phone's width`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(route);
+    // A phone's 360 px is the width the page lays out in, which a classic scrollbar's
+    // gutter narrows, so the window is that much wider.
+    await page.setViewportSize({
+      width: 360 + (await gutterWidth(page)),
+      height: 740,
+    });
     const header = page.getByRole("banner");
     const nav = header.getByRole("navigation", { name: "Site" });
     await header.getByRole("link", { name: "LayerWise" }).focus();
@@ -3263,7 +3288,7 @@ for (const route of ["/", "/demo"]) {
     // At 360 px the pill with its labels is the tightest fit: it keeps the header's padding.
     const pill = (await nav.boundingBox())!;
     const usable = await page.evaluate(
-      () => document.documentElement.clientWidth,
+      () => document.documentElement.getBoundingClientRect().width,
     );
     expect(usable - (pill.x + pill.width)).toBeCloseTo(24, 0);
     const toolbar = demoToolbar(page);
@@ -3275,11 +3300,6 @@ for (const route of ["/", "/demo"]) {
     } else {
       await expect(toolbar).toHaveCount(0);
     }
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   });
 }

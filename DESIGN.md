@@ -138,10 +138,11 @@ is 36px tall, and 44px where the pointer is coarse, so a touch screen keeps its 
 and a mouse keeps the header low. An Obsidian outline sits outside a link on keyboard focus. The links are
 navigation, not tabs, and the current one carries `aria-current="page"`. The labels show down
 to 360px and are visually hidden below it, where the icons stay and the links keep their names.
-Where scrollbars take space (a classic scrollbar, not macOS overlay ones), the page that
-scrolls draws the header one scrollbar width to the left of the page that does not. A stable
-gutter would cure it but takes that width from the Demo's work area, which the Demo's layout
-tests do not allow.
+The root keeps a stable scrollbar gutter (`scrollbar-gutter: stable`), so the header does not
+move: without it, where scrollbars take space (a classic scrollbar, not a macOS overlay one),
+the page that scrolls would draw the header one scrollbar width to the left of the page that
+does not. The price is paid in the Demo, whose work area is that much narrower where scrollbars
+take space (15px in Chromium, nothing with an overlay scrollbar).
 
 The Demo toolbar sits directly below the shared header, with the same horizontal padding. It
 is a row 28px high from 1024px up, with no rule and no gap; below that it gains 8px above and
