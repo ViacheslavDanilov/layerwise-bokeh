@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import "@fontsource/instrument-serif/latin-400.css";
 import { CitationBlock } from "@/components/home/citation-block";
-import { CompareSlider } from "@/components/home/compare-slider";
-import { CompareVideo } from "@/components/home/compare-video";
+import { CompareClips } from "@/components/home/compare-clips";
 import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { LoopVideo } from "@/components/home/loop-video";
 import { ResultsTable } from "@/components/home/results-table";
 import { ScrollRegion } from "@/components/home/scroll-region";
 import { VideoPlayer } from "@/components/home/video-player";
-import { SiteNav } from "@/components/site-nav";
+import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import {
   ABSTRACT,
   AFFILIATIONS,
   AUTHORS,
   CITATION,
+  COMPARE_CLIPS,
+  COMPARE_HANDLE_LABEL,
   COMPARE_INTRO,
-  COMPARE_VIDEO,
   COMPARISON,
   DATASET,
   FILM,
@@ -26,8 +25,6 @@ import {
   LAYERS,
   LINKS,
   PIPELINE,
-  SLIDERS,
-  SLIDERS_IMAGE,
   SPEED,
   STREAMS,
   STREAMS_FULL,
@@ -47,7 +44,9 @@ export const metadata: Metadata = {
 /** The width of figures and tables; the reading column is narrower (see DESIGN.md). */
 const WIDE = "mx-auto w-full max-w-[68rem] px-6";
 const COLUMN = "mx-auto max-w-[42rem]";
-const BODY = "text-[1.0625rem] leading-[1.7] text-pretty";
+const TEXT = "text-[1.0625rem] leading-[1.7]";
+/** Body text is justified and hyphenated, as on the author's personal site. */
+const BODY = cn(TEXT, "text-justify hyphens-auto");
 
 function Section({
   id,
@@ -89,13 +88,20 @@ function LinkButton({
     "h-10 px-5 text-sm",
     className,
   );
+  // An internal link stays in the tab; an external one opens a new tab, and says so.
   return href.startsWith("/") ? (
     <Link href={href} className={classes}>
       {children}
     </Link>
   ) : (
-    <a href={href} className={classes}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={classes}
+    >
       {children}
+      <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }
@@ -175,7 +181,7 @@ function Hero() {
             <sup className="mr-1 text-[0.7em]" aria-hidden>
               {index + 1}
             </sup>
-            {affiliation.name}, {affiliation.country}
+            {affiliation.name}, {affiliation.place}
           </li>
         ))}
       </ol>
@@ -190,7 +196,12 @@ function Hero() {
         ))}
       </ul>
 
-      <p className={cn(BODY, "mx-auto mt-9 max-w-[38rem] sm:text-lg")}>
+      <p
+        className={cn(
+          TEXT,
+          "mx-auto mt-9 max-w-[38rem] text-pretty sm:text-lg",
+        )}
+      >
         {SUMMARY}
       </p>
 
@@ -207,55 +218,24 @@ function Hero() {
   );
 }
 
-function Film() {
-  return (
-    <Section id="film" title="Film">
-      <p className={cn(COLUMN, BODY, "mb-10 text-center")}>{FILM.text}</p>
-      <VideoPlayer
-        src={FILM.video}
-        poster={FILM.poster}
-        width={FILM.width}
-        height={FILM.height}
-        duration={FILM.duration}
-        hasAudio
-        label={FILM.label}
-        subject="the film"
-      />
-      <details className="group mx-auto mt-8 max-w-[42rem]">
-        <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
-          Transcript of the voice-over
-          <ChevronDown
-            aria-hidden
-            className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-          />
-        </summary>
-        <ol className="mt-6 space-y-3">
-          {FILM.transcript.map((line) => (
-            <li key={line.at} className="flex gap-4">
-              <span className="text-muted-foreground w-10 shrink-0 pt-0.5 text-right font-mono text-xs tabular-nums">
-                {Math.floor(line.at / 60)}:
-                {String(line.at % 60).padStart(2, "0")}
-              </span>
-              <span className="text-[0.9375rem] leading-relaxed text-pretty">
-                {line.text}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </details>
-    </Section>
-  );
-}
-
 function Abstract() {
   return (
-    <Section id="overview" title="Overview">
+    <Section id="abstract" title="Abstract">
       <div className={cn(COLUMN, "space-y-5")}>
         {ABSTRACT.map((paragraph) => (
           <p key={paragraph} className={BODY}>
             {paragraph}
           </p>
         ))}
+      </div>
+      <div className="mt-12 sm:mt-14">
+        <VideoPlayer
+          src={FILM.video}
+          poster={FILM.poster}
+          width={FILM.width}
+          height={FILM.height}
+          label={FILM.label}
+        />
       </div>
     </Section>
   );
@@ -321,7 +301,7 @@ function HowItWorks() {
         <figcaption
           className={cn(
             COLUMN,
-            "text-muted-foreground mt-4 text-center text-[0.9375rem] leading-relaxed text-pretty",
+            "text-muted-foreground mt-4 text-justify text-[0.9375rem] leading-relaxed hyphens-auto",
           )}
         >
           {LAYERS.caption}
@@ -338,7 +318,7 @@ function HowItWorks() {
 function Streams() {
   return (
     <Section id="streams" title="Streams">
-      <p className={cn(COLUMN, BODY, "mb-10 text-center")}>{STREAMS_INTRO}</p>
+      <p className={cn(COLUMN, BODY, "mb-10")}>{STREAMS_INTRO}</p>
       <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {STREAMS.map((stream) => (
           <li key={stream.id}>
@@ -382,34 +362,12 @@ function Streams() {
 function Compare() {
   return (
     <Section id="compare" title="Compare">
-      <p className={cn(COLUMN, BODY, "mb-10 text-center")}>{COMPARE_INTRO}</p>
-      <CompareVideo
-        sharp={COMPARE_VIDEO.sharp}
-        bokeh={COMPARE_VIDEO.bokeh}
-        width={COMPARE_VIDEO.width}
-        height={COMPARE_VIDEO.height}
-        duration={COMPARE_VIDEO.duration}
-        label={COMPARE_VIDEO.label}
-        handleLabel={COMPARE_VIDEO.handleLabel}
+      <p className={cn(COLUMN, BODY, "mb-10")}>{COMPARE_INTRO}</p>
+      <CompareClips
+        clips={COMPARE_CLIPS}
+        handleLabel={COMPARE_HANDLE_LABEL}
         className="mx-auto max-w-[max(20rem,min(44rem,calc(100svh-16rem)))]"
       />
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        {SLIDERS.map((pair, index) => (
-          <CompareSlider
-            key={pair.id}
-            sharp={pair.sharp}
-            bokeh={pair.bokeh}
-            alt={pair.alt}
-            label={`Compare sharp and bokeh, example ${index + 1} of ${SLIDERS.length}`}
-            width={SLIDERS_IMAGE.width}
-            height={SLIDERS_IMAGE.height}
-            zoom={{
-              group: pair.id,
-              label: `Open the sharp and bokeh frames full size, example ${index + 1} of ${SLIDERS.length}`,
-            }}
-          />
-        ))}
-      </div>
     </Section>
   );
 }
@@ -505,7 +463,7 @@ function Footer() {
   return (
     <footer className="border-border border-t">
       <p className="text-muted-foreground mx-auto max-w-[68rem] px-6 py-8 text-center text-sm text-balance">
-        {AFFILIATIONS.map((a) => `${a.name}, ${a.country}`).join("; ")}.{" "}
+        {AFFILIATIONS.map((a) => `${a.name}, ${a.place}`).join("; ")}.{" "}
         {DATASET.noncommercial}{" "}
         <Link
           href="/demo"
@@ -551,13 +509,9 @@ export default function HomePage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
-        <header className="border-border flex items-baseline justify-between border-b px-6 py-4">
-          <span className="text-lg font-medium tracking-tight">LayerWise</span>
-          <SiteNav />
-        </header>
+        <SiteHeader />
         <main className="flex-1">
           <Hero />
-          <Film />
           <Abstract />
           <HowItWorks />
           <Streams />

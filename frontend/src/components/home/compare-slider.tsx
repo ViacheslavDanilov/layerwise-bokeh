@@ -8,8 +8,6 @@ import {
   useState,
 } from "react";
 import { ChevronsLeftRight } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { ZoomButton } from "./image-viewer";
 
 const clamp = (value: number) => Math.min(100, Math.max(0, value));
 
@@ -20,12 +18,12 @@ const LARGE_STEP = 10;
 /** Half of the handle's 44 px hit area, so the handle stays whole at either end. */
 const HANDLE_INSET = "22px";
 
-/** The frame both compare pieces share: a hairline box that takes a drag anywhere on it. */
+/** The frame of a compare video: a hairline box that takes a drag anywhere on it. */
 export const DIVIDER_FRAME =
   "border-border relative w-full cursor-ew-resize touch-pan-y overflow-hidden rounded-md border bg-white select-none";
 
 /**
- * The divider's position and its handlers, for a frame in which one picture lies over another
+ * The divider's position and its handlers, for a frame in which one video lies over another
  * and is clipped at a vertical line. Drag anywhere on the frame, or focus the handle and use
  * the keyboard. Put `frameRef` and `frameHandlers` on the frame, and give `Divider` the
  * handle's `handleRef` and `onHandleKeyDown`.
@@ -144,7 +142,7 @@ export function FrameLabels() {
 }
 
 /**
- * The part of a compare frame that does not move with the pictures: the two labels, the 4 px
+ * The part of a compare frame that does not move with the videos: the two labels, the 4 px
  * divider line, and the handle that carries `role="slider"`. The clip itself is the
  * caller's, from `position`.
  */
@@ -157,7 +155,7 @@ export function Divider({
   position: number;
   handleRef: RefObject<HTMLDivElement | null>;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  /** Names the handle, so two dividers on a page do not sound the same. */
+  /** Names the handle. */
   label: string;
 }) {
   const value = Math.round(position);
@@ -191,96 +189,5 @@ export function Divider({
         </span>
       </div>
     </>
-  );
-}
-
-type Props = {
-  /** The sharp frame, under the other, visible left of the divider. */
-  sharp: string;
-  /** The same frame with bokeh, visible right of the divider. */
-  bokeh: string;
-  /** Describes the pair for a screen reader; the bokeh copy adds nothing to it. */
-  alt: string;
-  /** Names the handle, so two sliders on a page do not sound the same. */
-  label: string;
-  width: number;
-  height: number;
-  /** Where the viewer pages the pair, sharp then bokeh, and what the button that opens it is
-   * called; a slider without it has no button. */
-  zoom?: { group: string; label: string };
-  className?: string;
-};
-
-/**
- * A before and after slider: the bokeh frame lies over the sharp one and is clipped at a
- * vertical divider (see `useDivider`). Its corner button opens the two frames in the viewer,
- * where an arrow key flips between them at the same zoom.
- */
-export function CompareSlider({
-  sharp,
-  bokeh,
-  alt,
-  label,
-  width,
-  height,
-  zoom,
-  className,
-}: Props) {
-  const { position, frameRef, frameHandlers, handleRef, onHandleKeyDown } =
-    useDivider();
-  return (
-    <div
-      ref={frameRef}
-      {...frameHandlers}
-      className={cn(DIVIDER_FRAME, className)}
-      style={{ aspectRatio: `${width} / ${height}` }}
-    >
-      {/* eslint-disable @next/next/no-img-element -- the files are already sized WebP */}
-      <img
-        src={sharp}
-        alt={alt}
-        width={width}
-        height={height}
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        className="absolute inset-0 size-full object-cover"
-      />
-      <img
-        src={bokeh}
-        alt=""
-        width={width}
-        height={height}
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        className="absolute inset-0 size-full object-cover"
-        style={{ clipPath: `inset(0 0 0 ${position}%)` }}
-      />
-      {/* eslint-enable @next/next/no-img-element */}
-      <Divider
-        position={position}
-        handleRef={handleRef}
-        onKeyDown={onHandleKeyDown}
-        label={label}
-      />
-      {zoom ? (
-        <ZoomButton
-          group={zoom.group}
-          label={zoom.label}
-          className="absolute right-3 bottom-3"
-          items={[
-            { src: sharp, alt, caption: "Sharp", width, height },
-            {
-              src: bokeh,
-              alt: "The same frame with bokeh",
-              caption: "Bokeh",
-              width,
-              height,
-            },
-          ]}
-        />
-      ) : null}
-    </div>
   );
 }

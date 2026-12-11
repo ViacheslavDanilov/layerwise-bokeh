@@ -16,8 +16,8 @@ export const TITLE =
   "LayerWise: Composing Layered Video on the Fly for Depth-Aware Bokeh Training";
 
 export const AFFILIATIONS = [
-  { name: "Universitat Pompeu Fabra", country: "Spain" },
-  { name: "Huawei Technologies Ltd.", country: "France" },
+  { name: "Pompeu Fabra University", place: "Barcelona, Spain" },
+  { name: "Huawei", place: "Nice, France" },
 ] as const;
 
 export const AUTHORS: Author[] = [
@@ -56,15 +56,21 @@ export const SUMMARY =
  * the right, each 720 by 720 pixels, 80 frames at 24 per second, H.264 at CRF 14.
  *
  * Where the page's real frames come from: sequences the pipeline generated with the
- * repository's own renderers. The hero clip, the six streams and the compare video are the
- * paper's night scene, seed 245 from the da2-large library of backend/data/library_demo, at
- * layerwise-bokeh 5c8a3e0 (#212): `python -m layerwise_bokeh.scenes.generate --library-root
- * data/library_demo/da2-large --count 1 --frames 80 --size 1024 --seed 245 --n-objects-min 2
- * --n-objects-max 2 --bokeh --bokeh-strength 16`, in 1024 by 1024 pixels. The hero is frames 1
- * to 80 of all_in_focus and bokeh, scaled to 720 pixels; the streams are frame 60 in the
- * colors the demo gives them; the compare video is all 80 frames of the two, unscaled. The two
- * sliders are from seeds of the full da2-large library at layerwise-bokeh 7725839 (#211):
- * slider 1 seed 4, frame 20; slider 2 seed 7, frame 60.
+ * repository's own renderers. The hero, the sea and the blossom clips are sequences of the full
+ * da2-large library, generated on the lab machine at layerwise-bokeh 2bef3f3 with `python -m
+ * layerwise_bokeh.scenes.generate --library-root data/library/da2-large --count 8 --frames 80
+ * --size 1024 --seed 0 --n-objects-min 2 --n-objects-max 4 --layers --bokeh --bokeh-strength 16
+ * --flow both --occlusion both`; sequence 000N is seed N-1. The hero is sequence 0007 (seed 6):
+ * frames 1 to 80 of all_in_focus and bokeh, each Lanczos-scaled to 720 pixels and joined side
+ * by side, H.264 at CRF 14. The sea is sequence 0004 (seed 3) and the blossom is 0006 (seed 5),
+ * both as the unscaled 1024-pixel frames, H.264 at CRF 12.
+ *
+ * The night scene, the paper's, is seed 245 from the da2-large library of
+ * backend/data/library_demo, at layerwise-bokeh 5c8a3e0 (#212): `python -m
+ * layerwise_bokeh.scenes.generate --library-root data/library_demo/da2-large --count 1 --frames
+ * 80 --size 1024 --seed 245 --n-objects-min 2 --n-objects-max 2 --bokeh --bokeh-strength 16`,
+ * in 1024 by 1024 pixels. Its compare clips are all 80 frames of all_in_focus and bokeh,
+ * unscaled, and the streams are its frame 60 in the colors the demo gives them.
  */
 export const HERO = {
   video: "/media/hero.mp4",
@@ -72,77 +78,23 @@ export const HERO = {
   width: 1440,
   height: 720,
   label:
-    "A looping clip of the paper's night scene, a woman with white hair against fireworks over a lake and a lantern nearer the camera: the sharp frame on the left, the same frame with bokeh on the right",
+    "A looping clip of a generated scene: a boy and a woman holding grapefruit halves over a meadow at sunset, with a dark-haired woman in the foreground. The frame is sharp on the left half and has bokeh on the right half",
 } as const;
 
 /**
  * The project's own film of the demo, the one the README plays: the app, the night scene and a
- * voice-over that reads the lines below. Source: .assets/demo/README.md, the transcript table,
- * and .assets/demo/voice/lines.tsv; the voice is synthesized there with Kokoro. The film has
- * no captions, so its lines are here, each with the second it starts. Files: film.mp4,
- * 1920 by 1080, H.264 and AAC, 98.7 s; film-poster.webp is the frame at 52 s, the app with
- * its six streams, since the title card of the first frame sits where the Play button is.
+ * voice-over. Source: .assets/demo/README.md; the voice is synthesized there with Kokoro. It
+ * sits under the abstract with no caption and no transcript. Files: film.mp4, 1920 by 1080,
+ * H.264 and AAC, 98.7 s; film-poster.webp is the frame at 52 s, the app with its six streams,
+ * since the title card of the first frame sits where the Play button is.
  */
 export const FILM = {
   video: "/media/film.mp4",
   poster: "/media/film-poster.webp",
   width: 1920,
   height: 1080,
-  duration: 98.7,
   label:
     "The project's demo film: the app builds a sequence from a depth estimator and a seed and shows its streams, with a voice-over",
-  text: "The project's own demo of the app, 99 seconds with a synthesized voice-over: a sequence from a depth estimator and a seed down to a strand of hair, then the blur layer by layer and the six streams side by side.",
-  transcript: [
-    {
-      at: 2,
-      text: "To learn to blur by depth, a model must know how far every pixel is.",
-    },
-    { at: 7, text: "And what hides behind each edge." },
-    { at: 10, text: "Real video records neither." },
-    {
-      at: 13,
-      text: "LayerWise builds its video from layers instead, so it knows both.",
-    },
-    { at: 18, text: "Pick a depth estimator, or bring your own." },
-    {
-      at: 22,
-      text: "A seed picks the sequence, and the same seed always gives it back.",
-    },
-    {
-      at: 35,
-      text: "One object holds the focus, and the rest blur by how far they are from it.",
-    },
-    {
-      at: 45,
-      text: "Add the streams you need. Every pane shows the same frame.",
-    },
-    { at: 59, text: "Hair is a hard edge, for depth and for blur." },
-    {
-      at: 62,
-      text: "Depth, flow and blur follow her matte, since all come from the same layers.",
-    },
-    {
-      at: 67,
-      text: "Step frame by frame: the occlusion mask marks what the next frame hides.",
-    },
-    { at: 75, text: "You set how strong the blur is, for any sequence." },
-    {
-      at: 78,
-      text: "Each layer is blurred on its own, so the lantern's soft edge shows what lies behind it.",
-    },
-    {
-      at: 85,
-      text: "Alpha keeps each object whole, even where another covers it.",
-    },
-    {
-      at: 88,
-      text: "One sequence holds the targets for depth, mattes, motion and blur.",
-    },
-    {
-      at: 94,
-      text: "Every seed makes another, even while your model trains.",
-    },
-  ],
 } as const;
 
 export const ABSTRACT = [
@@ -156,8 +108,8 @@ export const ABSTRACT = [
  * embed real renders, so each loads as one request and can be opened in the viewer.
  *
  * Where their frames come from: frame 60 of the paper's night scene, the same sequence as the
- * hero and the streams (seed 245, da2-large library of backend/data/library_demo, layerwise-bokeh
- * 5c8a3e0, #212). `python -m layerwise_bokeh.scenes.generate --library-root
+ * streams and the first compare clip (seed 245, da2-large library of backend/data/library_demo,
+ * layerwise-bokeh 5c8a3e0, #212). `python -m layerwise_bokeh.scenes.generate --library-root
  * data/library_demo/da2-large --count 1 --frames 80 --size 1024 --seed 245 --n-objects-min 2
  * --n-objects-max 2 --bokeh --bokeh-strength 16 --layers --flow forward --occlusion forward`.
  * Stage A shows the library assets of the two objects and the background, 8V__8V95zPFQAb (the
@@ -254,50 +206,71 @@ export const STREAMS = [
   },
 ] as const;
 
-/** The line above the compare pieces. */
+/** The line above the compare clip. */
 export const COMPARE_INTRO =
-  "Drag a divider, or focus it and use the arrow keys, to see the same frame sharp and with bokeh. The clip plays both together, and each pair of stills opens full size.";
+  "Drag the divider, or focus it and use the arrow keys, to see the same frame sharp and with bokeh. Pause the clip to compare one frame, and choose another sequence below.";
+
+/** Names the divider's handle on the compare clip. */
+export const COMPARE_HANDLE_LABEL = "Compare sharp and bokeh, video";
 
 /**
- * The compare video: the night scene's all_in_focus and bokeh clips, 80 frames at 24 per
- * second, 1024 by 1024, H.264 at CRF 12; the posters are their first frames. HERO above says
- * where the sequence comes from.
+ * The compare clips, in the order the picker lists them: each the all_in_focus and the bokeh
+ * clip of one sequence, 80 frames at 24 per second, 1024 by 1024, H.264 at CRF 12; the posters
+ * are their first frames. Only the chosen clip is fetched. HERO above says where the sequences
+ * come from: the night clip is the paper's night scene, the sea and the blossom clips are
+ * sequences 0004 and 0006 of the da2-large library.
  */
-export const COMPARE_VIDEO = {
-  sharp: {
-    src: "/media/night-allinfocus.mp4",
-    poster: "/media/night-allinfocus-poster.webp",
-  },
-  bokeh: {
-    src: "/media/night-bokeh.mp4",
-    poster: "/media/night-bokeh-poster.webp",
-  },
-  width: 1024,
-  height: 1024,
-  duration: 80 / 24,
-  label:
-    "The night scene's 80 frames, sharp left of the divider and with bokeh right of it",
-  handleLabel: "Compare sharp and bokeh, video",
-} as const;
-
-/**
- * Before and after pairs for the slider. Files are in public/media. Source: sequences
- * generated with the pipeline's own renderer; HERO above names the commit, seeds and frames.
- */
-export const SLIDERS_IMAGE = { width: 960, height: 960 } as const;
-
-export const SLIDERS = [
+export const COMPARE_CLIPS = [
   {
-    id: "slider-1",
-    sharp: "/media/slider-1-sharp.webp",
-    bokeh: "/media/slider-1-bokeh.webp",
-    alt: "One frame of a generated sequence, sharp on the left and with bokeh on the right",
+    id: "night",
+    label: "Fireworks",
+    sharp: {
+      src: "/media/night-allinfocus.mp4",
+      poster: "/media/night-allinfocus-poster.webp",
+    },
+    bokeh: {
+      src: "/media/night-bokeh.mp4",
+      poster: "/media/night-bokeh-poster.webp",
+    },
+    width: 1024,
+    height: 1024,
+    duration: 80 / 24,
+    description:
+      "The night scene's 80 frames, a woman with white hair against fireworks over a lake, sharp left of the divider and with bokeh right of it",
   },
   {
-    id: "slider-2",
-    sharp: "/media/slider-2-sharp.webp",
-    bokeh: "/media/slider-2-bokeh.webp",
-    alt: "A second generated frame, sharp on the left and with bokeh on the right",
+    id: "sea",
+    label: "Sea",
+    sharp: {
+      src: "/media/sea-allinfocus.mp4",
+      poster: "/media/sea-allinfocus-poster.webp",
+    },
+    bokeh: {
+      src: "/media/sea-bokeh.mp4",
+      poster: "/media/sea-bokeh-poster.webp",
+    },
+    width: 1024,
+    height: 1024,
+    duration: 80 / 24,
+    description:
+      "A generated sequence of 80 frames, a goat and a boat on blue water, sharp left of the divider and with bokeh right of it",
+  },
+  {
+    id: "blossom",
+    label: "Blossom",
+    sharp: {
+      src: "/media/blossom-allinfocus.mp4",
+      poster: "/media/blossom-allinfocus-poster.webp",
+    },
+    bokeh: {
+      src: "/media/blossom-bokeh.mp4",
+      poster: "/media/blossom-bokeh-poster.webp",
+    },
+    width: 1024,
+    height: 1024,
+    duration: 80 / 24,
+    description:
+      "A generated sequence of 80 frames, three people in front of a blossoming tree, sharp left of the divider and with bokeh right of it",
   },
 ] as const;
 

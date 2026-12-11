@@ -42,21 +42,46 @@ function playBoth(
   Promise.all([clock.play(), follower.play()]).catch(() => {});
 }
 
+/** Less than this apart is the same instant: a seek to a time the follower has is skipped. */
+const SAME = 1e-3;
+
+/** Sets the follower to the clock's own time, unless it is there already. */
+function follow(
+  clock: HTMLVideoElement | null,
+  follower: HTMLVideoElement | null,
+) {
+  if (!clock || !follower) return;
+  if (Math.abs(follower.currentTime - clock.currentTime) > SAME) {
+    follower.currentTime = clock.currentTime;
+  }
+}
+
+/**
+ * Pauses both and puts them on the same frame. Two pauses land on different video frames, and
+ * the picture a paused video shows is the last one it presented, not the one its clock has
+ * reached, so a pair left alone stops up to a frame apart. Seeking both to the clock's time
+ * after they are paused gives both the frame of that one time.
+ */
 function pauseBoth(
   clock: HTMLVideoElement | null,
   follower: HTMLVideoElement | null,
 ) {
   clock?.pause();
   follower?.pause();
+  if (!clock || !follower) return;
+  const time = clock.currentTime;
+  clock.currentTime = time;
+  follower.currentTime = time;
 }
 
 /**
  * The before and after slider for video: the sharp clip and the clip with bokeh lie over each
- * other, clipped at the same draggable and keyboard divider as `CompareSlider`, and play on
- * one clock. The bar drives both; the sharp clip is the clock, and the other follows it,
- * seeked back whenever it is a frame and a half away, which a loop's wrap or a stall can
- * cause. Both clips are posters until the section is near the viewport (see
- * `usePlaybackGate`), and the posters are plain images, so nothing is fetched before then.
+ * other, clipped at one draggable and keyboard divider, and play on one clock. The bar drives
+ * both; the sharp clip is the clock, and the other follows it, seeked back whenever it is a
+ * frame and a half away while they play, which a loop's wrap or a stall can cause. Paused,
+ * they are put on the same frame (see `pauseBoth`). Both clips are posters until the section
+ * is near the viewport (see `usePlaybackGate`), and the posters are plain images, so nothing
+ * is fetched before then.
  */
 export function CompareVideo({
   sharp,
@@ -178,7 +203,13 @@ export function CompareVideo({
         onLoadedMetadata={(event) => setLength(event.currentTarget.duration)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onSeeked={(event) => setTime(event.currentTarget.currentTime)}
+        onSeeked={(event) => {
+          setTime(event.currentTarget.currentTime);
+          // A seek of the paused clock, by the scrubber or a key, takes the other along.
+          if (event.currentTarget.paused) {
+            follow(event.currentTarget, bokehVideo.current);
+          }
+        }}
         className={cn(layer, !ready.sharp && "opacity-0")}
       />
       <img
@@ -227,7 +258,7 @@ export function CompareVideo({
         hidden={idle && playing}
         // A press on the bar is the bar's, not the divider's.
         onPointerDown={(event) => event.stopPropagation()}
-        className="absolute inset-x-3 bottom-3 z-10 cursor-default"
+        className="absolute inset-x-0 bottom-0 z-10 cursor-default"
       />
     </div>
   );

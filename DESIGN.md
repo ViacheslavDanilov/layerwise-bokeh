@@ -111,10 +111,14 @@ With reduced motion enabled, the sweep stops and uses a static half-opacity trea
 
 ## Layout
 
-The demo's header names the demo, carries the site's two links, Project and Demo, with the
-current page in Obsidian and medium weight, and reports the selected library. The project
-page's header holds the name and the same two links, so a visitor finds the other page from
-either.
+One header serves both pages (`SiteHeader`): the name, LayerWise, at the left as a link home
+in 18px medium text, and the site's two links, Project and Demo, at the far right, with the
+current page in Obsidian and medium weight. Padding, Hairline rule, height and the links'
+place are the same on both, so the header does not move when a visitor goes from one page to
+the other. The demo adds two things: the parameters toggle before the name, and the selected
+library's line between the name and the links. Below 1024px the line drops to a row of its own
+and the links stay last in the first row; the toggle is hidden there. The demo's `h1` is
+visually hidden ("LayerWise demo"), because its name is a link.
 A parameter sidebar sits beside the viewer on wide screens and above it on narrow screens.
 The sidebar can collapse when it sits beside the panes.
 The viewer arranges panes to fit the available space, and playback controls stay at the
@@ -142,17 +146,37 @@ as `--font-display`, which makes the `font-display` utility.
 
 ### Widths and rhythm
 
-- The reading column is 42rem. Abstract, the dataset text, the citation and the table captions
-  sit in it, left aligned, under centered headings.
-- Figures, the video, the stream grid and the sliders fill a 68rem container with 24px of
-  padding, so all of them share their edges. The two result tables sit in the reading column,
-  where they are short enough to scan.
+- The reading column is 42rem. The abstract, the intros, the results' notes and the dataset
+  text sit in it, justified (see **Justified text**), under centered headings. The citation
+  and the table captions sit in it left aligned.
+- Figures, the film, the stream grid and the compare video fill a 68rem container with 24px of
+  padding, so all of them share their edges, except that the compare video is capped at 44rem
+  and centered. The two result tables sit in the reading column, where they are short enough to
+  scan.
 - A section is a hairline across the container with 64px of space above and below, 96px from
   640px up. Spacing separates; there are no cards and no shadows, and nothing sits inside a
   bordered box except a figure and the BibTeX.
 - The hero is centered. Its order is title, authors with superscript affiliation numbers,
   affiliations, the link buttons with Demo filled and the rest outlined, the summary, then the
-  looping video.
+  looping video. An affiliation is printed as its name, then its city and country, such as
+  "Huawei, Nice, France".
+- The page runs in this order: the hero, Abstract (with the film), Pipeline, Streams, Compare,
+  Results, Dataset, Cite.
+
+### Links
+
+An external link, the hero's and the Dataset section's Paper, Code and Dataset buttons, opens
+in a new tab with `rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new
+tab)" in its name. The Demo button is an internal link and stays in the same tab.
+
+### Justified text
+
+Body text is justified and hyphenated (`text-justify hyphens-auto`, with `<html lang="en">` so
+the browser has a dictionary), as on the author's personal site: the abstract, the pipeline's
+two stage texts, the streams, compare and dataset paragraphs, the results' notes and the caption
+under the layer-wise bokeh figure. What stays centered is what is not a block of reading: the
+hero's summary, the section titles and the one-line hints and labels. The stream captions and
+the table captions stay left aligned.
 
 ### Motion
 
@@ -167,17 +191,17 @@ never ease, so the picture stays under the pointer.
 
 Images are plain `img` elements with their width and height, so the box is reserved before the
 file arrives and the page does not shift. They load lazily, except the hero's poster. A photo
-or the video has a Hairline border and a 6px radius; the pipeline diagram draws its own panels
+or a video has a Hairline border and a 6px radius; the pipeline diagram draws its own panels
 and has neither. The diagram is an SVG file shown as an image
 inside a box that scrolls sideways on a narrow screen. The box is focusable and named, and the
 image has a minimum width so its labels stay readable.
 
-A stream, and each frame of a slider, is a thumbnail of a larger file: `<id>.webp` is 640 pixels
+A stream is a thumbnail of a larger file: `<id>.webp` is 640 pixels
 wide for the page and `<id>-full.webp` is 1024 pixels at quality 92 for the picture viewer. The
 thumbnail is a button named "Open full size", with a small expand chip in its corner that shows
 on hover and focus, and always on a screen that cannot hover.
 
-Color on the page is the media's own: the depth, flow and alpha streams, the video and the
+Color on the page is the media's own: the depth, flow and alpha streams, the videos and the
 diagram.
 
 ### Pipeline figures
@@ -199,12 +223,13 @@ renderer's strength 16 the blur of a whole frame shown at that size is about a p
 numbers are measured, and its blurred layers come from the layered renderer's own functions.
 The sources are in `docs/attachments/project-site/`, which git ignores.
 
-### Before and after slider
+### Before and after divider
 
-Two frames lie over each other, sharp underneath and bokeh above, clipped at a vertical
+Two videos lie over each other, sharp underneath and bokeh above, clipped at a vertical
 divider, with a small white "Sharp" label top left and "Bokeh" top right. The divider is a 4px
 white line with a faint dark edge so it shows on a light and a dark frame. The handle is a
-36px white circle with two arrows, inside a 44px hit area, and carries `role="slider"`.
+36px white circle with two arrows, inside a 44px hit area, and carries `role="slider"`. The
+compare video is the one place it is used.
 
 - The divider follows the pointer with no easing, and a drag started anywhere on the frame
   keeps working outside it. `touch-action: pan-y` leaves a vertical swipe to the page, and a
@@ -212,63 +237,71 @@ white line with a faint dark edge so it shows on a light and a dark frame. The h
   lands.
 - Left and Right move 2 percent, Shift with an arrow or Page Up and Page Down 10 percent, Home
   and End go to the ends. Keyboard steps are instant. The focus ring shows on the circle.
-- It starts at 50 percent and keeps its box from the image's width and height.
+- It starts at 50 percent and keeps its box from the video's width and height.
 
 ### Looping video
 
-The hero clip is the paper's night scene in one 1440 by 720 file: the sharp frame on the left
-and the same frame with bokeh on the right, each 720 pixels square. It is muted, loops, and has
-a poster. It fetches nothing until the window has loaded and the clip is within half a screen
-of the viewport, and plays only while a tenth of it shows. Under reduced motion it stays on the
-poster until the visitor presses Play. "Sharp" and "Bokeh" chips sit top left and top right,
-the same as the slider's, and the controls bar below sits along the bottom, so a clip that
-moves by itself can always be stopped. In fullscreen the clip fits the screen on an Obsidian
-ground, as the film does.
+The hero clip is a generated scene in one 1440 by 720 file: a boy and a woman holding
+grapefruit halves over a meadow at sunset, a dark-haired woman in front, sharp on the left half
+and with bokeh on the right half, each half 720 pixels square. It is muted, loops, and has a
+poster. It carries the browser's own controls: a plain native `video` in a bordered, rounded
+box, with no bar or Play button of ours. It fetches nothing until the window has loaded and
+the clip is within half a screen of the viewport, and plays only while a tenth of it shows.
+A pause the visitor makes with the native control wins until the page is left, and so does a
+Play pressed where the page had not started the clip, which is what keeps it from restarting
+as they scroll. Under reduced motion it stays on the poster until the visitor presses the
+native Play. "Sharp" and "Bokeh" chips sit top left and top right, the same as the divider's;
+they belong to the page's box, so the browser's own fullscreen does not show them.
 
 ### Film
 
-The Film section comes right after the hero. It holds the project's own demo video with its
-voice-over, in the 68rem container, under one plain sentence about it. The file is 22 MB, so
-nothing of it is requested until the visitor presses Play: the poster is an ordinary lazy
-image and the video has `preload="none"`. The poster is a frame of the app with its six
-streams, not the title card, because the Play button sits in the middle of it. The film has no
-captions, so a disclosure under it, "Transcript of the voice-over", lists each line with the
-second it starts.
+The film sits inside the Abstract section, below its paragraphs, in the 68rem container, with
+no caption and no transcript. It holds the project's own demo video with its voice-over. It is
+a native `video` with the browser's controls, in the same bordered, rounded box as the hero
+clip. The file is 22 MB, so nothing of it is requested until the visitor presses Play: the
+video has `preload="none"` with a poster, a frame of the app with its six streams rather than
+the title card. The video carries an accessible name that says what the film is.
 
 ### Video controls
 
-The hero clip, the film and the compare video use one bar of their own over the native video,
-in place of the browser's. The bar is a single Paper White chip at 90 percent with a faint ring and a 6px
-radius, 12px from the frame's bottom and sides, so it reads over a light and a dark frame. It
-holds a play and pause button, the current time, a scrubber, the length, a mute button only
-when the file has sound, and a fullscreen button. A button is 36px with a 44px hit area, and
-each control is named for what it controls, as in "Play the film" and "Seek the comparison".
+The hero clip and the film use the browser's own controls, which a visitor already knows, and
+nothing of ours. Only the compare video draws a bar, because two videos stacked under a divider
+cannot use them. The bar looks like a native player's: a full-width scrim fading from
+transparent to Obsidian at 70 percent up from the frame's bottom edge, with white icons and
+white time in Geist Mono on it, no chip, and a thin white scrubber on a translucent white
+track. The scrim reaches above the bar's controls but takes no press, so the divider can be
+dragged under it. It holds a play and pause button, the current time, a scrubber, the length
+and a fullscreen button. A button is 36px with a 44px hit area, and each control is named for
+what it controls, as in "Pause the comparison" and "Seek the comparison".
 
-- Before the first play a film shows one filled Obsidian circle with a white triangle in the
-  middle of its poster, the same fill as the Demo button, and no bar. Focus moves to the bar's
-  play button once the video starts.
-- While the video plays the bar fades out after 2.5 seconds without a pointer move or a key,
-  and comes back on any of them, on focus, and while the pointer is over it. A paused video
+- While the clip plays the bar fades out after 2.5 seconds without a pointer move or a key,
+  and comes back on any of them, on focus, and while the pointer is over it. A paused clip
   always shows it.
-- Space or K plays and pauses, Left and Right seek 5 seconds on a film and a twentieth of the
-  length on a short clip, never less than one frame, three times that with Shift, M mutes and F
-  goes to fullscreen. They work anywhere inside the player, except that Left and Right on the
-  compare divider move the divider.
-- The time reads `1:38` on a film and `1.4s` on a clip of a few seconds, where whole seconds
-  say too little. The scrubber's value text says the same in words.
-- A click or tap on the film's picture plays and pauses it. In fullscreen the film's ground is
-  Obsidian and its corners are square.
+- Space or K plays and pauses, Left and Right seek a twentieth of the length, never less than
+  one frame, three times that with Shift, and F goes to fullscreen. They work anywhere inside
+  the player, except that Left and Right on the divider move the divider.
+- The time reads `1.4s`, where whole seconds say too little. The scrubber's value text says
+  the same in words.
+- Fullscreen puts the frame on an Obsidian ground with square corners. A browser without the
+  Fullscreen API, an iPhone, gets no fullscreen button, since it can only take one video.
 
 ### Compare video
 
-The Compare section opens with the same night scene as a clip: the sharp video underneath, the
-bokeh video above it clipped at the divider, so the one divider and the same labels as the
-slider apply. The two files share one clock. The sharp one leads, and the other is set to its
-time whenever it drifts by more than a frame and a half, checked every video frame where the
-browser offers `requestVideoFrameCallback` and on `timeupdate` where it does not. Seeking sets
-both. Both files and their posters are requested only within half a screen of the section,
-and the clip follows the hero clip's rules for playing: it starts by itself while visible, and
-never does under reduced motion. The bar is the one above, with the comparison as its subject.
+The Compare section is one large video: the sharp clip underneath and the bokeh clip above it,
+clipped at the divider, so the divider and labels above apply. Under it a row of three buttons
+chooses the sequence, Fireworks, Sea and Blossom, the chosen one filled in Obsidian and
+`aria-pressed`, the others outlined, all real buttons a keyboard reaches. A press remounts the
+video on the other clip, so only the chosen clip is fetched and the divider is back at the
+middle. The three sequences are 1024 pixels square, 80 frames at 24 per second.
+
+The two files share one clock. The sharp one leads, and the other is set to its time whenever
+it drifts by more than a frame and a half while they play, checked every video frame where the
+browser offers `requestVideoFrameCallback` and on `timeupdate` where it does not. When they
+pause, both are set to the clock's time after both are paused, and a seek of the paused clock
+takes the other along. Without it the pair stops up to a frame apart and a thing in the picture
+changes size as the divider crosses it. Both files and their posters are requested only within
+half a screen of the section, and the clip follows the hero clip's rules for playing: it starts
+by itself while visible, and never does under reduced motion.
 
 ### Picture viewer
 
@@ -292,8 +325,8 @@ show through, and the page behind it does not scroll.
 - Focus goes to Close when the viewer opens, Tab and Shift Tab stay inside it, and focus
   returns to the thumbnail that opened it when it closes. A group's pictures page in document
   order, and the position and caption are announced as the picture changes.
-- A group is a stream grid, or the sharp and bokeh frames of one slider. The picture shows its
-  thumbnail while the large file loads, and the neighbors are fetched in advance.
+- A group is the stream grid. The picture shows its thumbnail while the large file loads, and
+  the neighbors are fetched in advance.
 
 ### Tables
 
