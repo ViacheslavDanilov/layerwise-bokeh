@@ -2831,6 +2831,9 @@ test("keeps a play or pause pressed during a strength swap", async ({
 test("stops both compare clips on the same frame, however long they played", async ({
   page,
 }) => {
+  // The clips are 2048 pixels square: on CI's two cores, a seek and a decode take long enough
+  // that the steps below pass the default 30 s.
+  test.slow();
   await page.goto("/");
   const compare = page.getByRole("region", { name: "Compare" });
   const videos = compare.locator("video");
@@ -2896,7 +2899,7 @@ test("stops both compare clips on the same frame, however long they played", asy
   for (const video of [videos.first(), videos.last()]) {
     await expect
       .poll(() => video.evaluate((el: HTMLVideoElement) => el.readyState), {
-        timeout: 20_000,
+        timeout: 40_000,
       })
       .toBeGreaterThanOrEqual(3);
   }
