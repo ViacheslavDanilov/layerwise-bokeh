@@ -121,8 +121,11 @@ export function useDivider() {
   };
 }
 
-/** A white "Sharp" label top left of a frame and "Bokeh" top right, for any frame that shows both. */
-function FrameLabels() {
+/**
+ * A white "Sharp" label top left of a frame and "Bokeh" top right, for any frame that shows
+ * both. The bokeh's strength, where there is one, reads beside the tag.
+ */
+function FrameLabels({ strength }: { strength?: number }) {
   return (
     <>
       <span
@@ -136,6 +139,11 @@ function FrameLabels() {
         className="bg-background/90 text-foreground pointer-events-none absolute top-3 right-3 rounded-sm px-2 py-0.5 text-xs font-medium"
       >
         Bokeh
+        {strength === undefined ? null : (
+          <span className="text-muted-foreground ml-1.5 tabular-nums">
+            strength {strength}
+          </span>
+        )}
       </span>
     </>
   );
@@ -151,17 +159,20 @@ export function Divider({
   handleRef,
   onKeyDown,
   label,
+  strength,
 }: {
   position: number;
   handleRef: RefObject<HTMLDivElement | null>;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   /** Names the handle. */
   label: string;
+  /** The strength of the bokeh on show, written beside its tag. */
+  strength?: number;
 }) {
   const value = Math.round(position);
   return (
     <>
-      <FrameLabels />
+      <FrameLabels strength={strength} />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 border-x border-black/20 bg-white"

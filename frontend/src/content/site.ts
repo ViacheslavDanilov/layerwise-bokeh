@@ -67,10 +67,15 @@ export const FILM = {
     "The project's demo film: the app builds a sequence from a depth estimator and a seed and shows its streams, with a voice-over",
 } as const;
 
+/**
+ * The paper's abstract, sentence for sentence, without the markup: three paragraphs, the
+ * context, what LayerWise is, and the comparison. A tilde in the source is a non-breaking
+ * space. Source: cvpr/sec/0_abstract.tex.
+ */
 export const ABSTRACT = [
-  "Rendering 3D scenes is costly, so bokeh datasets commonly composite 2D layers. In these datasets each object is a plane of disparity, and its alpha matte gives its edge. Disparity from a depth estimator gives objects their shape but misses thin structures such as hair.",
-  "LayerWise is a two-stage pipeline. Each object's disparity keeps both the estimated shape, which we call relief, and the edge of the object's matte. Stage A builds an asset library once, offline. Stage B can run on the fly, inside a training loop's data loader, and computes the streams that a run selects. Its objects move in depth, with their size on screen tied to their disparity, and can change their order without colliding.",
-  "We compare our layered bokeh renderer with four published ones. On a single 32 GB GPU it takes about 5 ms per frame at 1024 by 1024 pixels. The asset library and a fixed set of 300 sequences from its test split are publicly available.",
+  "Models for depth-aware video bokeh train on pairs of an all-in-focus video and the same video with shallow depth of field. Because such video pairs are hard to capture, video models train on synthetic data. Because rendering 3D scenes is costly, bokeh datasets commonly composite 2D layers. In these datasets, each object is a plane of disparity, and its alpha matte gives its edge. Disparity from a depth estimator gives objects their shape but misses thin structures such as hair.",
+  "We present LayerWise, a two-stage pipeline that composes such video from foregrounds with alpha mattes and background photographs, and a dataset made with it. Each object's disparity keeps both the estimated shape, which we call relief, and the edge of the object's matte. A sequence's all-in-focus frames, disparity, optical flow, soft amodal alpha masks and bokeh are all computed from the same mattes. Stage A builds an asset library once, offline: a depth estimator, Depth Anything V2 by default, gives every image a disparity map, which each foreground's matte refines at the object's edge. Stage B can run on the fly, inside a training loop's data loader, and computes the streams that a run selects. Its objects move in depth, with their size on screen tied to their disparity, and can change their order without colliding.",
+  "We compare our layered bokeh renderer with four published ones. On a single 32\u00a0GB GPU, it takes about 5\u00a0ms per frame at 1024×1024 pixels. Near object edges, it is on average the closest to a published layered ray tracer, which we modified to composite in display values (stored pixel values) like our pipeline. Its lead comes from sequences with one object. Against the published version, which composites in linear light, it ranks third of four. The asset library and a fixed set of 300 sequences from its test split are publicly available.",
 ];
 
 /**
@@ -196,15 +201,40 @@ export const STREAMS = [
 
 /** The line above the compare clip. */
 export const COMPARE_INTRO =
-  "Drag the divider, or focus it and use the arrow keys, to see the same frame sharp and with bokeh. Pause the clip to compare one frame, and choose another sequence below.";
+  "Drag the divider, or focus it and use the arrow keys, to see the same frame sharp and with bokeh. Pause the clip to compare one frame, and choose another sequence or a bokeh strength below.";
 
 /** Names the divider's handle on the compare clip. */
 export const COMPARE_HANDLE_LABEL = "Compare sharp and bokeh, video";
 
+/** The bokeh strengths the Compare section offers, and the one it opens with. */
+export const COMPARE_STRENGTHS = [8, 16, 24, 32] as const;
+export const COMPARE_DEFAULT_STRENGTH = 16;
+
+export type CompareStrength = (typeof COMPARE_STRENGTHS)[number];
+
 /**
- * The compare clips, in the order the picker lists them: each the all_in_focus and the bokeh
- * clip of one sequence, 80 frames at 24 per second, 1024 by 1024, H.264 at CRF 12; the posters
- * are their first frames. Only the chosen clip is fetched.
+ * The bokeh clip of a sequence at each strength: `<id>-bokeh-s8.mp4` and its poster, and the
+ * same at 24 and 32. The strength the page opens with, 16, is the sequence's own
+ * `<id>-bokeh.mp4`, so a visitor who never moves the control fetches what it did before.
+ */
+function bokehByStrength(id: string) {
+  const clip = (suffix: string) => ({
+    src: `/media/${id}-bokeh${suffix}.mp4`,
+    poster: `/media/${id}-bokeh${suffix}-poster.webp`,
+  });
+  return {
+    8: clip("-s8"),
+    16: clip(""),
+    24: clip("-s24"),
+    32: clip("-s32"),
+  } satisfies Record<CompareStrength, { src: string; poster: string }>;
+}
+
+/**
+ * The compare clips, in the order the picker lists them: each the all_in_focus clip and the
+ * bokeh clips of one sequence at strengths 8, 16, 24 and 32, 80 frames at 24 per second,
+ * 1024 by 1024, H.264 at CRF 12; the posters are their first frames. Only the chosen sequence
+ * and strength are fetched.
  *
  * The repository's own renderers generated these sequences. The sea and blossom clips
  * come from the full da2-large library, generated on the lab machine at layerwise-bokeh
@@ -220,6 +250,12 @@ export const COMPARE_HANDLE_LABEL = "Compare sharp and bokeh, video";
  * --n-objects-max 2 --bokeh --bokeh-strength 16`, in 1024 by 1024 pixels. Its compare clips
  * are all 80 frames of all_in_focus and bokeh, unscaled, and the streams are its frame 60 in
  * the colors the demo gives them.
+ *
+ * Strengths 8, 24 and 32 re-run `scenes.generate` with the recorded arguments and only
+ * `--bokeh-strength` changed: the night scene at 5c8a3e0, the sea and the blossom at 2bef3f3.
+ * Each strength is the same sequence: the strength-16 re-renders match the shipped clips at 37
+ * to 42 dB PSNR, a difference of the video encoder's CRF loss only, so the shipped clips stand
+ * for strength 16.
  */
 export const COMPARE_CLIPS = [
   {
@@ -229,10 +265,7 @@ export const COMPARE_CLIPS = [
       src: "/media/night-allinfocus.mp4",
       poster: "/media/night-allinfocus-poster.webp",
     },
-    bokeh: {
-      src: "/media/night-bokeh.mp4",
-      poster: "/media/night-bokeh-poster.webp",
-    },
+    bokehByStrength: bokehByStrength("night"),
     width: 1024,
     height: 1024,
     duration: 80 / 24,
@@ -246,10 +279,7 @@ export const COMPARE_CLIPS = [
       src: "/media/sea-allinfocus.mp4",
       poster: "/media/sea-allinfocus-poster.webp",
     },
-    bokeh: {
-      src: "/media/sea-bokeh.mp4",
-      poster: "/media/sea-bokeh-poster.webp",
-    },
+    bokehByStrength: bokehByStrength("sea"),
     width: 1024,
     height: 1024,
     duration: 80 / 24,
@@ -263,10 +293,7 @@ export const COMPARE_CLIPS = [
       src: "/media/blossom-allinfocus.mp4",
       poster: "/media/blossom-allinfocus-poster.webp",
     },
-    bokeh: {
-      src: "/media/blossom-bokeh.mp4",
-      poster: "/media/blossom-bokeh-poster.webp",
-    },
+    bokehByStrength: bokehByStrength("blossom"),
     width: 1024,
     height: 1024,
     duration: 80 / 24,
@@ -308,7 +335,12 @@ export const COMPARISON = {
   ],
 } as const;
 
-/** Median time in ms per frame. Source: results/method-speed.csv, cvpr/sec/5_experiments.tex. */
+/**
+ * Median time in ms per frame; a null is a width the method was not run at (the paper's
+ * dash). The paper's table has one more column, how many times slower than ours each method
+ * is at 1024 pixels, which this page leaves out.
+ * Source: results/method-speed.csv, figures/speed-table.tex, cvpr/sec/5_experiments.tex.
+ */
 export const SPEED = {
   widthLabel: "Frame width, pixels",
   widths: [512, 1024, 2048],
@@ -326,6 +358,7 @@ export const SPEED = {
       rows: [
         { method: "BokehMe", values: [3.4, 17.9, 116], ours: false },
         { method: "BokehMe scatter", values: [0.6, 5.7, 83.9], ours: false },
+        { method: "Any-to-Bokeh", values: [null, 485, null], ours: false },
       ],
     },
     {
@@ -336,7 +369,7 @@ export const SPEED = {
     },
   ],
   caption:
-    "Median milliseconds per frame by frame width in pixels, on one RTX 5090 with 32 GB. Any-to-Bokeh renders 1024 by 576 pixels, eight frames per call, and takes 485 ms per frame at 1024 pixels.",
+    "Median milliseconds per frame by frame width in pixels, on one RTX 5090 with 32 GB. Any-to-Bokeh renders 1024 by 576 pixels, eight frames per call.",
 } as const;
 
 /** Source: results/fixed-set-stats.json, results/asset-split.csv, cvpr/sec/4_dataset.tex. */
