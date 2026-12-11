@@ -267,7 +267,7 @@ the title card. The video carries an accessible name that says what the film is.
 The hero clip and the film use the browser's own controls, which a visitor already knows, and
 nothing of ours. Only the compare video draws a bar, because two videos stacked under a divider
 cannot use them. The bar looks like a native player's: a full-width scrim fading from
-transparent to Obsidian at 70 percent up from the frame's bottom edge, with white icons and
+transparent to black at 70 percent up from the frame's bottom edge, with white icons and
 white time in Geist Mono on it, no chip, and a thin white scrubber on a translucent white
 track. The scrim reaches above the bar's controls but takes no press, so the divider can be
 dragged under it. It holds a play and pause button, the current time, a scrubber, the length
@@ -326,8 +326,8 @@ show through, and the page behind it does not scroll.
 - Focus goes to Close when the viewer opens, Tab and Shift Tab stay inside it, and focus
   returns to the thumbnail that opened it when it closes. A group's pictures page in document
   order, and the position and caption are announced as the picture changes.
-- A group is the stream grid. The picture shows its thumbnail while the large file loads, and
-  the neighbors are fetched in advance.
+- A group is the stream grid, or the two pipeline figures. The picture shows its thumbnail
+  while the large file loads, and the neighbors are fetched in advance.
 
 ### Tables
 
