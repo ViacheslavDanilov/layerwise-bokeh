@@ -30,8 +30,11 @@ type Props = {
   className?: string;
 };
 
-/** A frame and a half at the clips' 24 frames a second: the most the two may drift apart. */
-const DRIFT = 1.5 / 24;
+/** The compare clips' frame rate. */
+const FPS = 24;
+
+/** A frame and a half: the most the two may drift apart. */
+const DRIFT = 1.5 / FPS;
 
 function playBoth(
   clock: HTMLVideoElement | null,
@@ -59,8 +62,10 @@ function follow(
 /**
  * Pauses both and puts them on the same frame. Two pauses land on different video frames, and
  * the picture a paused video shows is the last one it presented, not the one its clock has
- * reached, so a pair left alone stops up to a frame apart. Seeking both to the clock's time
- * after they are paused gives both the frame of that one time.
+ * reached, so a pair left alone stops up to a frame apart. Seeking both to one time after they
+ * are paused gives both the frame of that time. The time is the middle of the frame the clock
+ * has reached, not the clock's own: Chrome skips a seek to the time a paused video already has,
+ * which would leave the clock on the frame it last presented, now and then one behind.
  */
 function pauseBoth(
   clock: HTMLVideoElement | null,
@@ -68,8 +73,10 @@ function pauseBoth(
 ) {
   clock?.pause();
   follower?.pause();
-  if (!clock || !follower) return;
-  const time = clock.currentTime;
+  // Nothing to align before the files are asked for.
+  if (!clock || !follower || clock.readyState < HTMLMediaElement.HAVE_METADATA)
+    return;
+  const time = (Math.floor(clock.currentTime * FPS) + 0.5) / FPS;
   clock.currentTime = time;
   follower.currentTime = time;
 }

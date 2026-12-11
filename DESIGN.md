@@ -297,7 +297,8 @@ middle. The three sequences are 1024 pixels square, 80 frames at 24 per second.
 The two files share one clock. The sharp one leads, and the other is set to its time whenever
 it drifts by more than a frame and a half while they play, checked every video frame where the
 browser offers `requestVideoFrameCallback` and on `timeupdate` where it does not. When they
-pause, both are set to the clock's time after both are paused, and a seek of the paused clock
+pause, both are seeked to the middle of the frame the clock has reached, after both are paused
+(Chrome skips a seek to the time a paused video already has), and a seek of the paused clock
 takes the other along. Without it the pair stops up to a frame apart and a thing in the picture
 changes size as the divider crosses it. Both files and their posters are requested only within
 half a screen of the section, and the clip follows the hero clip's rules for playing: it starts

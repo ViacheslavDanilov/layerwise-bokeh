@@ -668,9 +668,19 @@ test("stops both compare clips on the same frame, however long they played", asy
     .getByRole("group", { name: "Controls for the comparison" })
     .scrollIntoViewIfNeeded();
   await expect(videos.first()).toHaveJSProperty("paused", false);
-  await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
+
+  /** Equal times are not enough: a paused video shows the last frame it presented, and Chrome
+   * skips a seek to the time a paused video already has. Both must be seeked to the middle of
+   * a frame, which the clock's own time almost never is. */
+  async function expectOneFrame() {
+    await page.waitForTimeout(300);
+    const [first, second] = await compareTimes(page);
+    expect(Math.abs(first - second)).toBeLessThan(1 / 48);
+    expect(Math.abs(((first * 24) % 1) - 0.5)).toBeLessThan(0.01);
+  }
 
   // Pause with the key after different stretches of play, as a visitor does at any moment.
+  await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
   await page.keyboard.press("k");
   await expect(videos.first()).toHaveJSProperty("paused", true);
   for (const played of [700, 733, 781, 1019]) {
@@ -679,17 +689,25 @@ test("stops both compare clips on the same frame, however long they played", asy
     await page.waitForTimeout(played);
     await page.keyboard.press("k");
     await expect(videos.first()).toHaveJSProperty("paused", true);
-    await page.waitForTimeout(300);
-    const [first, second] = await compareTimes(page);
-    // Within half a frame of the clips' 24 per second, in fact equal.
-    expect(Math.abs(first - second)).toBeLessThan(1 / 48);
+    await expectOneFrame();
   }
 
-  // And a seek while paused takes the other clip to the same time.
+  // A seek while paused moves the clock and takes the other clip to the same time.
+  const [before] = await compareTimes(page);
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(300);
   const [first, second] = await compareTimes(page);
+  // A twentieth of the 3.3 s clip, or up to its end.
+  expect(first).toBeGreaterThan(Math.min(before + 0.1, 3.3));
   expect(Math.abs(first - second)).toBeLessThan(1 / 48);
+
+  // The page's own pause, when the section leaves the screen, stops them on one frame too.
+  await page.keyboard.press("k");
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  await expectOneFrame();
 });
 
 test("moves the compare video's divider with the keyboard without seeking", async ({

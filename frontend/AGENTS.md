@@ -111,8 +111,8 @@ not its title card, so the Play button does not sit on the title.
 - `compare-clips.tsx`, `compare-video.tsx`: the Compare section. `CompareClips` holds the
   clip picker, three real buttons with `aria-pressed`, and keys `CompareVideo` by the chosen
   clip, so only that clip is fetched. `CompareVideo` is two videos behind one divider on one
-  clock; paused, both are seeked to the clock's time (see `pauseBoth`), or they stop up to a
-  frame apart.
+  clock; paused, both are seeked to the middle of the clock's frame (see `pauseBoth`), or they
+  stop up to a frame apart.
 - `video-controls.tsx`: the bar of the compare video, drawn like a native player's (a dark
   scrim, white icons), and the keys and hooks it uses. Nothing else draws a bar.
   `compare-slider.tsx` holds the divider's pieces, `useDivider`, `Divider` and `FrameLabels`.
