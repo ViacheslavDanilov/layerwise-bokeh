@@ -2057,6 +2057,35 @@ test("opens each section that explains something with text, never with a picture
   }
 });
 
+test("sets the Stage A and Stage B paragraphs in the text column of the Abstract", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const box = (region: string, nth: number) =>
+    page
+      .getByRole("region", { name: region, exact: true })
+      .locator("p")
+      .nth(nth)
+      .evaluate((p) => {
+        const r = p.getBoundingClientRect();
+        return { left: r.left, width: r.width, top: r.top, bottom: r.bottom };
+      });
+  for (const width of [1440, 900, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [abstract, a, b] = await Promise.all([
+      box("Abstract", 0),
+      box("Pipeline", 0),
+      box("Pipeline", 1),
+    ]);
+    // Stage B sits below Stage A, and both share the Abstract's column.
+    expect(b.top, `${width}px`).toBeGreaterThanOrEqual(a.bottom);
+    for (const p of [a, b]) {
+      expect(Math.abs(p.left - abstract.left), `${width}px`).toBeLessThan(1);
+      expect(Math.abs(p.width - abstract.width), `${width}px`).toBeLessThan(1);
+    }
+  }
+});
+
 test("explains the pipeline stages, then layer-wise bokeh in a section of its own, and opens the real-frame appendix", async ({
   page,
 }) => {
