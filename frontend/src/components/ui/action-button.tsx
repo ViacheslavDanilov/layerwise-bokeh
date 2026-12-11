@@ -76,6 +76,53 @@ type Shared = {
   icon: LucideIcon;
 };
 
+/**
+ * The place of a button that is not available yet, such as Paper before the paper has an
+ * address: the same pill and the same 44 px, in muted tones, with its own icon in a Hairline
+ * circle and a quiet "Soon" tag after the label. Nothing moves and the pointer stays an arrow.
+ * It is not a link: a `button` that is `disabled`, so it is not in the tab order and does
+ * nothing, and a screen reader says its name and then its description, "Paper", "Coming
+ * soon". The tag is for the eye, so it is hidden from them.
+ */
+export function ActionSoon({
+  icon: Icon,
+  className,
+  children,
+}: Shared & { className?: string; children: React.ReactNode }) {
+  const note = React.useId();
+  return (
+    <>
+      <button
+        type="button"
+        disabled
+        aria-describedby={note}
+        className={cn(
+          "border-border bg-card text-muted-foreground relative inline-flex h-11 shrink-0 cursor-default items-center overflow-hidden rounded-full border pr-2 pl-[3.25rem] text-sm font-medium whitespace-nowrap select-none",
+          className,
+        )}
+      >
+        <span
+          aria-hidden
+          className="bg-muted absolute top-[3px] left-[3px] size-9 rounded-full"
+        />
+        <span aria-hidden className={cn(ICON_BOX, "text-muted-foreground")}>
+          <Icon className="size-4" />
+        </span>
+        <span className="relative">{children}</span>
+        <span
+          aria-hidden
+          className="bg-muted relative ml-2 rounded-full px-2.5 py-1 text-xs leading-none"
+        >
+          Soon
+        </span>
+      </button>
+      <span id={note} hidden>
+        Coming soon
+      </span>
+    </>
+  );
+}
+
 /** A button that does something on the page, such as copy. */
 export function ActionButton({
   icon,

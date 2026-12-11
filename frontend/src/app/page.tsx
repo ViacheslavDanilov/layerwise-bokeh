@@ -9,7 +9,7 @@ import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { ResultsTable } from "@/components/home/results-table";
 import { ScrollRegion } from "@/components/home/scroll-region";
 import { VideoPlayer } from "@/components/home/video-player";
-import { ActionLink } from "@/components/ui/action-button";
+import { ActionLink, ActionSoon } from "@/components/ui/action-button";
 import {
   ABSTRACT,
   AFFILIATIONS,
@@ -106,7 +106,7 @@ const LINK_ICONS: Record<(typeof LINKS)[number]["id"], LucideIcon> = {
   dataset: ICONS.dataset,
 };
 
-/** The links that have a URL: a missing one never renders a dead button. */
+/** The links that have a URL: the Dataset section and the structured data use only these. */
 const SHOWN = LINKS.flatMap(({ id, label, href }) =>
   href === null ? [] : [{ id, label, href }],
 );
@@ -115,10 +115,18 @@ function link(id: (typeof LINKS)[number]["id"]) {
   return SHOWN.find((entry) => entry.id === id);
 }
 
-/** A link of the page as a button: Demo stays in the tab, the rest open a new one. */
-function LinkButton({ entry }: { entry: (typeof SHOWN)[number] }) {
-  return (
-    <ActionLink href={entry.href} icon={LINK_ICONS[entry.id]}>
+/**
+ * A link of the page as a button: Demo stays in the tab, the rest open a new one. A link with
+ * no address yet (`href: null` in `LINKS`) is a quiet "Soon" placeholder, not a link. This is
+ * the one place that branches on it, so giving the link a URL makes it a normal button here
+ * with no other edit.
+ */
+function LinkButton({ entry }: { entry: (typeof LINKS)[number] }) {
+  const Icon = LINK_ICONS[entry.id];
+  return entry.href === null ? (
+    <ActionSoon icon={Icon}>{entry.label}</ActionSoon>
+  ) : (
+    <ActionLink href={entry.href} icon={Icon}>
       {entry.label}
     </ActionLink>
   );
@@ -193,7 +201,7 @@ function Hero() {
       </ol>
 
       <ul className="mt-8 flex flex-wrap justify-center gap-3">
-        {SHOWN.map((entry) => (
+        {LINKS.map((entry) => (
           <li key={entry.id}>
             <LinkButton entry={entry} />
           </li>

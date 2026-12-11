@@ -76,8 +76,8 @@ backgrounds show interaction without adding decorative color.
 
 ### Action Buttons
 
-The project page's link buttons, Demo, Code, Dataset and Paper in the hero and the Dataset
-section, and the BibTeX's Copy button are one component, `ui/action-button.tsx`, adapted from
+The project page's link buttons, Demo, Paper, Code and Dataset in the hero and Code and
+Dataset again in the Dataset section, and the BibTeX's Copy button are one component, `ui/action-button.tsx`, adapted from
 21st.dev's glossy slider call button without its gloss, color or shadow. A button is a fully
 rounded pill, 44px tall, with a 1px border, 14px medium text, 20px of padding at its right and
 a 36px circle at its left that holds a 16px right arrow, the same on every button, including
@@ -95,6 +95,17 @@ opacity to 0.8 and moves nothing. With reduced motion every change is instant. T
 is the 3px Obsidian ring at half opacity, and nothing around the buttons clips it. The Compare
 section's tabs are not one of these: they choose, as a set, and are drawn like the navigation
 pill (see **Compare video**).
+
+A link that has no address yet keeps its place in the hero's row as a placeholder, the Paper
+button until the paper has one. It is the same pill, 44px tall, with the same FileText icon at
+16px, but muted: the border is a Hairline, the label is Stone, and the circle at its left is a
+Hairline fill with a Stone icon instead of an Obsidian circle with an arrow, so it reads as
+inactive while the Obsidian look stays for the live buttons. After the label comes a "Soon"
+tag, a small Hairline chip with 12px Stone text. Nothing moves on it: no hover, focus or press
+change, and the cursor stays an arrow. It is not a link but a disabled `button`, so it is not in
+the tab order; a screen reader says "Paper" and its description, "Coming soon", and skips the
+tag. The Dataset section's pair and the JSON-LD list only the links that have an address, and
+once the Paper link has one it becomes a normal button with no other edit.
 
 Every enabled button on both pages, and every option of a radio group, shows the pointer
 cursor: a rule in the base layer of `globals.css` sets it, since Tailwind 4 leaves a button's
@@ -227,7 +238,8 @@ as `--font-display`, which makes the `font-display` utility.
 
 ### Links
 
-An external link, the hero's and the Dataset section's Paper, Code and Dataset buttons, opens
+An external link, the hero's Paper button once it has an address and the hero's and the
+Dataset section's Code and Dataset buttons, opens
 in a new tab with `rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new
 tab)" in its name. The Demo button is an internal link and stays in the same tab.
 
