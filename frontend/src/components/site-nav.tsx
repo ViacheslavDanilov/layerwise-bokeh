@@ -4,16 +4,13 @@ import { LazyMotion, m, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ICONS } from "@/components/site-icons";
+import { loadFeatures, slideTransition } from "@/components/slide-motion";
 import { cn } from "@/lib/utils";
 
 const PAGES = [
   { href: "/", label: "Project", icon: ICONS.project },
   { href: "/demo", label: "Demo", icon: ICONS.demo },
 ] as const;
-
-/** Fetched after the page, so the library stays out of the first load of both routes. */
-const loadFeatures = () =>
-  import("@/components/site-nav-features").then((module) => module.default);
 
 /**
  * The site's two links, in the header the root layout renders once: a pill that scales in
@@ -30,10 +27,7 @@ const loadFeatures = () =>
  */
 export function SiteNav() {
   const pathname = usePathname();
-  const reduced = useReducedMotion();
-  const spring = reduced
-    ? { duration: 0 }
-    : ({ type: "spring", stiffness: 300, damping: 26 } as const);
+  const spring = slideTransition(useReducedMotion());
   return (
     <LazyMotion features={loadFeatures} strict>
       <nav

@@ -50,8 +50,8 @@ viewer uses 16px gaps. On wide screens, the parameter sidebar is 256px wide.
 ### Border Radius
 
 Buttons, cards, inputs, and select triggers use a 6px radius. The project page's action
-buttons and the navigation pill, with its links and its sliding background, are fully rounded:
-they are the only pills.
+buttons, the navigation pill and the Compare section's two rows of tabs, each with its sliding
+background, are fully rounded: they are the only pills.
 The frontend maps both its medium and large radius tokens to 6px.
 Slider tracks and thumbs use fully rounded shapes.
 
@@ -93,8 +93,8 @@ Copy, which becomes Check once the BibTeX is copied. Only CSS does this: there i
 no script, and `hover` applies only where a pointer can hover. A press dips the button's
 opacity to 0.8 and moves nothing. With reduced motion every change is instant. The focus ring
 is the 3px Obsidian ring at half opacity, and nothing around the buttons clips it. The Compare
-section's clip picker is not one of these: it chooses, as a set, and keeps its own 6px
-buttons.
+section's tabs are not one of these: they choose, as a set, and are drawn like the navigation
+pill (see **Compare video**).
 
 Every enabled button on both pages, and every option of a radio group, shows the pointer
 cursor: a rule in the base layer of `globals.css` sets it, since Tailwind 4 leaves a button's
@@ -243,8 +243,9 @@ hints and labels are centered. The stream captions and table captions stay left 
 
 The hero enters once on load, rising 8px while it fades in over 400ms with an ease-out curve,
 and only where `prefers-reduced-motion` is not set. The header's navigation pill scales in
-once on load and its current-page background slides on a spring (see **Layout**), and the
-action buttons fill over 300ms; none of them moves under reduced motion. The compare video plays by itself while it
+once on load, and its current-page background and the Compare tabs' chosen-option background
+slide on one spring (see **Layout**), and the action buttons fill over 300ms; none of them
+moves under reduced motion. The compare video plays by itself while it
 is on screen, stays paused until asked under reduced motion, and can always be stopped. The
 picture viewer opens with a 150ms fade, and its zoom
 buttons ease over 200ms; under reduced motion both are instant. Dragging, the wheel and a pinch
@@ -352,25 +353,36 @@ what it controls, as in "Pause the comparison" and "Seek the comparison".
 ### Compare video
 
 The Compare section is one large video: the sharp clip underneath and the bokeh clip above it,
-clipped at the divider, so the divider and labels above apply. Under it a row of three buttons
-chooses the sequence, Fireworks, Sea and Blossom, the chosen one filled in Obsidian and
-`aria-pressed`, the others outlined, all real buttons a keyboard reaches. A press remounts the
-video on the other clip, so only the chosen clip is fetched and the divider is back at the
-middle. The three sequences are 1024 pixels square, 80 frames at 24 per second.
+clipped at the divider, so the divider and labels above apply. Under it are two rows of tabs, one under the other and centered, 12px apart.
+Neither has a visible caption: the options say what they are, and each row is a radio group
+named for a screen reader, "Sequence" and "Bokeh strength".
 
-Under the buttons a segmented control, "Bokeh strength" in Stone beside it, chooses how strong
-the bokeh is: 8, 16, 24 or 32, opening on 16. It is a fully rounded white pill with a
-Hairline border, like the navigation pill, and the chosen option is filled in Obsidian with
-white text. It is a radio group: the chosen option is the one tab stop, the arrows move to the
-next or previous option and choose it, wrapping round, and Home and End go to the ends. Each
-option is 44px tall and at least 56px wide. A choice keeps the video: it does not remount, the
-divider stays, and the time and the play or pause state are kept. The bokeh clip of the new
-strength is fetched in a second, hidden video while the old one stays on screen, and only that
-one clip is requested, never the other strengths. Both videos stop together on one frame
-meanwhile (a playing pair resumes when the new clip is ready), and when it is on the clock's
-frame it takes the old one's place, the pair is seeked to one time, and it plays on if it was
-playing, so a pause stays a pause. The "strength" next to the Bokeh tag changes with the clip
-on screen.
+Each row is drawn like the navigation pill: a fully rounded container in Pure White with a
+1px Hairline border, 2px of padding and no shadow, holding options of equal width. The chosen
+option is white medium-weight Geist over an Obsidian, fully rounded background, and the others are
+Stone, turning Obsidian on hover. The background slides to the option that is chosen next
+on the navigation's spring (stiffness 300, damping 26), a shared layout element of
+framer-motion with a layout id of its own for each row. The chosen option draws it itself, so the
+server render already has it and the pill is the same before the motion chunk arrives and
+without script. With reduced motion it moves at once. The motion library is loaded after the
+page, as the navigation loads it, so the Demo's first load does not carry it. An option is 44px
+tall and at least 56px wide, so each row is 50px tall with its padding and border, and both
+fit a 390px screen. The keyboard works a row as a radio group: the chosen option is the one tab
+stop, the arrows move to the next or previous option and choose it, wrapping round, and Home
+and End go to the ends.
+
+The first row chooses the sequence, Fireworks, Sea and Blossom. A choice remounts the video
+on the other clip, so only the chosen clip is fetched and the divider is back at the middle.
+The three sequences are 1024 pixels square, 80 frames at 24 per second.
+
+The second row chooses how strong the bokeh is: 8, 16, 24 or 32, opening on 16. A choice keeps
+the video: it does not remount, the divider stays, and the time and the play or pause state
+are kept. The bokeh clip of the new strength is fetched in a second, hidden video while the
+old one stays on screen, and only that one clip is requested, never the other strengths. Both
+videos stop together on one frame meanwhile (a playing pair resumes when the new clip is
+ready), and when it is on the clock's frame it takes the old one's place, the pair is seeked to
+one time, and it plays on if it was playing, so a pause stays a pause. The "strength" next to
+the Bokeh tag changes with the clip on screen.
 
 The two files share one clock. The sharp one leads, and the other is set to its time whenever
 it drifts by more than a frame and a half while they play, checked every video frame where the

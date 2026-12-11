@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { CompareVideo } from "./compare-video";
-import { StrengthControl } from "./strength-control";
+import { SlidingTabs } from "./sliding-tabs";
 
 type Clip = { src: string; poster: string };
 
@@ -31,11 +29,12 @@ type Props = {
 };
 
 /**
- * One large compare video, a row of buttons under it that choose which sequence it shows and a
- * control that chooses the bokeh's strength. A press on a sequence remounts the video (it is
- * keyed by the clip), so the browser fetches only the clip that is chosen and the divider
- * starts again at the middle. A strength keeps the video and swaps its bokeh clip for the one
- * at that strength, at the same time, paused or playing as it was.
+ * One large compare video, and under it two rows of sliding tabs, centered: the first chooses
+ * which sequence it shows, the second the bokeh's strength. Neither has a visible caption, the
+ * options say what they are, and each group is named for a screen reader. A choice of sequence
+ * remounts the video (it is keyed by the clip), so the browser fetches only the clip that is
+ * chosen and the divider starts again at the middle. A strength keeps the video and swaps its
+ * bokeh clip for the one at that strength, at the same time, paused or playing as it was.
  */
 export function CompareClips({
   clips,
@@ -60,36 +59,23 @@ export function CompareClips({
         handleLabel={handleLabel}
         className={className}
       />
-      <div
-        role="group"
-        aria-label="Sequence"
-        className="mt-5 flex flex-wrap justify-center gap-2"
-      >
-        {clips.map((entry) => {
-          const pressed = entry.id === clip.id;
-          return (
-            <button
-              key={entry.id}
-              type="button"
-              aria-pressed={pressed}
-              onClick={() => setChosen(entry.id)}
-              className={cn(
-                buttonVariants({ variant: pressed ? "default" : "outline" }),
-                "h-10 min-w-24 cursor-pointer px-5",
-              )}
-            >
-              {entry.label}
-            </button>
-          );
-        })}
+      <div className="mt-5 flex flex-col items-center gap-3">
+        <SlidingTabs
+          label="Sequence"
+          options={clips.map(({ id, label }) => ({ value: id, label }))}
+          value={clip.id}
+          onChange={setChosen}
+        />
+        <SlidingTabs
+          label="Bokeh strength"
+          options={strengths.map((value) => ({
+            value,
+            label: String(value),
+          }))}
+          value={strength}
+          onChange={setStrength}
+        />
       </div>
-      <StrengthControl
-        label="Bokeh strength"
-        options={strengths}
-        value={strength}
-        onChange={setStrength}
-        className="mt-4"
-      />
     </div>
   );
 }
