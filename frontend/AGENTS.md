@@ -147,8 +147,8 @@ is no monospaced face, numbers that must not jump use `tabular-nums`.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
 The photos and comparison videos are real frames and clips from the pipeline. The six streams
-and first compare clip come from the paper's night scene. The second compare clip is the
-paper's dandelion sequence, fine-14, and the third a sequence of the full da2-large library.
+and first compare clip come from the paper's night scene. The second and third compare clips,
+the garden and the blossom, are sequences of the full da2-large library.
 The `COMPARE_CLIPS` comment in `site.ts` has the
 generating commands. A stream is two files,
 `<id>.webp` at 640 pixels for the page and `<id>-full.webp` at 1024 pixels for the picture viewer. The film's poster is a frame of the app,

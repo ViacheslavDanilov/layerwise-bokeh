@@ -387,7 +387,7 @@ strengths. The keyboard works a row as a radio group: the chosen option is the o
 stop, the arrows move to the next or previous option and choose it, wrapping round, and Home
 and End go to the ends.
 
-The first row chooses the sequence, Fireworks, Dandelion and Blossom. A choice remounts the video
+The first row chooses the sequence, Fireworks, Garden and Blossom. A choice remounts the video
 on the other clip, so only the chosen clip is fetched and the divider is back at the middle.
 The three sequences are 2048 pixels square, 80 frames at 24 per second; their posters are 1024.
 

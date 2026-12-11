@@ -1626,11 +1626,11 @@ test.describe("the compare frame's zoom", () => {
 
     await compare
       .getByRole("radiogroup", { name: "Sequence" })
-      .getByRole("radio", { name: "Dandelion" })
+      .getByRole("radio", { name: "Garden" })
       .click();
     await expect(compare.locator("video").first()).toHaveAttribute(
       "src",
-      /dandelion-allinfocus\.mp4$/,
+      /garden-allinfocus\.mp4$/,
     );
     expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
     await expect(zoomChip(page)).toHaveText("");
@@ -2461,7 +2461,7 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   page.on("request", (request) => {
     const match = request
       .url()
-      .match(/\/media\/(night|dandelion|blossom)-(?:allinfocus|bokeh)\.mp4/);
+      .match(/\/media\/(night|garden|blossom)-(?:allinfocus|bokeh)\.mp4/);
     if (match) requests.push(match[1]);
   });
   await page.goto("/");
@@ -2487,11 +2487,11 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
 
   // The keyboard works the tabs as a radio group: the arrow on the chosen one chooses the next.
   // The video remounts on the new clip.
-  const dandelion = picker.getByRole("radio", { name: "Dandelion" });
+  const garden = picker.getByRole("radio", { name: "Garden" });
   await picker.getByRole("radio", { name: COMPARE_CLIPS[0].label }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(dandelion).toBeChecked();
-  await expect(dandelion).toBeFocused();
+  await expect(garden).toBeChecked();
+  await expect(garden).toBeFocused();
   await expect(
     picker.getByRole("radio", { name: COMPARE_CLIPS[0].label }),
   ).not.toBeChecked();
@@ -2499,10 +2499,10 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   await expect(videos).toHaveCount(2);
   await expect(videos.first()).toHaveAttribute(
     "src",
-    /dandelion-allinfocus\.mp4$/,
+    /garden-allinfocus\.mp4$/,
   );
-  await expect(videos.last()).toHaveAttribute("src", /dandelion-bokeh\.mp4$/);
-  await expect.poll(() => requests.includes("dandelion")).toBe(true);
+  await expect(videos.last()).toHaveAttribute("src", /garden-bokeh\.mp4$/);
+  await expect.poll(() => requests.includes("garden")).toBe(true);
   // One divider, back in the middle, and the clip that was not chosen was never asked for.
   await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
   expect(requests).not.toContain("blossom");
@@ -2961,12 +2961,12 @@ test("stops both compare clips on the same frame, however long they played", asy
   await expectOneFrame();
 
   // Another clip, chosen with the picker, stops on one frame as well.
-  const dandelion = compare.getByRole("radio", { name: "Dandelion" });
-  await dandelion.scrollIntoViewIfNeeded();
-  await dandelion.click();
+  const garden = compare.getByRole("radio", { name: "Garden" });
+  await garden.scrollIntoViewIfNeeded();
+  await garden.click();
   await expect(videos.first()).toHaveAttribute(
     "src",
-    /dandelion-allinfocus\.mp4$/,
+    /garden-allinfocus\.mp4$/,
   );
   await expect(videos.first()).toHaveJSProperty("paused", false);
   // The clock has frames to show; a slow runner takes a while to fetch the file. The follower
