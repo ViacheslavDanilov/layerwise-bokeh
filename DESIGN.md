@@ -210,7 +210,8 @@ The Pipeline section shows three SVGs from `public/diagrams/` before the Stage A
 text. In order, they are the pipeline overview (`pipeline.svg`, capped at 46rem), the isometric
 bokeh concept (`layered-bokeh.svg`, 60rem), and the real-frame bokeh example (`layers.svg`,
 56rem). Each image is centered, with a 45rem minimum width inside its own scroll box. The two
-bokeh figures have captions, and all three open in the same picture viewer group.
+bokeh figures have captions, and all three open in the same picture viewer group. The scroll box
+clips anything drawn outside it, so a figure's focus ring is an outline inside its edge.
 
 The concept figure comes from `docs/diagrams/layered-bokeh.svg`. It shows three whole layers
 in far-to-near order and how a sharp edge shows through a blurred object in front. The site

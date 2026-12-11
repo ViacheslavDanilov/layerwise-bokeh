@@ -242,6 +242,13 @@ function Abstract() {
   );
 }
 
+/**
+ * A Pipeline figure fills its scroll box, which clips anything drawn outside it, so its focus
+ * ring is an outline drawn inside the edge, on top of the picture.
+ */
+const FIGURE_FOCUS =
+  "focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
 function CaptionedPipelineFigure({
   image,
   label,
@@ -261,7 +268,7 @@ function CaptionedPipelineFigure({
     <figure className={cn("mx-auto mt-12 w-full md:mt-16", className)}>
       <ScrollRegion label={`${label}, scrolls sideways on a narrow screen`}>
         <div className="min-w-[45rem]">
-          <Zoomable group="figures" {...image}>
+          <Zoomable group="figures" className={FIGURE_FOCUS} {...image}>
             {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
             <img
               src={image.src}
@@ -302,6 +309,7 @@ function HowItWorks() {
         <div className="min-w-[45rem]">
           <Zoomable
             group="figures"
+            className={FIGURE_FOCUS}
             src={diagram.src}
             alt={diagram.alt}
             width={diagram.width}
