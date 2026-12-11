@@ -1,0 +1,99 @@
+"use client";
+
+import { LazyMotion, m, useReducedMotion } from "framer-motion";
+import { type KeyboardEvent, useId, useRef } from "react";
+import { loadFeatures, slideTransition } from "@/components/slide-motion";
+import { cn } from "@/lib/utils";
+
+type Props<Value extends string | number> = {
+  /** Names the group for a screen reader. The tabs carry no caption of their own. */
+  label: string;
+  options: readonly { value: Value; label: string }[];
+  value: Value;
+  onChange: (value: Value) => void;
+};
+
+/**
+ * A pill of a few options with one chosen, drawn like the header's navigation: a white pill
+ * with a Hairline border, muted labels, and the chosen one in white over an Obsidian
+ * background that slides to whichever option is chosen next, on the same spring as the
+ * navigation's. It is a radio group: the chosen option is the one tab stop, the arrows move to
+ * the next or previous option and choose it, wrapping round, and Home and End go to the ends.
+ * The options are equally wide, and each is 44 px tall, the touch target.
+ *
+ * The background is drawn by the chosen option itself, so the server's HTML already has it and
+ * it shows before the motion chunk arrives and without script. Each control has a layout id of
+ * its own, so two of them on a page never share a background. Reduced motion moves it at once.
+ * The chosen label turns white a tenth of a second late, when the background has reached it,
+ * and the one left turns Stone at once, so white text is not left on the white pill.
+ */
+export function SlidingTabs<Value extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: Props<Value>) {
+  const layoutId = useId();
+  const spring = slideTransition(useReducedMotion());
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = options.length - 1;
+    const target = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowDown: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      ArrowUp: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    onChange(options[target].value);
+    buttons.current[target]?.focus();
+  }
+
+  return (
+    <LazyMotion features={loadFeatures} strict>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="border-border bg-card grid max-w-full auto-cols-fr grid-flow-col rounded-full border p-0.5"
+      >
+        {options.map((option, index) => {
+          const chosen = option.value === value;
+          return (
+            <button
+              key={option.value}
+              ref={(element) => {
+                buttons.current[index] = element;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={chosen}
+              tabIndex={chosen ? 0 : -1}
+              onClick={() => onChange(option.value)}
+              onKeyDown={(event) => onKeyDown(event, index)}
+              className={cn(
+                "focus-visible:ring-ring/50 relative inline-flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-full px-5 text-sm font-medium tabular-nums outline-none transition-colors focus-visible:ring-3 motion-reduce:transition-none",
+                chosen
+                  ? "text-primary-foreground delay-100 duration-150"
+                  : "text-muted-foreground duration-100 hover:text-foreground",
+              )}
+            >
+              {chosen ? (
+                <m.span
+                  aria-hidden
+                  layoutId={layoutId}
+                  transition={spring}
+                  className="bg-primary absolute inset-0 rounded-full"
+                />
+              ) : null}
+              <span className="relative">{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </LazyMotion>
+  );
+}
