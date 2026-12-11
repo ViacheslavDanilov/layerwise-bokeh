@@ -25,7 +25,9 @@ type Props<Value extends string | number> = {
  * it shows before the motion chunk arrives and without script. Each control has a layout id of
  * its own, so two of them on a page never share a background. Reduced motion moves it at once.
  * The chosen label turns white a tenth of a second late, when the background has reached it,
- * and the one left turns Stone at once, so white text is not left on the white pill.
+ * and the one left turns Stone at once, so white text is not left on the white pill. The hover
+ * color is the label's own, not the option's, so a clicked label waits in Stone rather than in
+ * Obsidian, which the arriving background would hide.
  */
 export function SlidingTabs<Value extends string | number>({
   label,
@@ -75,10 +77,10 @@ export function SlidingTabs<Value extends string | number>({
               onClick={() => onChange(option.value)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "focus-visible:ring-ring/50 relative inline-flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-full px-5 text-sm font-medium tabular-nums outline-none transition-colors focus-visible:ring-3 motion-reduce:transition-none",
+                "group/tab focus-visible:ring-ring/50 relative inline-flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-full px-5 text-sm font-medium tabular-nums outline-none transition-colors focus-visible:ring-3 motion-reduce:transition-none",
                 chosen
                   ? "text-primary-foreground delay-100 duration-150"
-                  : "text-muted-foreground duration-100 hover:text-foreground",
+                  : "text-muted-foreground duration-100",
               )}
             >
               {chosen ? (
@@ -89,7 +91,14 @@ export function SlidingTabs<Value extends string | number>({
                   className="bg-primary absolute inset-0 rounded-full"
                 />
               ) : null}
-              <span className="relative">{option.label}</span>
+              <span
+                className={cn(
+                  "relative",
+                  !chosen && "group-hover/tab:text-foreground",
+                )}
+              >
+                {option.label}
+              </span>
             </button>
           );
         })}
