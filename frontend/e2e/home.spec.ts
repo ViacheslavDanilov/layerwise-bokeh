@@ -2057,23 +2057,32 @@ test("opens each section that explains something with text, never with a picture
   }
 });
 
-test("sets the Stage A and Stage B paragraphs in one column at every width", async ({
+test("sets the Stage A and Stage B paragraphs in the text column of the Abstract", async ({
   page,
 }) => {
   await page.goto("/");
-  for (const width of [1440, 900, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const region = page.getByRole("region", { name: "Pipeline", exact: true });
-    const [a, b] = await region.locator("p").evaluateAll((ps) =>
-      ps.slice(0, 2).map((p) => {
+  const box = (region: string, nth: number) =>
+    page
+      .getByRole("region", { name: region, exact: true })
+      .locator("p")
+      .nth(nth)
+      .evaluate((p) => {
         const r = p.getBoundingClientRect();
         return { left: r.left, width: r.width, top: r.top, bottom: r.bottom };
-      }),
-    );
-    // Stage B sits below Stage A, in the same column.
+      });
+  for (const width of [1440, 900, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [abstract, a, b] = await Promise.all([
+      box("Abstract", 0),
+      box("Pipeline", 0),
+      box("Pipeline", 1),
+    ]);
+    // Stage B sits below Stage A, and both share the Abstract's column.
     expect(b.top, `${width}px`).toBeGreaterThanOrEqual(a.bottom);
-    expect(Math.abs(b.left - a.left), `${width}px`).toBeLessThan(1);
-    expect(Math.abs(b.width - a.width), `${width}px`).toBeLessThan(1);
+    for (const p of [a, b]) {
+      expect(Math.abs(p.left - abstract.left), `${width}px`).toBeLessThan(1);
+      expect(Math.abs(p.width - abstract.width), `${width}px`).toBeLessThan(1);
+    }
   }
 });
 
