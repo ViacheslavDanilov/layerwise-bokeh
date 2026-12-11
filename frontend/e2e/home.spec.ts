@@ -113,6 +113,7 @@ test("opens every external link in a new tab, and the demo in the same one", asy
     const links = main.getByRole("link", { name: named(label) });
     const external = href.startsWith("http");
     // The hero and the Dataset section both have a Dataset and a Code button.
+    expect(await links.count()).toBeGreaterThan(0);
     for (const link of await links.all()) {
       if (external) {
         await expect(link).toHaveAttribute("target", "_blank");
@@ -705,6 +706,8 @@ test("stops both compare clips on the same frame, however long they played", asy
    * a frame, which the clock's own time almost never is. */
   async function expectOneFrame() {
     await page.waitForTimeout(300);
+    await expect(videos.first()).toHaveJSProperty("paused", true);
+    await expect(videos.last()).toHaveJSProperty("paused", true);
     const [first, second] = await compareTimes(page);
     expect(Math.abs(first - second)).toBeLessThan(1 / 48);
     expect(Math.abs(((first * 24) % 1) - 0.5)).toBeLessThan(0.01);
@@ -741,6 +744,22 @@ test("stops both compare clips on the same frame, however long they played", asy
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(videos.first()).toHaveJSProperty("paused", true);
   await expectOneFrame();
+
+  // Another clip, chosen with the picker, stops on one frame as well.
+  const sea = compare.getByRole("button", { name: "Sea" });
+  await sea.scrollIntoViewIfNeeded();
+  await sea.click();
+  await expect(videos.first()).toHaveAttribute("src", /sea-allinfocus\.mp4$/);
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  await expect(videos.last()).toHaveJSProperty("readyState", 4);
+  await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
+  for (const played of [650, 917]) {
+    await page.waitForTimeout(played);
+    await page.keyboard.press("k");
+    await expectOneFrame();
+    await page.keyboard.press("k");
+    await expect(videos.first()).toHaveJSProperty("paused", false);
+  }
 });
 
 test("moves the compare video's divider with the keyboard without seeking", async ({
