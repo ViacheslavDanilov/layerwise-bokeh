@@ -90,7 +90,7 @@ and not the other (up to 16 px) does not fail it; the header is not given a stab
 because that takes the width from the Demo's work area.
 
 The Demo client page renders its own toolbar directly below the shared header, in a group
-named "Demo toolbar": a 28px row with no rule or gap that stands in for the work area's top
+named "Demo toolbar": a 28px row at `lg` and up (`max-lg:py-2` below) with no rule or gap that stands in for the work area's top
 padding (`main` is `px-6 pb-6`), because the viewer sizes its panes from the window's height
 and the e2e tests derive window heights from the chrome above the panes. The parameters toggle is visible at `lg` and above, and the muted
 library line wraps on narrow screens. The page's `h1` is visually hidden. Metadata for `/demo`

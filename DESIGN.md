@@ -144,7 +144,8 @@ gutter would cure it but takes that width from the Demo's work area, which the D
 tests do not allow.
 
 The Demo toolbar sits directly below the shared header, with the same horizontal padding. It
-is a row 28px high with no rule and no gap, and it takes the place of the work area's top
+is a row 28px high from 1024px up, with no rule and no gap; below that it gains 8px above and
+below, and grows when the library line wraps. It takes the place of the work area's top
 padding, because the viewer sizes its panes from the window's height and every pixel above
 them costs pane size. It starts with the parameters toggle at 1024px and up. The library line
 uses 12px Stone text and wraps as needed. The Demo's `h1` ("LayerWise demo") is
@@ -170,7 +171,7 @@ subtitle under the title is Newsreader too. `globals.css` exposes it
 as `--font-display`, which makes the `font-display` utility.
 
 - The `h1` sets the project's name in roman at 56px, 88px from 640px up, and the rest of the
-  title under it in italic at 26 to 40px.
+  title under it in roman at 22px, 28px from 640px up.
 - Each section's `h2` is 32px, 40px from 640px up, centered, with tracking of `-0.01em`.
 - The four dataset numbers are serif at 44 to 60px.
 - Everything else stays Geist: the `h3` labels, body text, captions, buttons, tables and the
