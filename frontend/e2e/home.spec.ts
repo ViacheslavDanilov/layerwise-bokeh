@@ -443,12 +443,19 @@ test("caps the width and height of each pipeline figure at 1440 by 900", async (
   ];
   for (const { src, maxWidth } of figures) {
     const image = pipeline.locator(`img[src="${src}"]`);
-    await expect(image).toBeVisible();
-    const { width, height } = await image.evaluate((img) => {
-      const { width, height } = img.getBoundingClientRect();
-      return { width, height };
-    });
-    expect(width, src).toBeLessThanOrEqual(maxWidth);
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
+    const { width, height, ratio } = await image.evaluate(
+      (img: HTMLImageElement) => {
+        const { width, height } = img.getBoundingClientRect();
+        return { width, height, ratio: img.naturalWidth / img.naturalHeight };
+      },
+    );
+    // The window is wide enough for every cap, so each figure shows at exactly its cap.
+    expect(width, src).toBeCloseTo(maxWidth, 0);
+    expect(width / height, src).toBeCloseTo(ratio, 2);
     expect(height, src).toBeLessThanOrEqual(viewportHeight * 0.8);
   }
 });
