@@ -659,6 +659,11 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   await expect.poll(() => requests.includes("night")).toBe(true);
   expect(requests.filter((name) => name !== "night")).toEqual([]);
 
+  // Moved off the middle, so the reset below shows the remount.
+  await divider(page).focus();
+  await page.keyboard.press("End");
+  await expect(divider(page)).toHaveAttribute("aria-valuenow", "100");
+
   // The keyboard works the buttons: focus, then Enter. The video remounts on the new clip.
   const sea = picker.getByRole("button", { name: "Sea" });
   await sea.focus();
