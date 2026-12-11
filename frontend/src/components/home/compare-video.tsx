@@ -30,8 +30,11 @@ type Props = {
   className?: string;
 };
 
-/** A frame and a half at the clips' 24 frames a second: the most the two may drift apart. */
-const DRIFT = 1.5 / 24;
+/** The compare clips' frame rate. */
+const FPS = 24;
+
+/** A frame and a half: the most the two may drift apart. */
+const DRIFT = 1.5 / FPS;
 
 function playBoth(
   clock: HTMLVideoElement | null,
@@ -42,21 +45,56 @@ function playBoth(
   Promise.all([clock.play(), follower.play()]).catch(() => {});
 }
 
+/** Less than this apart is the same instant: a seek to a time the follower has is skipped. */
+const SAME = 1e-3;
+
+/** Sets the follower to the clock's own time, unless it is there already. */
+function follow(
+  clock: HTMLVideoElement | null,
+  follower: HTMLVideoElement | null,
+) {
+  if (!clock || !follower) return;
+  if (Math.abs(follower.currentTime - clock.currentTime) > SAME) {
+    follower.currentTime = clock.currentTime;
+  }
+}
+
+/**
+ * Pauses both and puts them on the same frame. Two pauses land on different video frames, and
+ * the picture a paused video shows is the last one it presented, not the one its clock has
+ * reached, so a pair left alone stops up to a frame apart. Seeking both to one time after they
+ * are paused gives both the frame of that time. The time is the middle of the frame the clock
+ * has reached, not the clock's own: Chrome skips a seek to the time a paused video already has,
+ * which would leave the clock on the frame it last presented, now and then one behind.
+ */
 function pauseBoth(
   clock: HTMLVideoElement | null,
   follower: HTMLVideoElement | null,
 ) {
   clock?.pause();
   follower?.pause();
+  if (!clock || !follower) return;
+  // Before the clock has its metadata it has no frames: the follower waits at its time.
+  if (clock.readyState < HTMLMediaElement.HAVE_METADATA) {
+    follower.currentTime = clock.currentTime;
+    return;
+  }
+  // The last frame at most, for a clock paused at its very end.
+  const last = Math.max(0, Math.round(clock.duration * FPS) - 1);
+  const frame = Math.min(Math.floor(clock.currentTime * FPS), last);
+  const time = (frame + 0.5) / FPS;
+  clock.currentTime = time;
+  follower.currentTime = time;
 }
 
 /**
  * The before and after slider for video: the sharp clip and the clip with bokeh lie over each
- * other, clipped at the same draggable and keyboard divider as `CompareSlider`, and play on
- * one clock. The bar drives both; the sharp clip is the clock, and the other follows it,
- * seeked back whenever it is a frame and a half away, which a loop's wrap or a stall can
- * cause. Both clips are posters until the section is near the viewport (see
- * `usePlaybackGate`), and the posters are plain images, so nothing is fetched before then.
+ * other, clipped at one draggable and keyboard divider, and play on one clock. The bar drives
+ * both; the sharp clip is the clock, and the other follows it, seeked back whenever it is a
+ * frame and a half away while they play, which a loop's wrap or a stall can cause. Paused,
+ * they are put on the same frame (see `pauseBoth`). Both clips are posters until the section
+ * is near the viewport (see `usePlaybackGate`), and the posters are plain images, so nothing
+ * is fetched before then.
  */
 export function CompareVideo({
   sharp,
@@ -178,7 +216,13 @@ export function CompareVideo({
         onLoadedMetadata={(event) => setLength(event.currentTarget.duration)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onSeeked={(event) => setTime(event.currentTarget.currentTime)}
+        onSeeked={(event) => {
+          setTime(event.currentTarget.currentTime);
+          // A seek of the paused clock, by the scrubber or a key, takes the other along.
+          if (event.currentTarget.paused) {
+            follow(event.currentTarget, bokehVideo.current);
+          }
+        }}
         className={cn(layer, !ready.sharp && "opacity-0")}
       />
       <img
@@ -227,7 +271,7 @@ export function CompareVideo({
         hidden={idle && playing}
         // A press on the bar is the bar's, not the divider's.
         onPointerDown={(event) => event.stopPropagation()}
-        className="absolute inset-x-3 bottom-3 z-10 cursor-default"
+        className="absolute inset-x-0 bottom-0 z-10 cursor-default"
       />
     </div>
   );

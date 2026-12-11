@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "./use-reduced-motion";
-import { CHIP } from "./video-controls";
 
 /** One picture the viewer can show: the file it opens, which is the large one. */
 export type ZoomItem = {
@@ -624,7 +623,7 @@ function StageImage({
 }
 
 /**
- * Mount once, around the page. Any `Zoomable` or `ZoomButton` below it opens a full-screen
+ * Mount once, around the page. Any `Zoomable` below it opens a full-screen
  * viewer on its own set of pictures, a group, paged in the order they come on the page.
  *
  * The viewer is a modal `<dialog>`, so the browser inerts the page behind it and Escape
@@ -797,39 +796,6 @@ export function Zoomable({
       >
         <Maximize2 className="size-3.5" />
       </span>
-    </button>
-  );
-}
-
-/**
- * A chip over a picture that opens a set of pictures, for a frame that cannot be a button
- * itself, such as a slider. It stops a press from reaching the frame beneath it.
- */
-export function ZoomButton({
-  group,
-  items,
-  label,
-  className,
-}: {
-  group: string;
-  items: ZoomItem[];
-  label: string;
-  className?: string;
-}) {
-  const { ref, enabled, open } = useZoom(group, items);
-  if (!enabled) return null;
-  return (
-    <button
-      ref={ref}
-      type="button"
-      aria-haspopup="dialog"
-      aria-label={label}
-      title={label}
-      onClick={open}
-      onPointerDown={(event) => event.stopPropagation()}
-      className={cn(CHIP, "size-9 cursor-pointer", className)}
-    >
-      <Maximize2 aria-hidden className="size-4" />
     </button>
   );
 }

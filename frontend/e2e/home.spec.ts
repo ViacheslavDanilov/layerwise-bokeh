@@ -1,13 +1,18 @@
 import { expect, type Page, test } from "@playwright/test";
-import { AFFILIATIONS, AUTHORS, LAYERS, LINKS } from "../src/content/site";
+import {
+  AFFILIATIONS,
+  AUTHORS,
+  COMPARE_CLIPS,
+  LAYERS,
+  LINKS,
+} from "../src/content/site";
 
 // The project page needs nothing from the API, so none of these tests generates a sequence
 // or reads a library. They share the run's servers with smoke.spec.ts and nothing else.
 // The 360 px overflow check for "/" lives in smoke.spec.ts, next to the one for "/demo".
 
 const SECTIONS = [
-  "Film",
-  "Overview",
+  "Abstract",
   "Pipeline",
   "Streams",
   "Compare",
@@ -53,7 +58,7 @@ test("names the authors and both affiliations", async ({ page }) => {
   const affiliations = page.getByRole("list", { name: "Affiliations" });
   for (const affiliation of AFFILIATIONS) {
     await expect(
-      affiliations.getByText(`${affiliation.name}, ${affiliation.country}`),
+      affiliations.getByText(`${affiliation.name}, ${affiliation.place}`),
     ).toBeVisible();
   }
 });
@@ -66,14 +71,78 @@ test("has a heading for each section, in order", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
 });
 
+test("puts the film in the Abstract, with no caption and no transcript", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Film" })).toHaveCount(0);
+  const abstract = page.getByRole("region", { name: "Abstract" });
+  const paragraphs = abstract.locator("p");
+  const film = abstract.locator("video");
+  await expect(film).toHaveCount(1);
+  await expect(paragraphs.last()).toBeVisible();
+  // The film sits below the abstract's last paragraph.
+  const last = (await paragraphs.last().boundingBox())!;
+  const player = (await film.boundingBox())!;
+  expect(player.y).toBeGreaterThan(last.y + last.height);
+  await expect(page.getByText(/transcript/i)).toHaveCount(0);
+  await expect(page.locator("details")).toHaveCount(0);
+});
+
+/** An accessible name that may carry the new-tab notice screen readers hear. */
+const named = (label: string) =>
+  new RegExp(`^${label}( \\(opens in a new tab\\))?$`);
+
 test("links only to what exists", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
   for (const { label, href } of LINKS) {
-    const link = main.getByRole("link", { name: label, exact: true });
+    const link = main.getByRole("link", { name: named(label) });
     if (href === null) await expect(link).toHaveCount(0);
     else await expect(link.first()).toHaveAttribute("href", href);
   }
+});
+
+test("opens every external link in a new tab, and the demo in the same one", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  for (const { label, href } of LINKS) {
+    if (href === null) continue;
+    const links = main.getByRole("link", { name: named(label) });
+    const external = href.startsWith("http");
+    // The hero and the Dataset section both have a Dataset and a Code button.
+    expect(await links.count()).toBeGreaterThan(0);
+    for (const link of await links.all()) {
+      if (external) {
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", /noopener/);
+        await expect(link).toHaveAttribute("rel", /noreferrer/);
+        await expect(link).toHaveAccessibleName(
+          `${label} (opens in a new tab)`,
+        );
+      } else {
+        await expect(link).not.toHaveAttribute("target", /.+/);
+        await expect(link).toHaveAccessibleName(label);
+      }
+    }
+  }
+  // A press really opens a tab, and the page stays where it is.
+  await page
+    .context()
+    .route("https://github.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>code</title>" }),
+    );
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    main
+      .getByRole("link", { name: named("Code") })
+      .first()
+      .click(),
+  ]);
+  expect(popup.url()).toContain("github.com");
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("opens the demo from the first screen and comes back", async ({
@@ -102,11 +171,69 @@ test("names the tab LayerWise on both pages, each with its own canonical address
   }
 });
 
-test("moves a before and after slider with the keyboard", async ({ page }) => {
+test("has one header on both pages, with the brand at the left and the nav at the right", async ({
+  page,
+}) => {
+  // The nav's box on each page, at a laptop's width and a phone's.
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const seen: { right: number; top: number; brand: number }[] = [];
+    for (const path of ["/", "/demo"]) {
+      await page.goto(path);
+      const header = page.getByRole("banner");
+      const brand = header.getByRole("link", { name: "LayerWise" });
+      await expect(brand).toHaveAttribute("href", "/");
+      const nav = header.getByRole("navigation", { name: "Site" });
+      await expect(nav.getByRole("link", { name: "Demo" })).toBeVisible();
+      const last = (await nav.getByRole("link").last().boundingBox())!;
+      const first = (await brand.boundingBox())!;
+      seen.push({
+        right: last.x + last.width,
+        top: last.y,
+        brand: first.x + first.width / 2,
+      });
+      // The nav is the last thing in the header's first row, at its far right.
+      expect(last.x + last.width).toBeCloseTo(width - 24, 0);
+      expect(first.x + first.width).toBeLessThan(last.x);
+    }
+    expect(Math.abs(seen[0].right - seen[1].right)).toBeLessThan(1);
+    expect(Math.abs(seen[0].top - seen[1].top)).toBeLessThan(1);
+  }
+  // The demo names itself for a screen reader, now that its brand is a link.
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "LayerWise demo",
+  );
+});
+
+test("sets the body text justified and hyphenated, and the hero's summary centered", async ({
+  page,
+}) => {
   await page.goto("/");
-  const slider = page
-    .getByRole("slider", { name: /Compare sharp and bokeh/ })
-    .first();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const abstract = page.getByRole("region", { name: "Abstract" }).locator("p");
+  await expect(abstract.first()).toHaveCSS("text-align", "justify");
+  await expect(abstract.first()).toHaveCSS("hyphens", "auto");
+  const hero = page.locator('section[aria-labelledby="title"]');
+  await expect(hero.locator("p")).toHaveCSS("text-align", "center");
+  // The caption under the layers figure and the streams' intro are body text too.
+  await expect(
+    page
+      .getByRole("figure")
+      .filter({ hasText: LAYERS.caption })
+      .locator("figcaption"),
+  ).toHaveCSS("text-align", "justify");
+});
+
+/** The compare video's divider, the page's one before and after slider. */
+const divider = (page: Page) =>
+  page.getByRole("slider", { name: "Compare sharp and bokeh, video" });
+
+test("moves the before and after divider with the keyboard", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const slider = divider(page);
   await slider.scrollIntoViewIfNeeded();
   await slider.focus();
   await expect(slider).toHaveAttribute("aria-valuemin", "0");
@@ -135,15 +262,13 @@ test("drags the divider with a pointer, even outside its frame, and keeps pan-y 
   page,
 }) => {
   await page.goto("/");
-  const slider = page
-    .getByRole("slider", { name: /Compare sharp and bokeh/ })
-    .first();
+  const slider = divider(page);
   await slider.scrollIntoViewIfNeeded();
   const frame = slider.locator("xpath=..");
   await expect(frame).toHaveCSS("touch-action", "pan-y");
 
   const box = (await frame.boundingBox())!;
-  const y = box.y + box.height * 0.8;
+  const y = box.y + box.height * 0.7;
   await page.mouse.move(box.x + box.width * 0.5, y);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.25, y, { steps: 4 });
@@ -167,85 +292,95 @@ test("plays the hero clip while it is on screen", async ({ page }) => {
   await expect.poll(() => playCalls(page)).toBeGreaterThan(0);
 });
 
-test("starts the hero clip from its Play button when autoplay is refused", async ({
+test("gives the hero clip the browser's own controls and no bar of ours", async ({
   page,
 }) => {
-  // As iOS Low Power Mode does: play() fails until the visitor has pressed something.
-  await page.addInitScript(() => {
-    let pressed = false;
-    document.addEventListener("pointerdown", () => (pressed = true), true);
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      if (!pressed) {
-        return Promise.reject(new DOMException("refused", "NotAllowedError"));
-      }
-      return play.call(this);
-    };
-  });
   await page.goto("/");
   await showHeroVideo(page);
   const video = page.locator("video").first();
-  await expect(video).toHaveJSProperty("paused", true);
-  await page.getByRole("button", { name: "Play the looping clip" }).click();
+  await expect(video).toHaveJSProperty("controls", true);
+  await expect(video).toHaveJSProperty("muted", true);
+  await expect(video).toHaveJSProperty("loop", true);
+  // No bar of ours over it: the compare video's is the only one on the page.
+  const hero = page.locator('section[aria-labelledby="title"]');
+  await expect(hero.getByRole("group", { name: /Controls for/ })).toHaveCount(
+    0,
+  );
+  await expect(hero.getByRole("button")).toHaveCount(0);
+});
+
+test("pauses the hero clip off screen, and a visitor's own pause or play wins", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await showHeroVideo(page);
+  const video = page.locator("video").first();
   await expect(video).toHaveJSProperty("paused", false);
-  await expect(
-    page.getByRole("button", { name: "Pause the looping clip" }),
-  ).toBeVisible();
-});
 
-test("lets the visitor scrub the hero clip, not only pause it", async ({
-  page,
-}) => {
-  // Paused, so only the scrubber can move the time: a playing 3.3 s clip passes 2 s by itself.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await showHeroVideo(page);
-  const video = page.locator("video").first();
-  await expect
-    .poll(() => video.evaluate((el: HTMLVideoElement) => el.duration))
-    .toBeGreaterThan(2);
-  const slider = page.getByRole("slider", { name: "Seek the looping clip" });
-  await expect(slider).toBeVisible();
-  await slider.focus();
-  await page.keyboard.press("End");
-  await expect
-    .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
-    .toBeGreaterThan(2);
+  // Off screen the gate pauses it, and on screen it plays again by itself.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(video).toHaveJSProperty("paused", true);
-});
-
-test("steps the hero clip by a twentieth with the arrows and plays it with K", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
   await showHeroVideo(page);
-  const video = page.locator("video").first();
-  await expect
-    .poll(() => video.evaluate((el: HTMLVideoElement) => el.duration))
-    .toBeGreaterThan(2);
-  await page.getByRole("slider", { name: "Seek the looping clip" }).focus();
-  await page.keyboard.press("ArrowRight");
-  // 3.3 s / 20 is about 0.17 s; the scrubber's own step would be 0.01 s, under a frame.
-  await expect
-    .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
-    .toBeGreaterThan(0.1);
-  await page.keyboard.press("k");
+  await expect(video).toHaveJSProperty("paused", false);
+
+  // What the native pause button does: the page's own pause is told apart from it.
+  await video.evaluate((el: HTMLVideoElement) => el.pause());
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await showHeroVideo(page);
+  await page.waitForTimeout(400);
+  await expect(video).toHaveJSProperty("paused", true);
+
+  // And the native play button brings it back, which off screen and on again keeps.
+  await video.evaluate((el: HTMLVideoElement) => el.play());
+  await expect(video).toHaveJSProperty("paused", false);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(video).toHaveJSProperty("paused", true);
+  await showHeroVideo(page);
   await expect(video).toHaveJSProperty("paused", false);
 });
 
-test("never starts the hero clip when motion is reduced", async ({ page }) => {
+test("keeps a visitor's pause of the hero clip made while only its controls showed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await showHeroVideo(page);
+  const video = page.locator("video").first();
+  await expect(video).toHaveJSProperty("paused", false);
+
+  // Scrolled until only the bottom 5 percent shows, the native bar's strip: the gate pauses.
+  const box = (await video.boundingBox())!;
+  await page.evaluate(
+    (top) => window.scrollTo(0, window.scrollY + top),
+    box.y + box.height * 0.95,
+  );
+  await expect(video).toHaveJSProperty("paused", true);
+  // The visitor plays it there, then pauses it, both with the native buttons.
+  await video.evaluate((el: HTMLVideoElement) => el.play());
+  await expect(video).toHaveJSProperty("paused", false);
+  await video.evaluate((el: HTMLVideoElement) => el.pause());
+
+  // Back on screen, their pause stands.
+  await showHeroVideo(page);
+  await page.waitForTimeout(400);
+  await expect(video).toHaveJSProperty("paused", true);
+});
+
+test("never starts the hero clip when motion is reduced, and plays it when asked", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await countPlayCalls(page);
   await page.goto("/");
   await showHeroVideo(page);
   // A press at the wrong moment would come within a few frames; give it a quarter second.
   await page.waitForTimeout(250);
-  await expect(page.locator("video").first()).toHaveJSProperty("paused", true);
+  const video = page.locator("video").first();
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(video).toHaveJSProperty("controls", true);
   expect(await playCalls(page)).toBe(0);
-  await expect(
-    page.getByRole("button", { name: "Play the looping clip" }),
-  ).toBeVisible();
+  // The native play button is the visitor's own press, and the clip then plays.
+  await video.evaluate((el: HTMLVideoElement) => el.play());
+  await expect(video).toHaveJSProperty("paused", false);
 });
 
 test("describes the diagram and scrolls it in its own box on a phone", async ({
@@ -410,36 +545,7 @@ test("eases the viewer's button zoom, and not when motion is reduced", async ({
   await expect(viewer).toHaveCSS("animation-name", "none");
 });
 
-test("opens a before and after pair and flips between its frames", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const open = page.getByRole("button", {
-    name: /Open the sharp and bokeh frames full size, example 1/,
-  });
-  await open.scrollIntoViewIfNeeded();
-  await open.click();
-  const viewer = page.getByRole("dialog", { name: "Picture viewer" });
-  await expect(viewer.getByText("1 / 2")).toBeVisible();
-  await expect(viewer.getByText("Sharp", { exact: true })).toBeVisible();
-  await expect(viewer.getByRole("img")).toHaveAttribute(
-    "src",
-    "/media/slider-1-sharp.webp",
-  );
-  await page.keyboard.press("ArrowRight");
-  await expect(viewer.getByText("Bokeh", { exact: true })).toBeVisible();
-  await expect(viewer.getByRole("img")).toHaveAttribute(
-    "src",
-    "/media/slider-1-bokeh.webp",
-  );
-  // There is nothing past the last one.
-  await page.keyboard.press("ArrowRight");
-  await expect(viewer.getByText("2 / 2")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(open).toBeFocused();
-});
-
-test("fetches nothing of the film until Play, then plays it from the controls and the keyboard", async ({
+test("fetches nothing of the film until Play, then plays it with the browser's controls", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -447,66 +553,25 @@ test("fetches nothing of the film until Play, then plays it from the controls an
     if (request.url().includes("/media/film.mp4")) requests.push(request.url());
   });
   await page.goto("/");
-  const film = page.getByRole("region", { name: "Film" });
-  await film.scrollIntoViewIfNeeded();
-  const video = film.locator("video");
+  const abstract = page.getByRole("region", { name: "Abstract" });
+  const video = abstract.locator("video");
+  await video.scrollIntoViewIfNeeded();
   await expect(video).toHaveAttribute("preload", "none");
+  // The native bar, and no bar of ours or Play button over the poster.
+  await expect(video).toHaveJSProperty("controls", true);
+  await expect(abstract.getByRole("button")).toHaveCount(0);
+  await expect(
+    abstract.getByRole("group", { name: /Controls for/ }),
+  ).toHaveCount(0);
   await page.waitForTimeout(750);
   expect(requests).toHaveLength(0);
-  // No bar yet, only a Play button on the poster.
-  await expect(film.getByRole("group", { name: /Controls for/ })).toHaveCount(
-    0,
-  );
 
-  await film.getByRole("button", { name: "Play the film" }).click();
+  // What the native Play button does: the file is asked for only then, and the video plays.
+  await video.evaluate((el: HTMLVideoElement) => el.play());
   await expect.poll(() => requests.length).toBeGreaterThan(0);
   await expect(video).toHaveJSProperty("paused", false);
-  // The bar took the Play button's place, with the keyboard's focus.
-  const pause = film.getByRole("button", { name: "Pause the film" });
-  await expect(pause).toBeFocused();
-  await expect(
-    film.getByRole("button", { name: "Mute the film" }),
-  ).toBeVisible();
-  await expect(
-    film.getByRole("slider", { name: "Seek the film" }),
-  ).toBeVisible();
-
-  await pause.click();
+  await video.evaluate((el: HTMLVideoElement) => el.pause());
   await expect(video).toHaveJSProperty("paused", true);
-  await expect(
-    film.getByRole("button", { name: "Play the film" }),
-  ).toBeVisible();
-
-  // Space and K play and pause from anywhere inside the player.
-  await page.keyboard.press("k");
-  await expect(video).toHaveJSProperty("paused", false);
-  await page.keyboard.press("k");
-  await expect(video).toHaveJSProperty("paused", true);
-  const start = await video.evaluate((el: HTMLVideoElement) => el.currentTime);
-  await page.keyboard.press("ArrowRight");
-  await expect
-    .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
-    .toBeGreaterThan(start + 4);
-  await page.keyboard.press("ArrowLeft");
-  await expect
-    .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
-    .toBeLessThan(start + 1);
-  await page.keyboard.press("m");
-  await expect(video).toHaveJSProperty("muted", true);
-  await expect(
-    film.getByRole("button", { name: "Unmute the film" }),
-  ).toBeVisible();
-});
-
-test("gives the film a transcript of its voice-over", async ({ page }) => {
-  await page.goto("/");
-  const film = page.getByRole("region", { name: "Film" });
-  await expect(
-    film.getByText("voice-over", { exact: false }).first(),
-  ).toBeVisible();
-  const transcript = film.getByText("Transcript of the voice-over");
-  await transcript.click();
-  await expect(film.getByText("Real video records neither.")).toBeVisible();
 });
 
 /** Both compare clips' current times, in seconds. */
@@ -571,6 +636,137 @@ test("loads the compare clips only near the section, and plays both on one clock
   await page.waitForTimeout(800);
   const [first, second] = await compareTimes(page);
   expect(Math.abs(first - second)).toBeLessThan(0.1);
+});
+
+test("chooses another sequence under the clip and fetches only the chosen one", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const match = request
+      .url()
+      .match(/\/media\/(night|sea|blossom)-(?:allinfocus|bokeh)\.mp4/);
+    if (match) requests.push(match[1]);
+  });
+  await page.goto("/");
+  const compare = page.getByRole("region", { name: "Compare" });
+  const picker = compare.getByRole("group", { name: "Sequence" });
+  await picker.scrollIntoViewIfNeeded();
+  const buttons = picker.getByRole("button");
+  await expect(buttons).toHaveText(COMPARE_CLIPS.map((clip) => clip.label));
+  await expect(
+    picker.getByRole("button", { name: COMPARE_CLIPS[0].label }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => requests.includes("night")).toBe(true);
+  expect(requests.filter((name) => name !== "night")).toEqual([]);
+
+  // Moved off the middle, so the reset below shows the remount.
+  await divider(page).focus();
+  await page.keyboard.press("End");
+  await expect(divider(page)).toHaveAttribute("aria-valuenow", "100");
+
+  // The keyboard works the buttons: focus, then Enter. The video remounts on the new clip.
+  const sea = picker.getByRole("button", { name: "Sea" });
+  await sea.focus();
+  await page.keyboard.press("Enter");
+  await expect(sea).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    picker.getByRole("button", { name: "Fireworks" }),
+  ).toHaveAttribute("aria-pressed", "false");
+  const videos = compare.locator("video");
+  await expect(videos).toHaveCount(2);
+  await expect(videos.first()).toHaveAttribute("src", /sea-allinfocus\.mp4$/);
+  await expect(videos.last()).toHaveAttribute("src", /sea-bokeh\.mp4$/);
+  await expect.poll(() => requests.includes("sea")).toBe(true);
+  // One divider, back in the middle, and the clip that was not chosen was never asked for.
+  await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
+  expect(requests).not.toContain("blossom");
+
+  await picker.getByRole("button", { name: "Blossom" }).click();
+  await expect(videos.first()).toHaveAttribute(
+    "src",
+    /blossom-allinfocus\.mp4$/,
+  );
+  await expect.poll(() => requests.includes("blossom")).toBe(true);
+});
+
+test("stops both compare clips on the same frame, however long they played", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const compare = page.getByRole("region", { name: "Compare" });
+  const videos = compare.locator("video");
+  await compare
+    .getByRole("group", { name: "Controls for the comparison" })
+    .scrollIntoViewIfNeeded();
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+
+  /** Equal times are not enough: a paused video shows the last frame it presented, and Chrome
+   * skips a seek to the time a paused video already has. Both must be seeked to the middle of
+   * a frame, which the clock's own time almost never is. */
+  async function expectOneFrame() {
+    await page.waitForTimeout(300);
+    await expect(videos.first()).toHaveJSProperty("paused", true);
+    await expect(videos.last()).toHaveJSProperty("paused", true);
+    const [first, second] = await compareTimes(page);
+    expect(Math.abs(first - second)).toBeLessThan(1 / 48);
+    expect(Math.abs(((first * 24) % 1) - 0.5)).toBeLessThan(0.01);
+  }
+
+  // Pause with the key after different stretches of play, as a visitor does at any moment.
+  await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
+  await page.keyboard.press("k");
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  for (const played of [700, 733, 781, 1019]) {
+    await page.keyboard.press("k");
+    await expect(videos.first()).toHaveJSProperty("paused", false);
+    await page.waitForTimeout(played);
+    await page.keyboard.press("k");
+    await expect(videos.first()).toHaveJSProperty("paused", true);
+    await expectOneFrame();
+  }
+
+  // A seek while paused moves the clock a twentieth of the 3.3 s clip, away from its nearer
+  // end so the step is never cut short, and takes the other clip to the same time.
+  const [before] = await compareTimes(page);
+  const forward = before < 1.6;
+  await page.keyboard.press(forward ? "ArrowRight" : "ArrowLeft");
+  await page.waitForTimeout(300);
+  const [first, second] = await compareTimes(page);
+  expect(Math.abs(first - before)).toBeGreaterThan(0.1);
+  expect(first > before).toBe(forward);
+  expect(Math.abs(first - second)).toBeLessThan(1 / 48);
+
+  // The page's own pause, when the section leaves the screen, stops them on one frame too.
+  await page.keyboard.press("k");
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(videos.first()).toHaveJSProperty("paused", true);
+  await expectOneFrame();
+
+  // Another clip, chosen with the picker, stops on one frame as well.
+  const sea = compare.getByRole("button", { name: "Sea" });
+  await sea.scrollIntoViewIfNeeded();
+  await sea.click();
+  await expect(videos.first()).toHaveAttribute("src", /sea-allinfocus\.mp4$/);
+  await expect(videos.first()).toHaveJSProperty("paused", false);
+  // Both new files have frames to show; a slow runner takes a while to fetch them.
+  for (const video of [videos.first(), videos.last()]) {
+    await expect
+      .poll(() => video.evaluate((el: HTMLVideoElement) => el.readyState), {
+        timeout: 20_000,
+      })
+      .toBeGreaterThanOrEqual(3);
+  }
+  await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
+  for (const played of [650, 917]) {
+    await page.waitForTimeout(played);
+    await page.keyboard.press("k");
+    await expectOneFrame();
+    await page.keyboard.press("k");
+    await expect(videos.first()).toHaveJSProperty("paused", false);
+  }
 });
 
 test("moves the compare video's divider with the keyboard without seeking", async ({

@@ -8,15 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  LoaderCircle,
-  Maximize,
-  Minimize,
-  Pause,
-  Play,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { Maximize, Minimize, Pause, Play } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 
@@ -28,11 +20,7 @@ export function formatTime(seconds: number, fine = false) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-/** The look of every small control over a picture: Paper White at 90 percent, Obsidian ink. */
-export const CHIP =
-  "bg-background/90 text-foreground hover:bg-background focus-visible:ring-ring inline-flex shrink-0 items-center justify-center rounded-md text-xs font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none";
-
-/** A bare icon button for the controls bar, whose own background is the chip. */
+/** A bare white icon button for the controls bar, which sits on the bar's dark scrim. */
 function BarButton({
   label,
   onClick,
@@ -54,7 +42,7 @@ function BarButton({
       title={label}
       onClick={onClick}
       className={cn(
-        "text-foreground hover:bg-foreground/10 focus-visible:ring-ring relative inline-flex size-9 shrink-0 items-center justify-center rounded-sm transition-[background-color,scale] duration-150 select-none active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none",
+        "hover:bg-white/15 relative inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-white transition-[background-color,scale] duration-150 select-none focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-[0.97] motion-reduce:transition-none",
         // 44 px to touch, 36 px to look at.
         "after:absolute after:-inset-1 after:content-['']",
         className,
@@ -66,18 +54,13 @@ function BarButton({
 }
 
 type ControlsProps = {
-  /** What the clip is, for its buttons: "the film", "the comparison". */
+  /** What the clip is, for its buttons: "the comparison". */
   subject: string;
   playing: boolean;
-  /** Pressed Play and waiting for the first frames. */
-  buffering?: boolean;
   time: number;
   duration: number;
   onToggle: () => void;
   onSeek: (time: number) => void;
-  /** Given only for a clip that has a sound. */
-  muted?: boolean;
-  onToggleMute?: () => void;
   /** Given only where the browser can do it. */
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -88,22 +71,21 @@ type ControlsProps = {
 };
 
 /**
- * The bar over a video: play and pause, the time, a scrubber, and where the clip has a sound
- * or the browser has a fullscreen, mute and fullscreen. It is one chip of Paper White at 90
- * percent, like every control over a picture on the page, and takes no part of the picture
- * from the visitor while the clip plays: `hidden` fades it out, and it returns with any
- * movement or a key. A bar with focus inside never hides.
+ * The bar over the compare video, drawn like a native player's: a dark scrim fading up from
+ * the frame's bottom edge, with white icons and time on it, and no chip of its own. It holds
+ * a play and pause button, the time, a scrubber, the length and, where the browser has a
+ * fullscreen, a fullscreen button. It takes nothing from the picture while the clip plays:
+ * `hidden` fades it out, and it returns with any movement or a key. A bar with focus inside
+ * never hides. Only the compare video uses it, because two stacked videos under a divider
+ * cannot use the browser's own controls; the hero and the film do.
  */
 export function VideoControls({
   subject,
   playing,
-  buffering,
   time,
   duration,
   onToggle,
   onSeek,
-  muted,
-  onToggleMute,
   fullscreen,
   onToggleFullscreen,
   hidden,
@@ -122,15 +104,15 @@ export function VideoControls({
       data-hidden={hidden ? "" : undefined}
       onPointerDown={onPointerDown}
       className={cn(
-        "bg-background/90 text-foreground flex items-center gap-1 rounded-md p-1 ring-1 ring-black/10 transition-opacity duration-200 motion-reduce:transition-none",
+        // The scrim reaches above the bar but takes no press, so the divider can be dragged there.
+        "relative flex items-center gap-1 px-2 pb-1.5 text-white transition-opacity duration-200 motion-reduce:transition-none",
+        "before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:bottom-0 before:-z-10 before:bg-linear-to-t before:from-black/70 before:to-transparent before:content-['']",
         "data-hidden:pointer-events-none data-hidden:opacity-0 data-hidden:focus-within:pointer-events-auto data-hidden:focus-within:opacity-100",
         className,
       )}
     >
       <BarButton label={playLabel} onClick={onToggle}>
-        {buffering ? (
-          <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
-        ) : playing ? (
+        {playing ? (
           <Pause className="size-4 fill-current" />
         ) : (
           <Play className="size-4 fill-current" />
@@ -154,26 +136,15 @@ export function VideoControls({
         step={0.01}
         value={[shown]}
         onValueChange={([value]) => onSeek(value)}
-        className="mx-2 min-w-0 flex-1"
+        // The shared slider is Obsidian on Hairline; over the scrim it is white on white.
+        className="mx-2 min-w-0 flex-1 [&_[data-slot=slider-range]]:bg-white [&_[data-slot=slider-thumb]]:border-white [&_[data-slot=slider-thumb]]:bg-white [&_[data-slot=slider-thumb]]:ring-white/50 [&_[data-slot=slider-track]]:bg-white/30"
       />
       <span
         aria-hidden
-        className="text-muted-foreground w-10 shrink-0 font-mono text-xs tabular-nums"
+        className="w-10 shrink-0 font-mono text-xs text-white/80 tabular-nums"
       >
         {formatTime(total, fine)}
       </span>
-      {onToggleMute ? (
-        <BarButton
-          label={muted ? `Unmute ${subject}` : `Mute ${subject}`}
-          onClick={onToggleMute}
-        >
-          {muted ? (
-            <VolumeX className="size-4" />
-          ) : (
-            <Volume2 className="size-4" />
-          )}
-        </BarButton>
-      ) : null}
       {onToggleFullscreen ? (
         <BarButton
           label={fullscreen ? "Exit fullscreen" : `Fullscreen ${subject}`}
@@ -196,13 +167,12 @@ export type Transport = {
   /** Seeks by this many seconds, either way. */
   skip: (seconds: number) => void;
   duration: number;
-  toggleMute?: () => void;
   toggleFullscreen?: () => void;
 };
 
 /**
- * Space and K play and pause, the arrows seek, M mutes and F goes fullscreen, from anywhere
- * inside the player. Put it on the player's capture phase, so the arrows seek by the clip's
+ * Space and K play and pause, the arrows seek and F goes fullscreen, from anywhere inside the
+ * player. Put it on the player's capture phase, so the arrows seek by the clip's
  * own step instead of the scrubber's. Space on a button is left to the button, and the arrows
  * on a divider (`data-divider`) to the divider.
  */
@@ -230,11 +200,6 @@ export function onTransportKey(
       transport.skip(sign * step * (event.shiftKey ? 3 : 1));
       break;
     }
-    case "m":
-    case "M":
-      if (!transport.toggleMute) return;
-      transport.toggleMute();
-      break;
     case "f":
     case "F":
       if (!transport.toggleFullscreen) return;
@@ -305,27 +270,19 @@ export function useMediaClock(
   return [time, setTime] as const;
 }
 
-type WebkitVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
-
 const noSubscription = () => () => {};
-const canFullscreenElement = () => document.fullscreenEnabled;
-const canFullscreenVideo = () =>
-  document.fullscreenEnabled ||
-  "webkitEnterFullscreen" in HTMLVideoElement.prototype;
+const canFullscreen = () => document.fullscreenEnabled;
 
 /**
- * Fullscreen for a player: its container where the browser can, which keeps our bar over the
- * picture, and a phone's own video fullscreen where it cannot, if a `video` is given. An
- * iPhone has only the latter. `supported` is false on the server and until the page has
- * hydrated, and where neither way is open.
+ * Fullscreen for a player: its container, which keeps our bar over the picture. `supported` is
+ * false on the server and until the page has hydrated, and where the browser has no
+ * Fullscreen API, as on an iPhone, where only a single video can go fullscreen and the
+ * comparison is two.
  */
-export function useFullscreen(
-  container: RefObject<HTMLElement | null>,
-  video?: RefObject<HTMLVideoElement | null>,
-) {
+export function useFullscreen(container: RefObject<HTMLElement | null>) {
   const supported = useSyncExternalStore(
     noSubscription,
-    video ? canFullscreenVideo : canFullscreenElement,
+    canFullscreen,
     () => false,
   );
   const [active, setActive] = useState(false);
@@ -336,15 +293,8 @@ export function useFullscreen(
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, [container]);
   function toggle() {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-    } else if (document.fullscreenEnabled) {
-      void container.current?.requestFullscreen();
-    } else {
-      (
-        video?.current as WebkitVideo | null | undefined
-      )?.webkitEnterFullscreen?.();
-    }
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void container.current?.requestFullscreen();
   }
   return { supported, active, toggle };
 }

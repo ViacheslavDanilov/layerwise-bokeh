@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Controls } from "@/components/controls";
-import { SiteNav } from "@/components/site-nav";
+import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Viewer } from "@/components/viewer";
 import type {
@@ -127,10 +127,10 @@ export default function Page() {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-border flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b px-6 py-4">
-        <div className="flex items-center gap-2">
-          {/* Only where the parameters sit beside the panes: stacked above them on a
-              narrow screen, folding them away would give the panes nothing. */}
+      <SiteHeader
+        lead={
+          // Only where the parameters sit beside the panes: stacked above them on a
+          // narrow screen, folding them away would give the panes nothing.
           <Button
             type="button"
             variant="ghost"
@@ -139,34 +139,37 @@ export default function Page() {
             aria-expanded={parametersShown}
             aria-controls="parameters"
             title={parametersShown ? "Hide parameters" : "Show parameters"}
-            className="text-muted-foreground -ml-1.5 self-center max-lg:hidden"
+            className="text-muted-foreground -ml-1.5 max-lg:hidden"
             onClick={() => setParametersShown(!parametersShown)}
           >
             {parametersShown ? <PanelLeftClose /> : <PanelLeftOpen />}
           </Button>
-          <h1 className="text-lg font-medium tracking-tight">LayerWise</h1>
-          <SiteNav className="ml-2" />
-        </div>
-        {library ? (
-          <p className="text-muted-foreground flex flex-wrap items-baseline gap-x-4 text-xs">
-            <span className="text-foreground">{libraryLabel(library)}</span>
-            <span>
-              {library.n_foregrounds} objects, {library.n_backgrounds}{" "}
-              backgrounds
-            </span>
-            {library.asset_size && <span>{library.asset_size} px assets</span>}
-            <span title="The library's id: a hash of its list of assets, its depth estimator and its asset size. Every cached sequence is keyed on it.">
-              id <span className="font-mono">{library.id}</span>
-            </span>
-          </p>
-        ) : (
-          <p className="text-muted-foreground text-xs">
-            {listError ? "no library" : "reading the libraries"}
-          </p>
-        )}
-      </header>
+        }
+        info={
+          library ? (
+            <p className="text-muted-foreground flex flex-wrap items-baseline gap-x-4 text-xs">
+              <span className="text-foreground">{libraryLabel(library)}</span>
+              <span>
+                {library.n_foregrounds} objects, {library.n_backgrounds}{" "}
+                backgrounds
+              </span>
+              {library.asset_size && (
+                <span>{library.asset_size} px assets</span>
+              )}
+              <span title="The library's id: a hash of its list of assets, its depth estimator and its asset size. Every cached sequence is keyed on it.">
+                id <span className="font-mono">{library.id}</span>
+              </span>
+            </p>
+          ) : (
+            <p className="text-muted-foreground text-xs">
+              {listError ? "no library" : "reading the libraries"}
+            </p>
+          )
+        }
+      />
 
       <main className="flex flex-1 flex-col gap-6 p-6 lg:flex-row">
+        <h1 className="sr-only">LayerWise demo</h1>
         <aside
           id="parameters"
           className={cn(
