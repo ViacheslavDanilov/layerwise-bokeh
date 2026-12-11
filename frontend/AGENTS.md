@@ -80,9 +80,10 @@ routes. Nothing page-specific goes in it. A page puts its own controls below it.
 
 `SiteNav` is a client component, because it reads `usePathname`, and the only one the header
 needs. It draws a pill, adapted from 21st.dev's bottom nav bar: a `grid-cols-2` container with
-a border and `rounded-full`, and two `next/link` links, each with an icon (BookOpen,
-Play, the Demo button's icon, from `site-icons.ts`) and its label. The current link holds a `layoutId` span, the Hairline
-background, which framer-motion slides to the other link on a spring when the path changes.
+a border and `rounded-full`, and two `next/link` links, each with an icon (BookOpen, and Play,
+the Demo button's icon, both from `site-icons.ts`) and its label. The current link holds a
+`layoutId` span, the Hairline background, which framer-motion slides to the other link on a
+spring when the path changes.
 It is drawn from the pathname, so the server render is already right and nothing flashes. The
 pill itself scales in once (0.9 to 1, with opacity) when the page opens, from the CSS
 class `nav-enter` in `globals.css`, which reduced motion leaves out; `useReducedMotion` makes
@@ -179,8 +180,8 @@ not its title card, so the Play button does not sit on the title.
 
 Body text on the page is justified and hyphenated (`BODY` in `src/app/page.tsx`). The hero,
 the section titles and the one-line hints are centered. A link of the page is a `LinkButton`,
-which draws it as an `ActionLink`: the same look for every link, each with the icon `LINK_ICONS` gives it. An external
-link opens in a new tab. The BibTeX's Copy button is an `ActionButton`. A section's `h3` is a
+which draws it as an `ActionLink`: the same look for every link, each with the icon
+`LINK_ICONS` gives it. An external link opens in a new tab. The BibTeX's Copy button is an `ActionButton`. A section's `h3` is a
 `Subheading`, in the display face.
 
 The React Compiler rules in `eslint-config-next` are strict about refs. Reading `ref.current`

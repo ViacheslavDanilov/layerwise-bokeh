@@ -81,20 +81,25 @@ section, and the BibTeX's Copy button are one component, `ui/action-button.tsx`,
 21st.dev's glossy slider call button without its gloss, color or shadow. A button is a fully
 rounded pill, 44px tall, with a 1px border, 14px medium text, 20px of padding at its right and
 a 36px circle at its left that holds a 16px right arrow, the same on every button, including
-the ones that open a new tab.
-Every action button, Demo included, is a Pure White pill with a Hairline border and an
-Obsidian circle; there is no filled variant, so no button is darker than the others.
+the ones that open a new tab. Every action button, Demo included, is a Pure White pill with
+a Hairline border and an Obsidian circle; there is no filled variant, so no button is darker
+than the others.
 
 With the pointer over a button or the keyboard on it, the circle grows over 300ms to fill the
 pill, the arrow leaves at the right, the button's own icon comes in from the left and the
 label changes to the other tone, so it stays legible. The icons are Play for Demo, CodeXml
 for Code (lucide has no brand marks), Database for Dataset, FileText for Paper, and Copy for
 Copy, which becomes Check once the BibTeX is copied. Only CSS does this: there is no state and
-no script, and `hover` applies only where a pointer can hover. A press dips the
-button's opacity to 0.8 and moves nothing. With reduced motion every change is instant. The focus ring is
-the 3px Obsidian ring at half opacity, and nothing around the buttons clips it. The Compare
-section's clip picker is not one of these: it chooses, as a set, and keeps its own
-6px buttons.
+no script, and `hover` applies only where a pointer can hover. A press dips the button's
+opacity to 0.8 and moves nothing. With reduced motion every change is instant. The focus ring
+is the 3px Obsidian ring at half opacity, and nothing around the buttons clips it. The Compare
+section's clip picker is not one of these: it chooses, as a set, and keeps its own 6px
+buttons.
+
+Every enabled button on both pages, and every option of a radio group, shows the pointer
+cursor: a rule in the base layer of `globals.css` sets it, since Tailwind 4 leaves a button's
+cursor as the arrow. A disabled button keeps its own cursor, and a utility on an element, such
+as the progress cursor of a busy download, overrides the rule.
 
 ### Inputs, Selects, and Sliders
 
@@ -144,8 +149,8 @@ Nothing page-specific sits in it.
 
 The pill is a fully rounded container in Pure White with a 1px Hairline border, 4px of
 padding and no shadow, adapted from 21st.dev's bottom nav bar. It holds two links, Project with
-the BookOpen icon and Demo with the Play icon, the same as the Demo button, both at 16px, in two columns of
-equal width. Both labels are always visible, so the pill's width and place are the same on both
+the BookOpen icon and Demo with the Play icon, the same as the Demo button, both at 16px, in
+two columns of equal width. Both labels are always visible, so the pill's width and place are the same on both
 pages. A Hairline, fully rounded background sits behind the current link and slides to the
 other on a spring (stiffness 300, damping 26), a shared layout element of framer-motion. When
 a page opens, the pill scales in once from 0.9 to 1 as it fades in, over 400ms on the hero's

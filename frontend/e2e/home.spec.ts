@@ -498,7 +498,7 @@ test("gives the same thing one icon, and every button the same cursor and slide"
     .getByRole("main")
     .getByRole("link", { name: "Demo", exact: false })
     .first();
-  // The Demo button holds its arrow and its own icon: the nav's Demo icon is the second.
+  // The Demo button holds its arrow and, under it, its own icon, the one the nav's Demo has.
   expect(await icon(navDemo)).toContain("lucide-play");
   expect(await icon(buttonDemo)).toContain("lucide-play");
 

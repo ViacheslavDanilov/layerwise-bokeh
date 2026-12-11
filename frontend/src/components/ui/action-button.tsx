@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
  *
  * Adapted from 21st.dev's glossy slider call button, in Obsidian and Pure White with no
  * gloss and no shadow: a white pill with a dark circle, the same on every button. A press
- * dips the button's opacity to 0.8 and moves nothing. Tailwind reads class names as written, so each hover pair is spelled out
- * for both `group-hover` and `group-focus-visible`.
+ * dips the button's opacity to 0.8 and moves nothing. Tailwind reads class names as written,
+ * so each hover pair is spelled out for both `group-hover` and `group-focus-visible`.
  *
  * The pill is 44 px tall, the touch target. The circle is 36 px and sits 3 px inside the
  * 1 px border, so the pill's inner edge is 3 px beyond it all round; the clip path grows
@@ -51,20 +51,19 @@ type FaceProps = {
 };
 
 function Face({ icon: Icon, children }: FaceProps) {
-  const style = STYLE;
   return (
     <>
-      <span aria-hidden className={cn(FILL, style.fill)} />
-      <span aria-hidden className={cn(ICON_BOX, style.icon, ARROW)}>
+      <span aria-hidden className={cn(FILL, STYLE.fill)} />
+      <span aria-hidden className={cn(ICON_BOX, STYLE.icon, ARROW)}>
         <ArrowRight className="size-4" />
       </span>
-      <span aria-hidden className={cn(ICON_BOX, style.icon, OWN_ICON)}>
+      <span aria-hidden className={cn(ICON_BOX, STYLE.icon, OWN_ICON)}>
         <Icon className="size-4" />
       </span>
       <span
         className={cn(
           "relative transition-colors duration-300 motion-reduce:transition-none",
-          style.label,
+          STYLE.label,
         )}
       >
         {children}
