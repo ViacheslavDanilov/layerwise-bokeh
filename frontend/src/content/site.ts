@@ -140,6 +140,20 @@ export const PIPELINE = {
 };
 
 /**
+ * Source: the repository's docs/diagrams/layered-bokeh.svg, prepared for <img> use
+ * by embedding Geist and Geist Mono subsets and raising the smallest labels to 11 px.
+ * Text: cvpr/sec/3_pipeline.tex and layered/_renderer.py, as for LAYERS.
+ */
+export const CONCEPT = {
+  src: "/diagrams/layered-bokeh.svg",
+  width: 960,
+  height: 600,
+  alt: "An isometric diagram shows three whole layers in far-to-near paint order. The background layer holds color and disparity and is blurred behind the focus. Object A and Object B hold color, alpha, and disparity. Object A is sharp at the focus, and Object B is blurred in front. At a frame width of 1,024 pixels, each pixel's blur radius is the blur strength times the absolute difference between its disparity and the focus disparity. An inset shows the composited layers, where Object A's sharp edge is visible through Object B's faded rim.",
+  caption:
+    "A frame is a stack of whole layers. The renderer blurs each layer by its distance from the focus and stacks them from far to near, so a blurred object in front turns see-through at its edges.",
+} as const;
+
+/**
  * The layer-wise bokeh figure: a detail of frame 60 (see PIPELINE for where it comes from) with
  * its three layers sharp and then each blurred on its own with the layered renderer's
  * `_blur_layer` and `_blur_object`, at strength 16 with the focus at the woman. Composited back

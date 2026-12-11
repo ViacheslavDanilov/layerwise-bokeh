@@ -19,6 +19,7 @@ import {
   COMPARE_HANDLE_LABEL,
   COMPARE_INTRO,
   COMPARISON,
+  CONCEPT,
   DATASET,
   FILM,
   HERO,
@@ -241,13 +242,64 @@ function Abstract() {
   );
 }
 
+function CaptionedPipelineFigure({
+  image,
+  label,
+  className,
+}: {
+  image: {
+    src: string;
+    alt: string;
+    caption: string;
+    width: number;
+    height: number;
+  };
+  label: string;
+  className: string;
+}) {
+  return (
+    <figure className={cn("mx-auto mt-12 w-full md:mt-16", className)}>
+      <ScrollRegion label={`${label}, scrolls sideways on a narrow screen`}>
+        <div className="min-w-[45rem]">
+          <Zoomable group="figures" {...image}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
+            <img
+              src={image.src}
+              alt=""
+              width={image.width}
+              height={image.height}
+              loading="lazy"
+              decoding="async"
+              className="h-auto w-full"
+            />
+          </Zoomable>
+        </div>
+      </ScrollRegion>
+      <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
+        Scroll sideways to see the whole figure.
+      </p>
+      <figcaption
+        className={cn(
+          COLUMN,
+          "text-muted-foreground mt-4 text-justify text-[0.9375rem] leading-relaxed hyphens-auto",
+        )}
+      >
+        {image.caption}
+      </figcaption>
+    </figure>
+  );
+}
+
 function HowItWorks() {
   const { diagram } = PIPELINE;
   return (
     <Section id="pipeline" title="Pipeline">
-      <ScrollRegion label="Pipeline diagram, scrolls sideways on a narrow screen">
+      <ScrollRegion
+        label="Pipeline diagram, scrolls sideways on a narrow screen"
+        className="mx-auto w-full max-w-[46rem]"
+      >
         {/* The box holds the minimum width, so the viewer can wrap the img inside it. */}
-        <div className="mx-auto min-w-[45rem]">
+        <div className="min-w-[45rem]">
           <Zoomable
             group="figures"
             src={diagram.src}
@@ -271,42 +323,16 @@ function HowItWorks() {
       <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
         Scroll sideways to see the whole diagram.
       </p>
-      <figure className="mt-12 md:mt-16">
-        <ScrollRegion label="Layer-wise bokeh figure, scrolls sideways on a narrow screen">
-          <div className="mx-auto min-w-[45rem]">
-            <Zoomable
-              group="figures"
-              src={LAYERS.src}
-              alt={LAYERS.alt}
-              caption={LAYERS.caption}
-              width={LAYERS.width}
-              height={LAYERS.height}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
-              <img
-                src={LAYERS.src}
-                alt=""
-                width={LAYERS.width}
-                height={LAYERS.height}
-                loading="lazy"
-                decoding="async"
-                className="h-auto w-full"
-              />
-            </Zoomable>
-          </div>
-        </ScrollRegion>
-        <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
-          Scroll sideways to see the whole figure.
-        </p>
-        <figcaption
-          className={cn(
-            COLUMN,
-            "text-muted-foreground mt-4 text-justify text-[0.9375rem] leading-relaxed hyphens-auto",
-          )}
-        >
-          {LAYERS.caption}
-        </figcaption>
-      </figure>
+      <CaptionedPipelineFigure
+        image={CONCEPT}
+        label="Conceptual layered bokeh figure"
+        className="max-w-[60rem]"
+      />
+      <CaptionedPipelineFigure
+        image={LAYERS}
+        label="Layer-wise bokeh figure"
+        className="max-w-[56rem]"
+      />
       <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-12">
         <p className={BODY}>{PIPELINE.stageA}</p>
         <p className={BODY}>{PIPELINE.stageB}</p>

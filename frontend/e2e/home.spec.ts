@@ -3,8 +3,10 @@ import {
   AFFILIATIONS,
   AUTHORS,
   COMPARE_CLIPS,
+  CONCEPT,
   LAYERS,
   LINKS,
+  PIPELINE,
 } from "../src/content/site";
 
 // The project page needs nothing from the API, so none of these tests generates a sequence
@@ -399,7 +401,7 @@ test("describes the diagram and scrolls it in its own box on a phone", async ({
   expect(scrolls).toBe(true);
 });
 
-test("shows the layer-wise bokeh figure with its caption, and both figures load", async ({
+test("shows both bokeh captions and loads all three pipeline figures", async ({
   page,
 }) => {
   const failed: string[] = [];
@@ -408,22 +410,82 @@ test("shows the layer-wise bokeh figure with its caption, and both figures load"
     if (response.status() >= 400) failed.push(response.url());
   });
   await page.goto("/");
-  const figure = page.getByRole("figure").filter({ hasText: LAYERS.caption });
-  const image = figure.locator("img");
-  await image.scrollIntoViewIfNeeded();
-  await expect(image).toBeVisible();
-  await expect(
-    figure.getByRole("button", { name: `Open full size: ${LAYERS.alt}` }),
-  ).toBeVisible();
-  await expect(figure.getByText(LAYERS.caption)).toBeVisible();
-  const diagram = page.getByRole("region", { name: /Pipeline diagram/ });
-  await diagram.locator("img").scrollIntoViewIfNeeded();
-  for (const img of [image, diagram.locator("img")]) {
+  const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
+  for (const { alt, caption } of [CONCEPT, LAYERS]) {
+    const figure = pipeline.getByRole("figure").filter({ hasText: caption });
+    await expect(figure.locator("figcaption")).toHaveText(caption);
+    await expect(
+      figure.getByRole("button", { name: `Open full size: ${alt}` }),
+    ).toBeVisible();
+  }
+  const images = pipeline.locator("img");
+  await expect(images).toHaveCount(3);
+  for (const img of await images.all()) {
+    await img.scrollIntoViewIfNeeded();
     await expect
       .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
       .toBeGreaterThan(0);
   }
   expect(failed.filter((url) => url.includes("/diagrams/"))).toEqual([]);
+});
+
+test("caps the width and height of each pipeline figure at 1440 by 900", async ({
+  page,
+}) => {
+  const viewportHeight = 900;
+  await page.setViewportSize({ width: 1440, height: viewportHeight });
+  await page.goto("/");
+  const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
+  const figures = [
+    { src: PIPELINE.diagram.src, maxWidth: 736 },
+    { src: CONCEPT.src, maxWidth: 960 },
+    { src: LAYERS.src, maxWidth: 896 },
+  ];
+  for (const { src, maxWidth } of figures) {
+    const image = pipeline.locator(`img[src="${src}"]`);
+    await expect(image).toBeVisible();
+    const { width, height } = await image.evaluate((img) => {
+      const { width, height } = img.getBoundingClientRect();
+      return { width, height };
+    });
+    expect(width, src).toBeLessThanOrEqual(maxWidth);
+    expect(height, src).toBeLessThanOrEqual(viewportHeight * 0.8);
+  }
+});
+
+test("opens the concept figure and pages through all three pipeline figures", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: `Open full size: ${CONCEPT.alt}` })
+    .click();
+
+  const viewer = page.getByRole("dialog", { name: "Picture viewer" });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByText("2 / 3")).toBeVisible();
+  await expect(viewer.getByRole("img", { name: CONCEPT.alt })).toHaveAttribute(
+    "src",
+    CONCEPT.src,
+  );
+  await expect(
+    viewer.getByText(CONCEPT.caption, { exact: true }),
+  ).toBeVisible();
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(viewer.getByText("1 / 3")).toBeVisible();
+  await expect(
+    viewer.getByRole("img", { name: PIPELINE.diagram.alt }),
+  ).toHaveAttribute("src", PIPELINE.diagram.src);
+
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByText("2 / 3")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByText("3 / 3")).toBeVisible();
+  await expect(viewer.getByRole("img", { name: LAYERS.alt })).toHaveAttribute(
+    "src",
+    LAYERS.src,
+  );
 });
 
 test("opens a stream full size, zooms and pages, and closes back onto its picture", async ({

@@ -8,14 +8,14 @@ The frontend defines the semantic tokens and loads Geist through the `geist` pac
 
 The canvas, text, and borders establish the interface hierarchy.
 
-| Name | Value | Demo role |
-|------|-------|-----------|
-| Paper White | `#fafafa` | Page background |
-| Pure White | `#ffffff` | Cards, popovers, and primary button text |
-| Hairline | `#ebebeb` | Borders, inputs, muted surfaces, and hover backgrounds |
-| Stone | `#666666` | Captions, helper text, and secondary metadata |
-| Charcoal | `#4d4d4d` | Secondary text |
-| Obsidian | `#171717` | Primary text, filled buttons, and focus rings |
+| Name        | Value     | Demo role                                              |
+| ----------- | --------- | ------------------------------------------------------ |
+| Paper White | `#fafafa` | Page background                                        |
+| Pure White  | `#ffffff` | Cards, popovers, and primary button text               |
+| Hairline    | `#ebebeb` | Borders, inputs, muted surfaces, and hover backgrounds |
+| Stone       | `#666666` | Captions, helper text, and secondary metadata          |
+| Charcoal    | `#4d4d4d` | Secondary text                                         |
+| Obsidian    | `#171717` | Primary text, filled buttons, and focus rings          |
 
 The original reference defines no error color. The error treatment in `globals.css` is a
 demo extension. Color in the depth, alpha, and flow legends represents data.
@@ -149,10 +149,10 @@ as `--font-display`, which makes the `font-display` utility.
 - The reading column is 42rem. The abstract, the intros, the results' notes and the dataset
   text sit in it, justified (see **Justified text**), under centered headings. The citation
   and the table captions sit in it left aligned.
-- Figures, the film, the stream grid and the compare video fill a 68rem container with 24px of
-  padding, so all of them share their edges, except that the compare video is capped at 44rem
-  and centered. The two result tables sit in the reading column, where they are short enough to
-  scan.
+- The film and the stream grid fill a 68rem container with 24px of padding. The Pipeline
+  figures and the compare video sit centered in it at their own widths. The compare video is
+  capped at 44rem. The two result tables sit in the reading column, where they are short enough
+  to scan.
 - A section is a hairline across the container with 64px of space above and below, 96px from
   640px up. Spacing separates; there are no cards and no shadows, and nothing sits inside a
   bordered box except a figure and the BibTeX.
@@ -173,8 +173,8 @@ tab)" in its name. The Demo button is an internal link and stays in the same tab
 
 Body text is justified and hyphenated (`text-justify hyphens-auto`, with `<html lang="en">` so
 the browser has a dictionary), as on the author's personal site: the abstract, the pipeline's
-two stage texts, the streams, compare and dataset paragraphs, the results' notes and the caption
-under the layer-wise bokeh figure. What stays centered is what is not a block of reading: the
+two stage texts, the streams, compare and dataset paragraphs, the results' notes and the captions
+under the two bokeh figures. What stays centered is what is not a block of reading: the
 hero's summary, the section titles and the one-line hints and labels. The stream captions and
 the table captions stay left aligned.
 
@@ -206,22 +206,29 @@ diagram.
 
 ### Pipeline figures
 
-The Pipeline section holds two SVG files, `public/diagrams/pipeline.svg` and `layers.svg`, each
-shown as an `img` in its own scroll box at a minimum width of 45rem, where the smallest label is
-still 12px. Both are drawn in the diagram-design skill's editorial style with the tokens above:
-Paper White ground, Hairline panels, Geist for names and Geist Mono for technical labels, and
-Spectral Red, the near end of the disparity map, on two things only, the focus and the
-layered renderer's path. The page is light only, so they have no dark variant. Connectors are
-right-angled, and each label sits on a mask clear of its line.
+The Pipeline section shows three SVGs from `public/diagrams/` before the Stage A and Stage B
+text. In order, they are the pipeline overview (`pipeline.svg`, capped at 46rem), the isometric
+bokeh concept (`layered-bokeh.svg`, 60rem), and the real-frame bokeh example (`layers.svg`,
+56rem). Each image is centered, with a 45rem minimum width inside its own scroll box. The two
+bokeh figures have captions, and all three open in the same picture viewer group.
 
-Every picture in them is a real render from the night scene's frame 60, never a drawing of one.
-Each is embedded as a WebP data URI at twice the size it is shown, and Geist is subset into the
-file, because an SVG shown through `img` can fetch nothing, so one file is one request and stays
-under about 220 KB. The `viewBox` is cropped to the painted edge, so a figure's edges are the
-page column's. The layer-wise bokeh figure shows a detail of the frame, because at the
-renderer's strength 16 the blur of a whole frame shown at that size is about a pixel; its
-numbers are measured, and its blurred layers come from the layered renderer's own functions.
-The sources are in `docs/attachments/project-site/`, which git ignores.
+The concept figure comes from `docs/diagrams/layered-bokeh.svg`. It shows three whole layers
+in far-to-near order and how a sharp edge shows through a blurred object in front. The site
+version embeds Geist and Geist Mono subsets and uses labels of at least 11 pixels in its
+960-pixel viewBox.
+
+The overview and real-frame example use the diagram-design skill's editorial style. They use
+Paper White, Hairline panels, Geist for names, Geist Mono for technical labels, and Spectral
+Red for the focus and the layered renderer's path. Connectors are right-angled, with labels on
+masks that clear the lines. The page is light only, so the figures have no dark variant.
+
+The pictures in the overview and real-frame example are renders from the night scene's frame
+60, embedded as WebP data URIs. Geist is subset into the SVGs so each file loads in a single
+request and stays under about 220 KB. The viewBoxes are cropped to the painted edge. The
+real-frame bokeh figure shows a detail because at the renderer's strength 16 the blur of a
+whole frame shown at that size is about a pixel. Its numbers are measured, and its blurred
+layers come from the layered renderer's own functions. The sources for these two figures are
+in `docs/attachments/project-site/`, which git ignores.
 
 ### Before and after divider
 
@@ -326,7 +333,7 @@ show through, and the page behind it does not scroll.
 - Focus goes to Close when the viewer opens, Tab and Shift Tab stay inside it, and focus
   returns to the thumbnail that opened it when it closes. A group's pictures page in document
   order, and the position and caption are announced as the picture changes.
-- A group is the stream grid, or the two pipeline figures. The picture shows its thumbnail
+- A group is the stream grid or the three Pipeline figures. The picture shows its thumbnail
   while the large file loads, and the neighbors are fetched in advance.
 
 ### Tables
