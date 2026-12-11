@@ -75,8 +75,10 @@ export function LoopVideo({
           if (!gate.shouldPlay) gate.choose("play");
         }}
         onPause={() => {
+          // Any pause but the gate's is the visitor's, even one the gate would have made too:
+          // played and paused while barely on screen, the clip must not restart on return.
           if (pausedByGate.current) pausedByGate.current = false;
-          else if (gate.shouldPlay) gate.choose("pause");
+          else gate.choose("pause");
         }}
         className="block h-auto w-full"
         style={{ aspectRatio: `${width} / ${height}` }}

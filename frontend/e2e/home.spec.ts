@@ -338,6 +338,32 @@ test("pauses the hero clip off screen, and a visitor's own pause or play wins", 
   await expect(video).toHaveJSProperty("paused", false);
 });
 
+test("keeps a visitor's pause of the hero clip made while only its controls showed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await showHeroVideo(page);
+  const video = page.locator("video").first();
+  await expect(video).toHaveJSProperty("paused", false);
+
+  // Scrolled until only the bottom 5 percent shows, the native bar's strip: the gate pauses.
+  const box = (await video.boundingBox())!;
+  await page.evaluate(
+    (top) => window.scrollTo(0, window.scrollY + top),
+    box.y + box.height * 0.95,
+  );
+  await expect(video).toHaveJSProperty("paused", true);
+  // The visitor plays it there, then pauses it, both with the native buttons.
+  await video.evaluate((el: HTMLVideoElement) => el.play());
+  await expect(video).toHaveJSProperty("paused", false);
+  await video.evaluate((el: HTMLVideoElement) => el.pause());
+
+  // Back on screen, their pause stands.
+  await showHeroVideo(page);
+  await page.waitForTimeout(400);
+  await expect(video).toHaveJSProperty("paused", true);
+});
+
 test("never starts the hero clip when motion is reduced, and plays it when asked", async ({
   page,
 }) => {
