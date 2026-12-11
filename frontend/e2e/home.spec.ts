@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   AFFILIATIONS,
@@ -1131,7 +1133,7 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   page.on("request", (request) => {
     const match = request
       .url()
-      .match(/\/media\/(night|sea|blossom)-(?:allinfocus|bokeh)\.mp4/);
+      .match(/\/media\/(night|dandelion|blossom)-(?:allinfocus|bokeh)\.mp4/);
     if (match) requests.push(match[1]);
   });
   await page.goto("/");
@@ -1157,19 +1159,22 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
 
   // The keyboard works the tabs as a radio group: the arrow on the chosen one chooses the next.
   // The video remounts on the new clip.
-  const sea = picker.getByRole("radio", { name: "Sea" });
+  const dandelion = picker.getByRole("radio", { name: "Dandelion" });
   await picker.getByRole("radio", { name: COMPARE_CLIPS[0].label }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(sea).toBeChecked();
-  await expect(sea).toBeFocused();
+  await expect(dandelion).toBeChecked();
+  await expect(dandelion).toBeFocused();
   await expect(
     picker.getByRole("radio", { name: COMPARE_CLIPS[0].label }),
   ).not.toBeChecked();
   const videos = compare.locator("video");
   await expect(videos).toHaveCount(2);
-  await expect(videos.first()).toHaveAttribute("src", /sea-allinfocus\.mp4$/);
-  await expect(videos.last()).toHaveAttribute("src", /sea-bokeh\.mp4$/);
-  await expect.poll(() => requests.includes("sea")).toBe(true);
+  await expect(videos.first()).toHaveAttribute(
+    "src",
+    /dandelion-allinfocus\.mp4$/,
+  );
+  await expect(videos.last()).toHaveAttribute("src", /dandelion-bokeh\.mp4$/);
+  await expect.poll(() => requests.includes("dandelion")).toBe(true);
   // One divider, back in the middle, and the clip that was not chosen was never asked for.
   await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
   expect(requests).not.toContain("blossom");
@@ -1195,11 +1200,11 @@ test("offers the bokeh strengths as a radio group that opens on 16", async ({
   await group.scrollIntoViewIfNeeded();
   const radios = group.getByRole("radio");
   await expect(radios).toHaveText(COMPARE_STRENGTHS.map(String));
-  await expect(radios).toHaveText(["8", "16", "24", "32"]);
+  await expect(radios).toHaveText(["4", "8", "16", "24", "32"]);
   const chosen = (name: string) =>
     group.getByRole("radio", { name, exact: true });
   await expect(chosen("16")).toBeChecked();
-  for (const name of ["8", "24", "32"]) {
+  for (const name of ["4", "8", "24", "32"]) {
     await expect(chosen(name)).not.toBeChecked();
   }
   // Each option is a 44 px target, and only the chosen one is a tab stop.
@@ -1208,7 +1213,7 @@ test("offers the bokeh strengths as a radio group that opens on 16", async ({
   }
   expect(
     await radios.evaluateAll((all) => all.map((el) => el.tabIndex)),
-  ).toEqual([-1, 0, -1, -1]);
+  ).toEqual([-1, -1, 0, -1, -1]);
   // The strength on show is written beside the Bokeh tag.
   const compare = page.getByRole("region", { name: "Compare" });
   await expect(compare.getByText("strength 16")).toBeVisible();
@@ -1219,11 +1224,11 @@ test("offers the bokeh strengths as a radio group that opens on 16", async ({
   for (const [key, name] of [
     ["ArrowRight", "24"],
     ["End", "32"],
-    ["ArrowRight", "8"],
+    ["ArrowRight", "4"],
     ["ArrowLeft", "32"],
     ["ArrowUp", "24"],
-    ["Home", "8"],
-    ["ArrowDown", "16"],
+    ["Home", "4"],
+    ["ArrowDown", "8"],
   ] as const) {
     await page.keyboard.press(key);
     await expect(chosen(name)).toBeChecked();
@@ -1285,17 +1290,25 @@ test("moves the strength tabs' background at once when motion is reduced", async
 
 /**
  * The two rows under the video are two pills of one height, centered, one under the other,
- * with no caption. They fit a phone's width.
+ * with no caption. Every option stays inside its pill at a phone's width, down to the 360 px
+ * the page lays out in, which a classic scrollbar's gutter narrows, so that window is wider.
  */
-for (const { name, width } of [
-  { name: "a desktop", width: 1440 },
-  { name: "a phone", width: 390 },
+for (const { name, width, laidOut } of [
+  { name: "a desktop", width: 1440, laidOut: false },
+  { name: "a phone", width: 390, laidOut: false },
+  { name: "the narrowest phone", width: 360, laidOut: true },
 ]) {
   test(`lays out the sequence and strength tabs as two centered pills on ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
+    if (laidOut) {
+      const gutter = await page.evaluate(
+        () => window.innerWidth - document.documentElement.clientWidth,
+      );
+      await page.setViewportSize({ width: width + gutter, height: 900 });
+    }
     const compare = page.getByRole("region", { name: "Compare" });
     const sequence = compare.getByRole("radiogroup", { name: "Sequence" });
     const strength = strengthGroup(page);
@@ -1313,10 +1326,16 @@ for (const { name, width } of [
     const middle = (box: { x: number; width: number }) => box.x + box.width / 2;
     expect(middle(first)).toBeCloseTo(middle(second), 0);
     expect(middle(first)).toBeCloseTo(middle(column), 0);
-    // Every option is a 44 px target, in a pill whose radius is more than half its height.
+    // Every option is a 44 px target inside its pill, which has a radius of more than half its
+    // height.
     for (const group of [sequence, strength]) {
+      const pill = (await group.boundingBox())!;
       for (const radio of await group.getByRole("radio").all()) {
-        expect((await radio.boundingBox())!.height).toBeCloseTo(44, 0);
+        const box = (await radio.boundingBox())!;
+        expect(box.height).toBeCloseTo(44, 0);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(pill.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(pill.x + pill.width);
       }
       const radius = await group.evaluate((element) =>
         parseFloat(getComputedStyle(element).borderTopLeftRadius),
@@ -1333,6 +1352,23 @@ for (const { name, width } of [
     ).toBeLessThanOrEqual(0);
   });
 }
+
+test("ships every video and poster the Compare section names", () => {
+  // Every strength of every sequence, and the sharp clip of each, with their posters.
+  const files = COMPARE_CLIPS.flatMap((clip) => [
+    clip.sharp,
+    ...COMPARE_STRENGTHS.map((strength) => clip.bokehByStrength[strength]),
+  ]).flatMap(({ src, poster }) => [src, poster]);
+  expect(files).toHaveLength(
+    COMPARE_CLIPS.length * (1 + COMPARE_STRENGTHS.length) * 2,
+  );
+  expect(new Set(files).size).toBe(files.length);
+  for (const file of files) {
+    expect(
+      statSync(path.join(process.cwd(), "public", file)).size,
+    ).toBeGreaterThan(0);
+  }
+});
 
 test.describe("without script", () => {
   test.use({ javaScriptEnabled: false });
@@ -1594,10 +1630,13 @@ test("stops both compare clips on the same frame, however long they played", asy
   await expectOneFrame();
 
   // Another clip, chosen with the picker, stops on one frame as well.
-  const sea = compare.getByRole("radio", { name: "Sea" });
-  await sea.scrollIntoViewIfNeeded();
-  await sea.click();
-  await expect(videos.first()).toHaveAttribute("src", /sea-allinfocus\.mp4$/);
+  const dandelion = compare.getByRole("radio", { name: "Dandelion" });
+  await dandelion.scrollIntoViewIfNeeded();
+  await dandelion.click();
+  await expect(videos.first()).toHaveAttribute(
+    "src",
+    /dandelion-allinfocus\.mp4$/,
+  );
   await expect(videos.first()).toHaveJSProperty("paused", false);
   // Both new files have frames to show; a slow runner takes a while to fetch them.
   for (const video of [videos.first(), videos.last()]) {

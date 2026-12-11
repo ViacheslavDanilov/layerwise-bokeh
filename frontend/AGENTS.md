@@ -162,7 +162,7 @@ not its title card, so the Play button does not sit on the title.
   on narrow screens.
 - `compare-clips.tsx`, `compare-video.tsx`, `sliding-tabs.tsx`: the Compare section.
   `CompareClips` holds the clip picker and keys `CompareVideo` by the chosen clip, so only that
-  clip is fetched. It also holds the bokeh strength (8, 16, 24 and 32 from
+  clip is fetched. It also holds the bokeh strength (4, 8, 16, 24 and 32 from
   `COMPARE_STRENGTHS`) and hands the video the bokeh clip at that strength, which does not
   remount it. Both are a `SlidingTabs`, a radio group named by its `label`, with no visible
   caption: a pill whose chosen option draws an Obsidian background (`m.span` with a `layoutId`
