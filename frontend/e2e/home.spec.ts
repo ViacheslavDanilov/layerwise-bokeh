@@ -992,6 +992,18 @@ test.describe("the compare zoom's math", () => {
     expect(zoomAbout(view, ZOOM_STEP ** 4).zoom).toBeCloseTo(MAX_ZOOM, 9);
   });
 
+  test("lands on an end exactly when a step in is taken back", () => {
+    // A notch of the wheel with Ctrl, 100 px in and 100 px out, came back as 1 + 2e-16.
+    const notch = 2 ** (100 / 200);
+    const there = zoomAbout(view, view.zoom * notch, 0.3, 0.3);
+    expect(zoomAbout(there, there.zoom * 2 ** (-100 / 200), 0.3, 0.3)).toEqual(
+      WHOLE_FRAME,
+    );
+    expect(clampView({ zoom: MAX_ZOOM - 1e-12, x: 0.5, y: 0.5 }).zoom).toBe(
+      MAX_ZOOM,
+    );
+  });
+
   test("keeps the picture point under the pointer where it is", () => {
     for (const [px, py, to] of [
       [0.3, 0.6, 2],

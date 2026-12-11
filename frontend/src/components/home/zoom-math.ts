@@ -20,9 +20,14 @@ export type View = { zoom: number; x: number; y: number };
 
 export const WHOLE_FRAME: View = { zoom: MIN_ZOOM, x: 0.5, y: 0.5 };
 
+/** How near an end a zoom is taken as that end: a step in and the same step out lose a bit. */
+const END_SNAP = 1e-9;
+
 /** `view` held inside the picture, so that zoomed in, the frame is always filled. */
 export function clampView({ zoom, x, y }: View): View {
-  const to = Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM);
+  let to = Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM);
+  if (to - MIN_ZOOM < END_SNAP) to = MIN_ZOOM;
+  if (MAX_ZOOM - to < END_SNAP) to = MAX_ZOOM;
   const half = 0.5 / to;
   return {
     zoom: to,
