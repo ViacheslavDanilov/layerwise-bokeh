@@ -1073,20 +1073,23 @@ const layerView = (layer: Locator) =>
     return { scale: matrix.a, x: matrix.e, y: matrix.f };
   });
 
-/** Waits until the layers have stopped moving, and returns where they stopped. */
+/**
+ * Waits until the layers have stopped moving, and returns where they stopped. The page's own
+ * transitions say when they are over: two equal samples are not enough on a runner that stalls
+ * a frame, where a transition can look still between two of them.
+ */
 async function settledView(page: Page) {
-  let last = "";
-  await expect
-    .poll(
-      async () => {
-        const now = JSON.stringify(await layerView(zoomLayers(page).first()));
-        const same = now === last;
-        last = now;
-        return same;
-      },
-      { intervals: [60] },
-    )
-    .toBe(true);
+  await zoomLayers(page)
+    .first()
+    .evaluate(async (layer) => {
+      // Two frames, so a transition just asked for has started.
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      await Promise.all(
+        layer.getAnimations().map((animation) => animation.finished),
+      );
+    });
   return layerView(zoomLayers(page).first());
 }
 
@@ -2895,19 +2898,26 @@ test("stops both compare clips on the same frame, however long they played", asy
     /dandelion-allinfocus\.mp4$/,
   );
   await expect(videos.first()).toHaveJSProperty("paused", false);
-  // Both new files have frames to show; a slow runner takes a while to fetch them.
-  for (const video of [videos.first(), videos.last()]) {
-    await expect
-      .poll(
-        () =>
-          video.evaluate(
-            (el: HTMLVideoElement) =>
-              `${el.readyState} network ${el.networkState} error ${el.error?.code ?? "none"} ${el.error?.message ?? ""} buffered ${el.buffered.length} src ${el.currentSrc} h264 ${el.canPlayType('video/mp4; codecs="avc1.640033"')}`,
-          ),
-        { timeout: 40_000 },
-      )
-      .toMatch(/^[34] /);
-  }
+  // The clock has frames to show; a slow runner takes a while to fetch the file. The follower
+  // has its metadata: it decodes only once it plays, and on a runner with no GPU two clips of
+  // 2048 pixels may take longer than this test needs. The steps below set its time, which is
+  // what they check.
+  await expect
+    .poll(
+      () => videos.first().evaluate((el: HTMLVideoElement) => el.readyState),
+      {
+        timeout: 40_000,
+      },
+    )
+    .toBeGreaterThanOrEqual(3);
+  await expect
+    .poll(
+      () => videos.last().evaluate((el: HTMLVideoElement) => el.readyState),
+      {
+        timeout: 40_000,
+      },
+    )
+    .toBeGreaterThanOrEqual(1);
   await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
   for (const played of [650, 917]) {
     await page.waitForTimeout(played);
