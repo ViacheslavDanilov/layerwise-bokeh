@@ -269,11 +269,13 @@ function bokehByStrength(id: string) {
  * `--bokeh-strength` changed: the night scene at 5c8a3e0, the blossom and the dandelion at
  * 2bef3f3. Each strength is the same sequence.
  *
- * The clips are 2048 by 2048 so the Compare zoom has detail to show. They are the same
- * sequences with `--size 2048`, from a copy of the library in which the assets each sequence
- * uses are doubled (RGB and alpha with a Lanczos filter, depth with a bicubic one), because the
- * generator crops a background that is smaller than the frame instead of scaling it. The seeds
- * pick the same assets, and the blur radius scales with the frame width. Frame 40 of each,
+ * The clips are 2048 by 2048 so the Compare zoom has detail to show. All five strengths of
+ * each sequence change two more of the recorded arguments: `--size 2048`, and `--library-root`
+ * on a copy of the library in which the assets each sequence uses are doubled (RGB and alpha
+ * with a Lanczos filter, depth with a bicubic one). The copy is needed because the generator
+ * samples a background in its own pixels, a window the size of the frame, instead of scaling
+ * it to the frame. The seeds pick the same assets, and the blur radius scales with the frame
+ * width. Frame 40 of each,
  * scaled down to 1024, matches the earlier 1024-pixel clips at 34 to 40 dB PSNR. The
  * foregrounds are 1024-pixel images, so they are used at about their own size, while the
  * backgrounds, about 1080 pixels, are stretched and gain no detail.
