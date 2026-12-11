@@ -751,7 +751,14 @@ test("stops both compare clips on the same frame, however long they played", asy
   await sea.click();
   await expect(videos.first()).toHaveAttribute("src", /sea-allinfocus\.mp4$/);
   await expect(videos.first()).toHaveJSProperty("paused", false);
-  await expect(videos.last()).toHaveJSProperty("readyState", 4);
+  // Both new files have frames to show; a slow runner takes a while to fetch them.
+  for (const video of [videos.first(), videos.last()]) {
+    await expect
+      .poll(() => video.evaluate((el: HTMLVideoElement) => el.readyState), {
+        timeout: 20_000,
+      })
+      .toBeGreaterThanOrEqual(3);
+  }
   await compare.getByRole("slider", { name: "Seek the comparison" }).focus();
   for (const played of [650, 917]) {
     await page.waitForTimeout(played);
