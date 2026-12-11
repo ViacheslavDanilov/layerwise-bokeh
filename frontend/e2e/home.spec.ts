@@ -362,22 +362,32 @@ test("shows the nav pill in the server's HTML, before any script runs", async ({
 /** The nav's current-page background, which sits inside the current link. */
 const NAV_INDICATOR = 'header nav [aria-current="page"] > span[aria-hidden]';
 
-/** Where the indicator's left edge is, once per frame for `ms`: a slide shows values between. */
-const trackIndicator = (page: Page, ms: number) =>
+/**
+ * Where the indicator's left edge is, once per frame, until it has stayed at `rest` for a
+ * dozen frames (or `ms` has passed): a slide shows values between. The route may take a while
+ * to load on a busy machine, so the end is the indicator's arrival, not a fixed time.
+ */
+const trackIndicator = (page: Page, rest: number, ms: number) =>
   page.evaluate(
-    ({ selector, ms }) =>
+    ({ selector, rest, ms }) =>
       new Promise<number[]>((resolve) => {
         const edges: number[] = [];
         const start = performance.now();
+        let still = 0;
         const tick = () => {
           const indicator = document.querySelector(selector);
-          if (indicator) edges.push(indicator.getBoundingClientRect().x);
-          if (performance.now() - start < ms) requestAnimationFrame(tick);
+          if (indicator) {
+            const x = indicator.getBoundingClientRect().x;
+            edges.push(x);
+            still = Math.abs(x - rest) < 0.5 ? still + 1 : 0;
+          }
+          if (still < 12 && performance.now() - start < ms)
+            requestAnimationFrame(tick);
           else resolve(edges);
         };
         requestAnimationFrame(tick);
       }),
-    { selector: NAV_INDICATOR, ms },
+    { selector: NAV_INDICATOR, rest, ms },
   );
 
 /**
@@ -407,7 +417,7 @@ async function slideToDemo(page: Page) {
     0,
   );
 
-  const sliding = trackIndicator(page, 1200);
+  const sliding = trackIndicator(page, to, 10_000);
   await demo.click();
   await expect(page).toHaveURL(/\/demo$/);
   await expect(header).toHaveAttribute("data-kept", "");
