@@ -54,7 +54,9 @@ reader lands on. Re-adding the component from the registry would lose that.
 
 `action-button.tsx` is not from the registry: it is the project page's one button, a pill with
 a circle that fills it on hover and swaps its icon, in CSS only (`ActionButton` for a button,
-`ActionLink` for a link, which opens a new tab unless the address starts with `/`).
+`ActionLink` for a link, which opens a new tab unless the address starts with `/`, and
+`ActionSoon` for the place of a button that is not available yet: muted, with a "Soon" tag, and
+a `disabled` `button`, so neither a link nor a tab stop).
 `DESIGN.md`, **Action Buttons**, says how it looks.
 
 Everything else under `src/components/` is this project's own.
@@ -128,8 +130,10 @@ lives in `src/app/demo/layout.tsx` because a client component cannot export it.
 authors, links, summary, abstract, pipeline text, stream captions, the results tables, the
 dataset facts and the citation. The page renders from it, so a number or a name is never typed
 in a component. Each block's comment names its source in the paper repository, and a changed
-number there is a one-line change here. A link with `href: null` is not rendered, which is how
-the Paper link stays out until the paper has an address.
+number there is a one-line change here. A link with `href: null` is not a link: the hero
+shows it as a muted "Soon" placeholder in its place in the row (the Paper button, until the
+paper has an address), and the Dataset section and the JSON-LD leave it out. Giving it a URL
+turns it into a normal button with no other edit.
 
 The hero contains the title, authors, affiliations, and link buttons. The Abstract follows
 directly below and includes the film. `SUMMARY` supplies the Home metadata description and the
@@ -183,8 +187,8 @@ not its title card, so the Play button does not sit on the title.
 
 Body text on the page is justified and hyphenated (`BODY` in `src/app/page.tsx`). The hero,
 the section titles and the one-line hints are centered. A link of the page is a `LinkButton`,
-which draws it as an `ActionLink`: the same look for every link, each with the icon
-`LINK_ICONS` gives it. An external link opens in a new tab. The BibTeX's Copy button is an `ActionButton`. A section's `h3` is a
+which draws it as an `ActionLink`, or as an `ActionSoon` while its `href` is `null`: the same
+look for every link, each with the icon `LINK_ICONS` gives it. An external link opens in a new tab. The BibTeX's Copy button is an `ActionButton`. A section's `h3` is a
 `Subheading`, in the display face.
 
 The React Compiler rules in `eslint-config-next` are strict about refs. Reading `ref.current`

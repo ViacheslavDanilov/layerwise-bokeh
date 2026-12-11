@@ -76,8 +76,8 @@ backgrounds show interaction without adding decorative color.
 
 ### Action Buttons
 
-The project page's link buttons, Demo, Code, Dataset and Paper in the hero and the Dataset
-section, and the BibTeX's Copy button are one component, `ui/action-button.tsx`, adapted from
+The project page's link buttons, Demo, Paper, Code and Dataset in the hero and Code and
+Dataset again in the Dataset section, and the BibTeX's Copy button are one component, `ui/action-button.tsx`, adapted from
 21st.dev's glossy slider call button without its gloss, color or shadow. A button is a fully
 rounded pill, 44px tall, with a 1px border, 14px medium text, 20px of padding at its right and
 a 36px circle at its left that holds a 16px right arrow, the same on every button, including
@@ -95,6 +95,17 @@ opacity to 0.8 and moves nothing. With reduced motion every change is instant. T
 is the 3px Obsidian ring at half opacity, and nothing around the buttons clips it. The Compare
 section's tabs are not one of these: they choose, as a set, and are drawn like the navigation
 pill (see **Compare video**).
+
+A link that has no address yet keeps its place in the hero's row as a placeholder, the Paper
+button until the paper has one. It is the same pill, 44px tall, with the same FileText icon at
+16px, but muted: the border is a Hairline, the label is Stone, and the circle at its left is a
+Hairline fill with a Stone icon instead of an Obsidian circle with an arrow, so it reads as
+inactive while the Obsidian look stays for the live buttons. After the label comes a "Soon"
+tag, a small Hairline chip with 12px Stone text. Nothing moves on it: no hover, focus or press
+change, and the cursor stays an arrow. It is not a link but a disabled `button`, so it is not in
+the tab order; a screen reader says "Paper" and its description, "Coming soon", and skips the
+tag. The Dataset section's pair and the JSON-LD list only the links that have an address, and
+once the Paper link has one it becomes a normal button with no other edit.
 
 Every enabled button on both pages, and every option of a radio group, shows the pointer
 cursor: a rule in the base layer of `globals.css` sets it, since Tailwind 4 leaves a button's
@@ -153,7 +164,7 @@ the BookOpen icon and Demo with the Play icon, the same as the Demo button, both
 two columns of equal width. Both labels are always visible, so the pill's width and place are the same on both
 pages. A Hairline, fully rounded background sits behind the current link and slides to the
 other on a spring (stiffness 300, damping 26), a shared layout element of framer-motion. When
-a page opens, the pill scales in once from 0.9 to 1 as it fades in, over 400ms on the hero's
+a page opens, the pill scales in once from 0.9 to 1 as it fades in, over 400ms on an
 ease-out curve, in CSS, so the pill is visible before any script runs. With reduced
 motion there is no entrance and the background moves at once. The server render already puts
 the background behind the current page, so it does not flash on load. The current link is
@@ -227,7 +238,8 @@ as `--font-display`, which makes the `font-display` utility.
 
 ### Links
 
-An external link, the hero's and the Dataset section's Paper, Code and Dataset buttons, opens
+An external link, the hero's Paper button once it has an address and the hero's and the
+Dataset section's Code and Dataset buttons, opens
 in a new tab with `rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new
 tab)" in its name. The Demo button is an internal link and stays in the same tab.
 
@@ -241,9 +253,9 @@ hints and labels are centered. The stream captions and table captions stay left 
 
 ### Motion
 
-The hero enters once on load, rising 8px while it fades in over 400ms with an ease-out curve,
-and only where `prefers-reduced-motion` is not set. The header's navigation pill scales in
-once on load, and its current-page background and the Compare tabs' chosen-option background
+A page has no entrance: it is simply there, so moving between Demo and Project never replays an
+animation. The header's navigation pill scales in once on load (400ms, ease-out, only where
+`prefers-reduced-motion` is not set), and its current-page background and the Compare tabs' chosen-option background
 slide on one spring (see **Layout**), and the action buttons fill over 300ms; none of them
 moves under reduced motion. The compare video plays by itself while it
 is on screen, stays paused until asked under reduced motion, and can always be stopped. The

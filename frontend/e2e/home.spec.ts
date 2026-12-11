@@ -80,6 +80,12 @@ test("keeps the hero free of summary text and video", async ({ page }) => {
   await expect(hero.locator("p, video")).toHaveCount(0);
 });
 
+test("the hero has no entrance animation", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator("main section").first();
+  await expect(hero).toHaveCSS("animation-name", "none");
+});
+
 test("sets the Abstract as the paper's three paragraphs", async ({ page }) => {
   await page.goto("/");
   const paragraphs = page
@@ -485,6 +491,208 @@ test("sizes the link buttons for touch, as pills", async ({ page }) => {
     await expect(button).toHaveCSS("border-top-width", "1px");
     await expect(button).toHaveCSS("box-shadow", "none");
   }
+});
+
+/**
+ * A link with no address yet keeps its place in the hero's row as a quiet "Soon" placeholder,
+ * not a link. Once the Paper link has an address it is a normal button, which the tests above
+ * cover, so these have nothing to check.
+ */
+test.describe("a link with no address yet", () => {
+  const SOON = LINKS.filter(({ href }) => href === null);
+  test.skip(SOON.length === 0, "every link has an address");
+  // Empty once every link has an address, when the tests below are skipped.
+  const label = SOON[0]?.label ?? "";
+  const heroLinks = (page: Page) =>
+    page.getByRole("main").locator("section").first().locator("ul").last();
+  const placeholder = (page: Page) =>
+    heroLinks(page).getByRole("button", { name: label, exact: true });
+
+  test("keeps its place in the hero's row as a muted placeholder, not a link", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const main = page.getByRole("main");
+    const button = placeholder(page);
+    await expect(button).toBeVisible();
+    await expect(button).toBeDisabled();
+    // In the row's order, between Demo and Code, and it is no link.
+    const names = await heroLinks(page)
+      .locator(":scope > li")
+      .evaluateAll((items) =>
+        items.map((item) =>
+          item
+            .querySelector("a, button")!
+            .textContent!.replace(/\s+/g, " ")
+            .trim(),
+        ),
+      );
+    expect(names).toEqual(
+      LINKS.map(({ label, href }) =>
+        href === null
+          ? `${label}Soon`
+          : href.startsWith("/")
+            ? label
+            : `${label} (opens in a new tab)`,
+      ),
+    );
+    await expect(
+      main.getByRole("link", { name: new RegExp(`^${label}`) }),
+    ).toHaveCount(0);
+    // Its name is the label and its description says why it does nothing; the tag is for the
+    // eye, so it is not in the name.
+    await expect(button).toHaveAccessibleName(label);
+    await expect(button).toHaveAccessibleDescription("Coming soon");
+    await expect(button.getByText("Soon", { exact: true })).toBeVisible();
+    // The same pill as the live buttons, 44 px tall, with the paper's icon at 16 px and a
+    // Hairline border, in Stone text and no Obsidian.
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeCloseTo(44, 0);
+    expect(
+      await button.evaluate((element) =>
+        parseFloat(getComputedStyle(element).borderTopLeftRadius),
+      ),
+    ).toBeGreaterThan(22);
+    await expect(button).toHaveCSS("border-top-width", "1px");
+    await expect(button).toHaveCSS("border-top-color", "rgb(235, 235, 235)");
+    await expect(button).toHaveCSS("color", "rgb(102, 102, 102)");
+    const icon = button.locator("svg.lucide-file-text");
+    await expect(icon).toHaveCount(1);
+    expect((await icon.boundingBox())!.width).toBeCloseTo(16, 0);
+    await expect(button.locator("svg.lucide-arrow-right")).toHaveCount(0);
+    expect(
+      await button.evaluate((element) =>
+        [...element.querySelectorAll(":scope > span[aria-hidden]")].map(
+          (span) => getComputedStyle(span).backgroundColor,
+        ),
+      ),
+    ).not.toContain("rgb(23, 23, 23)");
+    // Same height as its neighbors.
+    const demo = main.getByRole("link", { name: "Demo", exact: true });
+    expect((await demo.last().boundingBox())!.height).toBeCloseTo(
+      box.height,
+      0,
+    );
+  });
+
+  test("does nothing: no pointer, no hover, no press, no tab stop", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const button = placeholder(page);
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toHaveCSS("cursor", "default");
+    const look = () =>
+      button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [
+          style.borderTopColor,
+          style.color,
+          style.opacity,
+          ...[...element.querySelectorAll(":scope > span[aria-hidden]")].map(
+            (span) => {
+              const s = getComputedStyle(span);
+              return `${s.clipPath} ${s.transform} ${s.backgroundColor}`;
+            },
+          ),
+        ];
+      });
+    const rest = await look();
+    const box = (await button.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    expect(await look()).toEqual(rest);
+    // A press opens nothing and leaves the page where it is.
+    let opened = false;
+    page.context().on("page", () => (opened = true));
+    await page.mouse.down();
+    expect(await look()).toEqual(rest);
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect(opened).toBe(false);
+    await expect(page).toHaveURL(/\/$/);
+
+    // The keyboard goes from the link before it to the link after it.
+    const links = heroLinks(page).getByRole("link");
+    await links.first().focus();
+    for (let index = 1; index < (await links.count()); index++) {
+      await page.keyboard.press("Tab");
+      await expect(links.nth(index)).toBeFocused();
+      await expect(button).not.toBeFocused();
+    }
+  });
+
+  test("is left out of the Dataset section's buttons and the structured data", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page
+        .getByRole("region", { name: "Dataset" })
+        .getByText(label, { exact: true }),
+    ).toHaveCount(0);
+    const ld = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').textContent())!,
+    );
+    expect(ld.sameAs).toEqual(
+      LINKS.filter(({ id, href }) => id !== "demo" && href !== null).map(
+        ({ href }) => href,
+      ),
+    );
+  });
+
+  test("wraps with the live buttons into centered rows that fit a phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const row = heroLinks(page);
+    await row.scrollIntoViewIfNeeded();
+    // The width the page lays out in: the window less the scrollbar's gutter.
+    const usable = await page.evaluate(
+      () => document.documentElement.getBoundingClientRect().width,
+    );
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    const boxes = await row.locator(":scope > li").evaluateAll((items) =>
+      items.map((item) => {
+        const { x, y, width, height } = item
+          .querySelector("a, button")!
+          .getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+    expect(boxes).toHaveLength(LINKS.length);
+    // Every button is whole and 44 px tall, in the order of the row.
+    for (const box of boxes) {
+      expect(box.height).toBeCloseTo(44, 0);
+      expect(box.x).toBeGreaterThanOrEqual(24 - 0.5);
+      expect(box.x + box.width).toBeLessThanOrEqual(usable - 24 + 0.5);
+    }
+    // Two or three rows, each centered on the page, and the buttons in reading order.
+    const rows = [...new Set(boxes.map((box) => Math.round(box.y)))];
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    expect(rows.length).toBeLessThanOrEqual(3);
+    for (const y of rows) {
+      const inRow = boxes.filter((box) => Math.round(box.y) === y);
+      const left = Math.min(...inRow.map((box) => box.x));
+      const right = Math.max(...inRow.map((box) => box.x + box.width));
+      expect((left + right) / 2).toBeCloseTo(usable / 2, 0);
+    }
+    for (let index = 1; index < boxes.length; index++) {
+      const before = boxes[index - 1];
+      const after = boxes[index];
+      expect(after.y > before.y + 1 || after.x >= before.x + before.width).toBe(
+        true,
+      );
+    }
+  });
 });
 
 test("gives the same thing one icon, and every button the same cursor and slide", async ({
