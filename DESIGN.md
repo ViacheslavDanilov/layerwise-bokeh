@@ -334,8 +334,9 @@ show through, and the page behind it does not scroll.
 - Focus goes to Close when the viewer opens, Tab and Shift Tab stay inside it, and focus
   returns to the thumbnail that opened it when it closes. A group's pictures page in document
   order, and the position and caption are announced as the picture changes.
-- A group is the stream grid or the three Pipeline figures. The picture shows its thumbnail
-  while the large file loads, and the neighbors are fetched in advance.
+- A group is the stream grid or the three Pipeline figures. A stream shows its thumbnail while
+  the large file loads, a Pipeline figure opens the same file the page shows, and the neighbors
+  are fetched in advance.
 
 ### Tables
 

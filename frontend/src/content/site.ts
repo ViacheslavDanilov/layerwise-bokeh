@@ -104,8 +104,9 @@ export const ABSTRACT = [
 ];
 
 /**
- * The pipeline figure and, under it, the layer-wise bokeh figure: both are SVG files that
- * embed real renders, so each loads as one request and can be opened in the viewer.
+ * The pipeline figure and the layer-wise bokeh figure, with the concept figure (CONCEPT)
+ * between them on the page: these two are SVG files that embed real renders, so each loads as
+ * one request and can be opened in the viewer.
  *
  * Where their frames come from: frame 60 of the paper's night scene, the same sequence as the
  * streams and the first compare clip (seed 245, da2-large library of backend/data/library_demo,
