@@ -23,3 +23,4 @@ The diagrams follow the demo page ([DESIGN.md](../../DESIGN.md)): paper `#fafafa
 1. Edit the `<svg>` in the `.html` file. It is the source of truth, so never edit the `.svg` by hand.
 2. Export it with the `diagram-design` skill's `export_svg.py --system-fonts`. GitHub does not load web fonts inside an image, so the export uses system fonts, and a label must still fit its box with them.
 3. Keep every number and name on a diagram equal to the page it illustrates. A diagram that disagrees with its page is a bug in the diagram.
+4. `layered-bokeh` also has a copy on the project page, `frontend/public/diagrams/layered-bokeh.svg`, with Geist subsets embedded and every label at least 11 pixels. Carry the change over to that copy too; `frontend/AGENTS.md` describes it.

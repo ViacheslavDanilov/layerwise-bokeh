@@ -90,7 +90,7 @@ Headings on `/` use Instrument Serif through the `font-display` utility (`--font
 `DESIGN.md`, **Project page**, says where it is used.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
-They are real frames and clips from the pipeline, never generated images. The hero loop is a
+The photos and videos are real frames and clips from the pipeline. The hero loop is a
 sequence of the full da2-large library, the six streams and the first compare clip are the
 paper's night scene, and the other two compare clips are two more sequences of that library;
 the provenance comment in `site.ts` has the generating commands. A stream is two files,
@@ -133,12 +133,20 @@ A change to a clip or a still is checked at 1440 and 360 pixels: `pnpm build` an
 `pnpm start`, then the first-load transfer of `/` read from the network panel. The hero's
 `hero.mp4` is most of it.
 
-The two figures of the Pipeline section, `pipeline.svg` and `layers.svg`, are built, not
-hand-edited: `docs/attachments/project-site/figure_media.py` renders the frames and blurs the
-layers with the repository's renderer, and `build_figures.py` draws the SVGs (its header has the
-commands). Each SVG embeds its pictures as WebP data URIs and a Geist subset, because an SVG
-shown through `img` loads nothing else. A change to a label or a frame means running both
-scripts again and updating the sizes and the alt text in `site.ts`.
+The Pipeline section shows `pipeline.svg` (912 by 836, capped at 46rem), `layered-bokeh.svg`
+(960 by 600, capped at 60rem), and `layers.svg` (960 by 544, capped at 56rem), in that order.
+Each is centered, keeps a 45rem minimum width inside its scroll box, and opens in the `figures`
+viewer group.
+
+`pipeline.svg` and `layers.svg` come from `docs/attachments/project-site/`. `figure_media.py`
+renders the frames and blurs the layers with the repository's renderer, and `build_figures.py`
+draws the SVGs (its header has the commands). Each SVG embeds its pictures as WebP data URIs
+and a Geist subset, because an SVG shown through `img` loads nothing else. For label or frame
+changes, rerun both scripts and update the sizes and alt text in `site.ts`.
+
+The isometric `layered-bokeh.svg` comes from `docs/diagrams/layered-bokeh.svg` at the repository
+root. The site version embeds Geist and Geist Mono subsets and raises the smallest labels to
+11 pixels.
 
 ## Talking to the API
 
