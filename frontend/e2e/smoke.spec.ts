@@ -16,10 +16,15 @@ const LIBRARIES = path.join(os.tmpdir(), "layerwise-bokeh-e2e", "library");
  */
 const E2E_SIZE = 256;
 
+const demoToolbar = (page: Page) =>
+  page.getByRole("group", { name: "Demo toolbar" });
+
 /** Open the page once its library is ready to generate, with the size the tests use. */
 async function openPage(page: Page) {
   await page.goto("/demo");
-  await expect(page.getByText("2 objects, 2 backgrounds")).toBeVisible();
+  await expect(
+    demoToolbar(page).getByText("2 objects, 2 backgrounds"),
+  ).toBeVisible();
   const picker = page.getByRole("combobox", { name: "Size" });
   await picker.click();
   await page.getByRole("option", { name: `${E2E_SIZE} × ${E2E_SIZE}` }).click();
@@ -234,14 +239,14 @@ test("shows the play and pause symbols on the transport button", async ({
  */
 test("generates from the depth estimator picked", async ({ page }) => {
   await openPage(page);
-  const header = page.getByRole("banner");
-  await expect(header.getByText("da2-small")).toBeVisible();
+  const toolbar = demoToolbar(page);
+  await expect(toolbar.getByText("da2-small")).toBeVisible();
 
   const picker = page.getByRole("combobox", { name: "Depth estimator" });
   await picker.click();
   await expect(page.getByRole("option")).toHaveText(["da2-small", "depth-pro"]);
   await page.getByRole("option", { name: "depth-pro" }).click();
-  await expect(header.getByText("depth-pro")).toBeVisible();
+  await expect(toolbar.getByText("depth-pro")).toBeVisible();
 
   await generateSequence(page);
   const shown = page.getByRole("group", { name: "Sequence on screen" });
@@ -249,7 +254,7 @@ test("generates from the depth estimator picked", async ({ page }) => {
 
   await picker.click();
   await page.getByRole("option", { name: "da2-small" }).click();
-  await expect(header.getByText("da2-small")).toBeVisible();
+  await expect(toolbar.getByText("da2-small")).toBeVisible();
   await expect(shown).toContainText("depth-pro");
 });
 
@@ -284,11 +289,13 @@ test("clears a failed library read once one works", async ({ page }) => {
   await page.route("**/libraries", (route) => route.abort());
   await page.goto("/demo");
   const alert = page.getByRole("main").getByRole("alert");
+  const toolbar = demoToolbar(page);
   await expect(alert).toHaveCount(1);
+  await expect(toolbar.getByText("no library")).toBeVisible();
 
   await page.unroute("**/libraries");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.getByText("2 objects, 2 backgrounds")).toBeVisible();
+  await expect(toolbar.getByText("2 objects, 2 backgrounds")).toBeVisible();
   await expect(alert).toHaveCount(0);
 });
 
@@ -300,8 +307,12 @@ test("hides the parameters and keeps them hidden after a reload", async ({
   page,
 }) => {
   await openPage(page);
-  const toggle = page.getByRole("button", { name: "Parameters" });
+  const toolbar = demoToolbar(page);
+  const toggle = toolbar.getByRole("button", { name: "Parameters" });
   const generate = page.getByRole("button", { name: "Generate sequence" });
+  const banner = (await page.getByRole("banner").boundingBox())!;
+  expect((await toolbar.boundingBox())!.y).toBe(banner.y + banner.height);
+  await expect(toggle).toHaveAttribute("aria-controls", "parameters");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(generate).toBeVisible();
 
@@ -350,7 +361,10 @@ test("leaves the parameters in another tab as they are", async ({
  * than four and one.
  */
 test("wraps five panes into rows of three and two", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // Tall enough for two rows of at least 200 px: the Demo's header and toolbar, 91 px above
+  // the work area, set how tall that is, and a window this tall leaves the panes 201 px.
+  const height = 806;
+  await page.setViewportSize({ width: 1280, height });
   await openPage(page);
   const videos = await generateSequence(page);
   const labels = [
@@ -378,7 +392,7 @@ test("wraps five panes into rows of three and two", async ({ page }) => {
   const paneWidth = (await videos.first().boundingBox())!.width;
   await page.setViewportSize({
     width: 1280,
-    height: 800 - 2 * (paneWidth - 200),
+    height: Math.round(height - 2 * (paneWidth - 200)),
   });
   await expect
     .poll(async () => (await videos.first().boundingBox())!.width)
@@ -3232,7 +3246,35 @@ for (const route of ["/", "/demo"]) {
   test(`${route} does not overflow a phone's width`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(route);
-    await expect(page.getByRole("navigation", { name: "Site" })).toBeVisible();
+    const header = page.getByRole("banner");
+    const nav = header.getByRole("navigation", { name: "Site" });
+    await header.getByRole("link", { name: "LayerWise" }).focus();
+    for (const name of ["Project", "Demo"]) {
+      const link = nav.getByRole("link", { name });
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+      await expect(link).toHaveCSS("outline-style", "solid");
+      const box = (await link.boundingBox())!;
+      // A mouse's 36 px; home.spec.ts checks the 44 px of a coarse pointer.
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(36);
+      await expect(link.getByText(name)).toHaveCSS("position", "static");
+    }
+    // At 360 px the pill with its labels is the tightest fit: it keeps the header's padding.
+    const pill = (await nav.boundingBox())!;
+    const usable = await page.evaluate(
+      () => document.documentElement.clientWidth,
+    );
+    expect(usable - (pill.x + pill.width)).toBeCloseTo(24, 0);
+    const toolbar = demoToolbar(page);
+    if (route === "/demo") {
+      await expect(toolbar).toBeVisible();
+      await expect(
+        toolbar.getByRole("button", { name: "Parameters" }),
+      ).toBeHidden();
+    } else {
+      await expect(toolbar).toHaveCount(0);
+    }
     const overflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth -

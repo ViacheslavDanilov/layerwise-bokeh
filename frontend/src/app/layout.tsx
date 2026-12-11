@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
+import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
-// Geist Sans and Geist Mono, per DESIGN.md. The `geist` package is Vercel's own and
+// Geist Sans, per DESIGN.md. The `geist` package is Vercel's own and
 // ships the fonts only, and there is no public Vercel component library, so the look
 // comes from the tokens in globals.css rather than from anything installed.
 
@@ -45,10 +45,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${GeistSans.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
+        <SiteHeader />
         {children}
       </body>
     </html>
