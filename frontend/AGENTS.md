@@ -178,7 +178,20 @@ not its title card, so the Play button does not sit on the title.
   swapped in place: the pair is held on one frame, the new clip loads in a hidden second
   video, and `takeOver` puts it on screen once it is on the clock's frame, after which the
   pair is seeked to one time and plays on if it was playing. While a swap is under way the
-  section holds three `video` elements, not two.
+  section holds three `video` elements, not two. Each layer is a wrapper (`data-zoom-layer`)
+  holding its poster and its videos, so the zoom's transform on the wrapper moves every video
+  of a layer, the hidden second one included; the divider's clip is on a wrapper outside it.
+- `use-zoom.ts`, `zoom-math.ts`, `zoom-controls.tsx`: the compare frame's zoom, 1× to 4×.
+  `zoom-math.ts` is the pure math (`clampView`, `zoomAbout`, `panBy`, `viewTransform`,
+  `zoomLabel`) and is tested by the Playwright specs without a page. `useZoom` holds the view
+  and returns `layerStyle`, which both layers take, `route` for the frame's pointer handlers
+  (pan while zoomed, pinch with two fingers, double tap, in front of the divider's), a native
+  non-passive `wheel` listener that takes only Ctrl or Cmd (never the plain wheel) and
+  Safari's gesture events, and `onKeyDown`: `+`, `-`, `0` anywhere in the frame, the arrows
+  only from a zoom button while zoomed, so the divider's and the seek's arrows are not taken.
+  `ZoomControls` is the chip: its buttons are 28px with a 44px target on a coarse pointer only,
+  and the reset button is rendered only while zoomed. `useDivider` gives `useZoom` a `cancel`
+  for a drag a second finger turns into a pinch.
 - `video-controls.tsx`: the bar of the compare video, drawn like a native player's (a dark
   scrim, white icons), and the keys and hooks it uses. Nothing else draws a bar.
   `compare-slider.tsx` holds the divider's pieces, `useDivider`, `Divider` and `FrameLabels`.

@@ -1,6 +1,12 @@
 import { statSync } from "node:fs";
 import path from "node:path";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  type CDPSession,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test";
 import {
   AFFILIATIONS,
   AUTHORS,
@@ -13,6 +19,16 @@ import {
   PIPELINE,
   TITLE,
 } from "../src/content/site";
+import {
+  clampView,
+  MAX_ZOOM,
+  panBy,
+  viewTransform,
+  WHOLE_FRAME,
+  ZOOM_STEP,
+  zoomAbout,
+  zoomLabel,
+} from "../src/components/home/zoom-math";
 
 // The project page needs nothing from the API, so none of these tests generates a sequence
 // or reads a library. They share the run's servers with smoke.spec.ts and nothing else.
@@ -954,6 +970,940 @@ test("drags the divider with a pointer, even outside its frame, and keeps pan-y 
   await expect(slider).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveAttribute("aria-valuenow", "2");
+});
+
+/** The pure math of the compare frame's zoom, with no browser. */
+test.describe("the compare zoom's math", () => {
+  const view = { zoom: 1, x: 0.5, y: 0.5 };
+
+  test("holds the view inside the picture and the zoom between 1 and 4", () => {
+    expect(clampView({ zoom: 2, x: 0, y: 1 })).toEqual({
+      zoom: 2,
+      x: 0.25,
+      y: 0.75,
+    });
+    expect(clampView({ zoom: 9, x: 0.5, y: 0.5 }).zoom).toBe(MAX_ZOOM);
+    expect(clampView({ zoom: 0.2, x: 0.1, y: 0.9 })).toEqual(WHOLE_FRAME);
+    // The whole frame has one view, however it is asked for.
+    expect(zoomAbout({ zoom: 2, x: 0.3, y: 0.7 }, 1, 0.2, 0.9)).toEqual(
+      WHOLE_FRAME,
+    );
+    expect(zoomAbout(view, 99).zoom).toBe(MAX_ZOOM);
+    expect(zoomAbout(view, ZOOM_STEP ** 4).zoom).toBeCloseTo(MAX_ZOOM, 9);
+  });
+
+  test("keeps the picture point under the pointer where it is", () => {
+    for (const [px, py, to] of [
+      [0.3, 0.6, 2],
+      [0.5, 0.5, 3],
+      [0.7, 0.4, 2.5],
+    ]) {
+      const next = zoomAbout(view, to, px, py);
+      const pictureBefore = view.x + (px - 0.5) / view.zoom;
+      const pictureAfter = next.x + (px - 0.5) / next.zoom;
+      expect(pictureAfter).toBeCloseTo(pictureBefore, 9);
+      const rowBefore = view.y + (py - 0.5) / view.zoom;
+      expect(next.y + (py - 0.5) / next.zoom).toBeCloseTo(rowBefore, 9);
+    }
+    // A point near an edge cannot stay: the frame must still be covered.
+    const edge = zoomAbout(view, 4, 0, 0);
+    expect(edge.x).toBe(0.125);
+    expect(edge.y).toBe(0.125);
+  });
+
+  test("moves the picture by a drag and stops at its edges", () => {
+    const zoomed = { zoom: 2, x: 0.5, y: 0.5 };
+    // A drag right by a tenth of the frame shows the picture a twentieth further left.
+    const dragged = panBy(zoomed, 0.1, 0);
+    expect(dragged.x).toBeCloseTo(0.45, 9);
+    expect(panBy(zoomed, 5, 5)).toEqual({ zoom: 2, x: 0.25, y: 0.25 });
+    expect(panBy(zoomed, -5, -5)).toEqual({ zoom: 2, x: 0.75, y: 0.75 });
+    expect(panBy(view, 0.3, 0.3)).toEqual(WHOLE_FRAME);
+  });
+
+  test("turns a view into a transform, and the whole frame into none", () => {
+    expect(viewTransform(WHOLE_FRAME)).toBe("none");
+    expect(viewTransform({ zoom: 2, x: 0.5, y: 0.5 })).toBe(
+      "translate3d(-50%, -50%, 0) scale(2)",
+    );
+    // At the top left corner of the picture the picture is not moved at all.
+    expect(viewTransform({ zoom: 4, x: 0.125, y: 0.125 })).toBe(
+      "translate3d(0%, 0%, 0) scale(4)",
+    );
+  });
+
+  test("never reads as an end it has not reached", () => {
+    expect(zoomLabel(1)).toBe("1×");
+    expect(zoomLabel(2)).toBe("2×");
+    expect(zoomLabel(2.5)).toBe("2.5×");
+    expect(zoomLabel(Math.SQRT2)).toBe("1.4×");
+    expect(zoomLabel(1.02)).toBe("1.1×");
+    expect(zoomLabel(3.98)).toBe("3.9×");
+    expect(zoomLabel(MAX_ZOOM)).toBe("4×");
+  });
+});
+
+/** The compare frame, which is the divider handle's parent. */
+const compareFrame = (page: Page) => divider(page).locator("xpath=..");
+const zoomLayers = (page: Page) => page.locator("[data-zoom-layer]");
+const zoomChip = (page: Page) =>
+  page
+    .getByRole("region", { name: "Compare" })
+    .getByRole("group", { name: "Zoom", exact: true });
+const zoomButton = (page: Page, name: string | RegExp) =>
+  zoomChip(page).getByRole("button", { name });
+
+/** The scale and shift of a layer's transform, in pixels. */
+const layerView = (layer: Locator) =>
+  layer.evaluate((element) => {
+    const css = getComputedStyle(element).transform;
+    const matrix = new DOMMatrix(css === "none" ? undefined : css);
+    return { scale: matrix.a, x: matrix.e, y: matrix.f };
+  });
+
+/** Waits until the layers have stopped moving, and returns where they stopped. */
+async function settledView(page: Page) {
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(await layerView(zoomLayers(page).first()));
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [60] },
+    )
+    .toBe(true);
+  return layerView(zoomLayers(page).first());
+}
+
+/** Both layers carry the same transform, at every zoom. */
+async function expectOnePicture(page: Page) {
+  const [sharp, bokeh] = await zoomLayers(page).evaluateAll((layers) =>
+    layers.map((layer) => getComputedStyle(layer).transform),
+  );
+  expect(bokeh).toBe(sharp);
+}
+
+/** The frame inside its border, where the layers are. */
+const frameInside = (frame: Locator) =>
+  frame.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return {
+      x: box.left + element.clientLeft,
+      y: box.top + element.clientTop,
+      width: element.clientWidth,
+      height: element.clientHeight,
+    };
+  });
+
+/** The layer's picture point under a screen point, as fractions of the picture. */
+async function pictureAt(layer: Locator, x: number, y: number) {
+  const box = (await layer.boundingBox())!;
+  return { x: (x - box.x) / box.width, y: (y - box.y) / box.height };
+}
+
+/** A frame that has scrolled into view, with the clock stopped so nothing else changes. */
+async function openCompare(page: Page, width = 1440) {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.goto("/");
+  await divider(page).scrollIntoViewIfNeeded();
+  await page.evaluate(() =>
+    document
+      .querySelector('[role="radiogroup"][aria-label="Sequence"]')!
+      .scrollIntoView({ block: "end" }),
+  );
+  const frame = compareFrame(page);
+  await expect(zoomLayers(page)).toHaveCount(2);
+  return frame;
+}
+
+test.describe("the compare frame's zoom", () => {
+  test("zooms by its buttons, both layers as one picture, and stops at its ends", async ({
+    page,
+  }) => {
+    await openCompare(page);
+    const chip = zoomChip(page);
+    await expect(chip).toBeVisible();
+    // At the whole frame there are two small round buttons, 28 px to look at, no reset and no
+    // level, so nothing is a dead stop; zoom out says it cannot go on.
+    for (const name of [/^Zoom out$/, /^Zoom in$/]) {
+      const box = (await zoomButton(page, name).boundingBox())!;
+      expect(box.width).toBeCloseTo(28, 0);
+      expect(box.height).toBeCloseTo(28, 0);
+    }
+    await expect(zoomButton(page, /^Show the whole frame/)).toHaveCount(0);
+    await expect(chip).toHaveText("");
+    await expect(zoomButton(page, /^Zoom out$/)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await expect(zoomButton(page, /^Zoom in$/)).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(await layerView(zoomLayers(page).first())).toMatchObject({
+      scale: 1,
+      x: 0,
+      y: 0,
+    });
+
+    // Four steps reach 4x, each the same on both layers. The keyboard does the pressing, so
+    // the focus must stay on the button when it reaches its limit.
+    const zoomIn = zoomButton(page, /^Zoom in$/);
+    await zoomIn.focus();
+    const scales = [];
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press("Enter");
+      scales.push((await settledView(page)).scale);
+      await expectOnePicture(page);
+    }
+    expect(scales[0]).toBeCloseTo(Math.SQRT2, 2);
+    expect(scales[1]).toBeCloseTo(2, 2);
+    expect(scales[3]).toBeCloseTo(4, 2);
+    // Zoomed, the third button shows the level, and the chip is still within 100 px.
+    const reset = zoomButton(page, /^Show the whole frame, zoom now 4×$/);
+    await expect(reset).toHaveText("4×");
+    expect((await chip.boundingBox())!.width).toBeLessThanOrEqual(100);
+    await expect(zoomIn).toHaveAttribute("aria-disabled", "true");
+    await expect(zoomIn).toBeFocused();
+    // A press at the limit does nothing.
+    await page.keyboard.press("Enter");
+    expect((await settledView(page)).scale).toBeCloseTo(4, 2);
+
+    await zoomButton(page, /^Zoom out$/).click();
+    expect((await settledView(page)).scale).toBeCloseTo(4 / Math.SQRT2, 2);
+    // The reset button takes the frame back, and goes; the focus it had goes to zoom in.
+    await zoomButton(page, /^Show the whole frame/).focus();
+    await page.keyboard.press("Enter");
+    expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
+    await expect(zoomButton(page, /^Show the whole frame/)).toHaveCount(0);
+    await expect(chip).toHaveText("");
+    await expect(zoomIn).toBeFocused();
+    await expect(zoomButton(page, /^Zoom out$/)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  test("rests quiet and is whole on hover and focus, with a ring on the small button", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const chip = zoomChip(page);
+    const inside = await frameInside(frame);
+    await page.mouse.move(2, 2);
+    // Obsidian at about 55 percent, 60 percent seen at rest.
+    await expect(chip).toHaveCSS("opacity", "0.6");
+    await expect(chip).toHaveCSS("backdrop-filter", /blur/);
+    await page.mouse.move(inside.x + 40, inside.y + 200);
+    await expect(chip).toHaveCSS("opacity", "1");
+    await page.mouse.move(2, 2);
+    await expect(chip).toHaveCSS("opacity", "0.6");
+    // Focus in the group does it too, and the ring is white around the button, not the chip.
+    await zoomButton(page, /^Zoom in$/).focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(zoomButton(page, /^Zoom in$/)).toBeFocused();
+    await expect(chip).toHaveCSS("opacity", "1");
+    await expect(zoomButton(page, /^Zoom in$/)).toHaveCSS(
+      "box-shadow",
+      /rgb\(255, 255, 255\)/,
+    );
+  });
+
+  test("draws a border and a focus outline of its own in forced colors", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await openCompare(page);
+    const chip = zoomChip(page);
+    await expect(chip).toHaveCSS("border-top-width", "1px");
+    await expect(chip).toHaveCSS("opacity", "1");
+    const zoomIn = zoomButton(page, /^Zoom in$/);
+    await zoomIn.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(zoomIn).toBeFocused();
+    await expect(zoomIn).toHaveCSS("outline-style", "solid");
+    await expect(zoomIn).toHaveCSS("outline-width", "2px");
+  });
+
+  test("announces the zoom once it has settled", async ({ page }) => {
+    const frame = await openCompare(page);
+    const status = frame.locator("[aria-live=polite]");
+    await expect(status).toHaveText("");
+    await zoomButton(page, /^Zoom in$/).click();
+    await expect(status).toHaveText("Zoom 1.4×");
+    await zoomButton(page, /^Show the whole frame/).click();
+    await expect(status).toHaveText("Zoom 1×, the whole frame");
+  });
+
+  test("zooms about the pointer with Ctrl and the wheel, and leaves the plain wheel to the page", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const x = inside.x + inside.width * 0.3;
+    const y = inside.y + inside.height * 0.6;
+    const layer = zoomLayers(page).first();
+
+    // The plain wheel over the frame scrolls the page and moves nothing in the frame.
+    await page.mouse.move(x, y);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 300);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(before + 100);
+    expect(await layerView(layer)).toMatchObject({ scale: 1 });
+    await page.evaluate((top) => window.scrollTo(0, top), before);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
+
+    // With Ctrl, it zooms, and the picture point under the pointer stays under it.
+    const pointer = await pictureAt(layer, x, y);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
+    const zoomedIn = await layerView(layer);
+    expect(zoomedIn.scale).toBeCloseTo(Math.SQRT2, 1);
+    const kept = await pictureAt(layer, x, y);
+    expect(kept.x).toBeCloseTo(pointer.x, 2);
+    expect(kept.y).toBeCloseTo(pointer.y, 2);
+    // The page did not scroll with it, and neither zoomed.
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+
+    // And back, to the whole frame at the end, where the wheel goes no further.
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, 100);
+      await page.keyboard.up("Control");
+    }
+    expect(await layerView(layer)).toMatchObject({ scale: 1, x: 0, y: 0 });
+    await expectOnePicture(page);
+  });
+
+  test("moves the picture by a drag while zoomed, to its edges and no further", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    // At the whole frame a drag is the divider's, as before.
+    await expect(frame).toHaveCSS("cursor", "ew-resize");
+    await expect(frame).toHaveCSS("touch-action", "pan-y");
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
+
+    await zoomButton(page, /^Zoom in$/).click();
+    await zoomButton(page, /^Zoom in$/).click();
+    await settledView(page);
+    // Zoomed, the picture is grabbed, and a finger that drags is not the page's.
+    await expect(frame).toHaveCSS("cursor", "grab");
+    await expect(frame).toHaveCSS("touch-action", "none");
+    const layer = zoomLayers(page).first();
+    const start = await layerView(layer);
+
+    const y = inside.y + inside.height * 0.7;
+    const fromX = inside.x + inside.width * 0.2;
+    await page.mouse.move(fromX, y);
+    await page.mouse.down();
+    await expect(frame).toHaveCSS("cursor", "grabbing");
+    await page.mouse.move(fromX + 100, y + 40, { steps: 5 });
+    const dragged = await layerView(layer);
+    // The picture follows the hand, one for one, and the divider stays where it was.
+    expect(dragged.x - start.x).toBeCloseTo(100, 0);
+    expect(dragged.y - start.y).toBeCloseTo(40, 0);
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
+    await expectOnePicture(page);
+    // Far past the edge, it stops with the frame still covered: no margin shows.
+    await page.mouse.move(fromX + 2000, y + 2000, { steps: 5 });
+    await page.mouse.up();
+    const box = (await layer.boundingBox())!;
+    expect(box.x).toBeCloseTo(inside.x, 0);
+    expect(box.y).toBeCloseTo(inside.y, 0);
+    const far = { x: inside.x - 2000, y: inside.y - 2000 };
+    await page.mouse.move(inside.x + inside.width * 0.8, y);
+    await page.mouse.down();
+    await page.mouse.move(far.x, far.y, { steps: 5 });
+    await page.mouse.up();
+    const other = (await layer.boundingBox())!;
+    expect(other.x + other.width).toBeCloseTo(inside.x + inside.width, 0);
+    expect(other.y + other.height).toBeCloseTo(inside.y + inside.height, 0);
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
+  });
+
+  test("still drags the divider at any zoom, by its handle and by its line, and the clip edge does not move", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    for (let step = 0; step < 3; step++) {
+      await zoomButton(page, /^Zoom in$/).click();
+    }
+    const zoomed = await settledView(page);
+    expect(zoomed.scale).toBeCloseTo(2.83, 1);
+    const handle = (await divider(page).boundingBox())!;
+    const handleY = handle.y + handle.height / 2;
+    const handleX = handle.x + handle.width / 2;
+
+    // By the handle, to a quarter of the width: the divider is where the pointer is on screen.
+    await page.mouse.move(handleX, handleY);
+    await page.mouse.down();
+    await page.mouse.move(inside.x + inside.width * 0.25, handleY, {
+      steps: 5,
+    });
+    await page.mouse.up();
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "25");
+    // By its line, away from the handle, back to three quarters.
+    const lineX = inside.x + inside.width * 0.25;
+    const upper = inside.y + inside.height * 0.2;
+    await page.mouse.move(lineX, upper);
+    await page.mouse.down();
+    await page.mouse.move(inside.x + inside.width * 0.75, upper, { steps: 5 });
+    await page.mouse.up();
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "75");
+    // None of it moved the picture.
+    expect(await layerView(zoomLayers(page).first())).toEqual(zoomed);
+  });
+
+  test("clips both layers at the divider's own screen column at 1x and zoomed alike", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    // Each layer a flat color and its pictures hidden, so the picture is only where the clip
+    // puts it: sharp to the left of the divider and bokeh to the right.
+    await page.addStyleTag({
+      content: `
+        [data-zoom-layer] > * { visibility: hidden !important; }
+        [data-zoom-layer="sharp"] { background: rgb(255, 0, 0); }
+        [data-zoom-layer="bokeh"] { background: rgb(0, 0, 255); }
+      `,
+    });
+    const inside = await frameInside(frame);
+    // A band clear of the handle, the zoom chip and the bar, and of the frame's own edges,
+    // where a fractional position blends the two layers whatever the zoom.
+    const band = {
+      x: Math.ceil(inside.x) + 3,
+      y: Math.round(inside.y + inside.height * 0.25),
+      width: Math.floor(inside.width) - 8,
+      height: 24,
+    };
+    const clipOf = () =>
+      page
+        .locator("[data-zoom-layer='bokeh']")
+        .locator("xpath=..")
+        .evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return [getComputedStyle(element).clipPath, box.x, box.width];
+        });
+    const flat = await page.screenshot({ clip: band });
+    const flatClip = await clipOf();
+
+    for (let step = 0; step < 3; step++) {
+      await zoomButton(page, /^Zoom in$/).click();
+    }
+    await settledView(page);
+    // Pan away from the middle too, so the picture's own edges are somewhere else.
+    await page.mouse.move(inside.x + inside.width * 0.2, inside.y + 300);
+    await page.mouse.down();
+    await page.mouse.move(inside.x + inside.width * 0.3, inside.y + 260, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    expect(await clipOf()).toEqual(flatClip);
+    expect((await page.screenshot({ clip: band })).equals(flat)).toBe(true);
+    // And the other way up: the same at 4x, the divider moved.
+    await divider(page).focus();
+    await page.keyboard.press("PageUp");
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "60");
+    const at60 = await page.screenshot({ clip: band });
+    await zoomButton(page, /^Show the whole frame/).click();
+    await settledView(page);
+    await page.mouse.move(0, 0);
+    expect((await page.screenshot({ clip: band })).equals(at60)).toBe(true);
+  });
+
+  test("zooms with + and -, resets with 0, and moves with the arrows only where nothing else uses them", async ({
+    page,
+  }) => {
+    await openCompare(page);
+    const layer = zoomLayers(page).first();
+    const slider = divider(page);
+    await slider.focus();
+
+    await page.keyboard.press("+");
+    expect((await settledView(page)).scale).toBeCloseTo(Math.SQRT2, 2);
+    await page.keyboard.press("=");
+    expect((await settledView(page)).scale).toBeCloseTo(2, 2);
+    await page.keyboard.press("-");
+    expect((await settledView(page)).scale).toBeCloseTo(Math.SQRT2, 2);
+    await page.keyboard.press("+");
+    await page.keyboard.press("+");
+    expect((await settledView(page)).scale).toBeCloseTo(2.83, 1);
+    // The browser's own page zoom keys are left alone.
+    await page.keyboard.press("Control+-");
+    expect((await settledView(page)).scale).toBeCloseTo(2.83, 1);
+
+    // On the divider, the arrows move the divider, zoomed or not, and not the picture.
+    const zoomed = await layerView(layer);
+    await page.keyboard.press("ArrowRight");
+    await expect(slider).toHaveAttribute("aria-valuenow", "52");
+    expect(await settledView(page)).toEqual(zoomed);
+
+    // On a zoom button, while zoomed, they move the picture, and Shift moves it further.
+    await zoomButton(page, /^Zoom in$/).focus();
+    await page.keyboard.press("ArrowRight");
+    const right = await settledView(page);
+    expect(right.x).toBeLessThan(zoomed.x);
+    expect(right.y).toBeCloseTo(zoomed.y, 1);
+    await page.keyboard.press("ArrowLeft");
+    expect((await settledView(page)).x).toBeCloseTo(zoomed.x, 1);
+    await page.keyboard.press("ArrowDown");
+    const down = await settledView(page);
+    expect(down.y).toBeLessThan(zoomed.y);
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Shift+ArrowRight");
+    const far = await settledView(page);
+    expect(zoomed.x - far.x).toBeGreaterThan((zoomed.x - right.x) * 2);
+    await expect(slider).toHaveAttribute("aria-valuenow", "52");
+    await expectOnePicture(page);
+    // The picture stops at its edge: more presses move it no further.
+    for (let press = 0; press < 12; press++) {
+      await page.keyboard.press("Shift+ArrowRight");
+    }
+    const edge = await settledView(page);
+    await page.keyboard.press("Shift+ArrowRight");
+    expect(await settledView(page)).toEqual(edge);
+
+    // 0 goes back to the whole frame from anywhere in the frame.
+    await slider.focus();
+    await page.keyboard.press("0");
+    expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
+    // At the whole frame the arrows on a zoom button are not the zoom's: they seek the clip.
+    await zoomButton(page, /^Zoom in$/).focus();
+    await page.keyboard.press("ArrowRight");
+    expect(await settledView(page)).toMatchObject({ scale: 1 });
+  });
+
+  test("goes between the whole frame and 2.5x with a double click, about the point", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const layer = zoomLayers(page).first();
+    const x = inside.x + inside.width * 0.35;
+    const y = inside.y + inside.height * 0.4;
+
+    const pointer = await pictureAt(layer, x, y);
+    await page.mouse.dblclick(x, y);
+    const zoomed = await settledView(page);
+    expect(zoomed.scale).toBeCloseTo(2.5, 2);
+    const kept = await pictureAt(layer, x, y);
+    expect(kept.x).toBeCloseTo(pointer.x, 2);
+    expect(kept.y).toBeCloseTo(pointer.y, 2);
+
+    // Zoomed, away from the divider, a double click goes back.
+    const away = inside.x + inside.width * 0.85;
+    await page.mouse.dblclick(away, y);
+    expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
+  });
+
+  test("eases a button's zoom, and follows a drag at once", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const layer = zoomLayers(page).first();
+    await expect(layer).toHaveCSS("will-change", "auto");
+    await zoomButton(page, /^Zoom in$/).click();
+    // A short ease out, on the transform only, and the layer is promoted while it moves.
+    await expect(layer).toHaveCSS("transition-duration", "0.18s");
+    await expect(layer).toHaveCSS("transition-property", "transform");
+    await expect(layer).toHaveCSS("will-change", "transform");
+    await settledView(page);
+    // Not for as long as it stays zoomed.
+    await expect(layer).toHaveCSS("will-change", "auto");
+    await page.mouse.move(inside.x + inside.width * 0.2, inside.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(inside.x + inside.width * 0.3, inside.y + 220, {
+      steps: 3,
+    });
+    await expect(layer).toHaveCSS("transition-property", "none");
+    await page.mouse.up();
+  });
+
+  test("moves at once when motion is reduced", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openCompare(page);
+    const layer = zoomLayers(page).first();
+    await zoomButton(page, /^Zoom in$/).click();
+    await expect(layer).toHaveCSS("transition-property", "none");
+    // The first read is the last: nothing is on its way.
+    const first = await layerView(layer);
+    expect(first.scale).toBeCloseTo(Math.SQRT2, 3);
+    await page.waitForTimeout(250);
+    expect(await layerView(layer)).toEqual(first);
+  });
+
+  test("keeps the zoom when the strength changes, and starts over on another clip", async ({
+    page,
+  }) => {
+    await openCompare(page);
+    const compare = page.getByRole("region", { name: "Compare" });
+    await zoomButton(page, /^Zoom in$/).click();
+    await zoomButton(page, /^Zoom in$/).click();
+    const zoomed = await settledView(page);
+    expect(zoomed.scale).toBeCloseTo(2, 2);
+    await page.mouse.move(0, 0);
+
+    await compare
+      .getByRole("radiogroup", { name: "Bokeh strength" })
+      .getByRole("radio", { name: "24", exact: true })
+      .click();
+    const videos = compare.locator("video");
+    await expect(videos).toHaveCount(2);
+    await expect(videos.last()).toHaveAttribute("src", /night-bokeh-s24\.mp4$/);
+    // Same zoom and place, on both layers, and the frame is still zoomed.
+    expect(await settledView(page)).toEqual(zoomed);
+    await expectOnePicture(page);
+    await expect(zoomChip(page)).toContainText("2×");
+    await expect(compareFrame(page)).toHaveCSS("cursor", "grab");
+
+    // The second video of a swap lies in its layer too, so it is zoomed with the first.
+    await compare
+      .getByRole("radiogroup", { name: "Bokeh strength" })
+      .getByRole("radio", { name: "8", exact: true })
+      .click();
+    await expect
+      .poll(() =>
+        compare
+          .locator("[data-zoom-layer='bokeh'] video")
+          .evaluateAll((all) => all.length),
+      )
+      .toBeGreaterThanOrEqual(1);
+    expect(await settledView(page)).toEqual(zoomed);
+
+    await compare
+      .getByRole("radiogroup", { name: "Sequence" })
+      .getByRole("radio", { name: "Dandelion" })
+      .click();
+    await expect(compare.locator("video").first()).toHaveAttribute(
+      "src",
+      /dandelion-allinfocus\.mp4$/,
+    );
+    expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
+    await expect(zoomChip(page)).toHaveText("");
+    await expect(compareFrame(page)).toHaveCSS("cursor", "ew-resize");
+  });
+
+  test("goes back to the whole frame when fullscreen is entered or left", async ({
+    page,
+  }) => {
+    await openCompare(page);
+    const compare = page.getByRole("region", { name: "Compare" });
+    const fullscreen = compare.getByRole("button", {
+      name: /fullscreen the comparison/i,
+    });
+    await expect(fullscreen).toBeVisible();
+    await zoomButton(page, /^Zoom in$/).click();
+    await zoomButton(page, /^Zoom in$/).click();
+    expect((await settledView(page)).scale).toBeCloseTo(2, 2);
+    await fullscreen.click();
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+      .toBe(true);
+    expect(await layerView(zoomLayers(page).first())).toMatchObject({
+      scale: 1,
+      x: 0,
+      y: 0,
+    });
+    await expect(zoomChip(page)).toHaveText("");
+    // Zoomed in there, it is taken back on the way out too.
+    await zoomButton(page, /^Zoom in$/).click();
+    expect((await settledView(page)).scale).toBeCloseTo(Math.SQRT2, 2);
+    await page.evaluate(() => document.exitFullscreen());
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement === null))
+      .toBe(true);
+    expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
+  });
+
+  test("keeps playing, pausing and seeking while zoomed", async ({ page }) => {
+    const frame = await openCompare(page);
+    const compare = page.getByRole("region", { name: "Compare" });
+    const videos = compare.locator("video");
+    await zoomButton(page, /^Zoom in$/).click();
+    const bar = compare.getByRole("group", {
+      name: "Controls for the comparison",
+    });
+    await expect(videos.first()).toHaveJSProperty("paused", false);
+    await bar.getByRole("button", { name: /^Pause/ }).click();
+    await expect(videos.first()).toHaveJSProperty("paused", true);
+    const [paused] = await compareTimes(page);
+    await bar.getByRole("slider", { name: "Seek the comparison" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(async () => (await compareTimes(page))[0])
+      .toBeGreaterThan(paused);
+    await expect(videos.first()).toHaveJSProperty("paused", true);
+    await bar.getByRole("button", { name: /^Play/ }).click();
+    await expect(videos.first()).toHaveJSProperty("paused", false);
+    expect((await settledView(page)).scale).toBeCloseTo(Math.SQRT2, 2);
+    await expect(frame).toHaveCSS("cursor", "grab");
+  });
+
+  test("sits above the bar in the corner, clear of the tags, and never overflows a phone's width", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page, 390);
+    const inside = await frameInside(frame);
+    const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
+    const chip = await boxOf(zoomChip(page));
+    const sharp = await boxOf(frame.getByText("Sharp", { exact: true }));
+    const bokeh = await boxOf(
+      frame.getByText("Bokeh", { exact: false }).first(),
+    );
+    const bar = frame.getByRole("group", {
+      name: "Controls for the comparison",
+    });
+    const barButtons = await bar.getByRole("button").all();
+    const apart = (a: typeof chip, b: typeof chip) =>
+      a.x + a.width <= b.x ||
+      b.x + b.width <= a.x ||
+      a.y + a.height <= b.y ||
+      b.y + b.height <= a.y;
+    expect(apart(chip, sharp)).toBe(true);
+    expect(apart(chip, bokeh)).toBe(true);
+    // In the bottom right corner, 8 px from its side, and above every button of the bar.
+    expect(inside.x + inside.width - (chip.x + chip.width)).toBeCloseTo(8, 0);
+    expect(chip.y).toBeGreaterThan(inside.y + inside.height / 2);
+    for (const button of barButtons) {
+      const box = await boxOf(button);
+      expect(chip.y + chip.height).toBeLessThan(box.y);
+    }
+    const handle = await boxOf(divider(page));
+    expect(apart(chip, handle)).toBe(true);
+    // At every zoom its corner is where it was, it is at most 100 px wide, and the page does
+    // not spill sideways.
+    for (let step = 0; step < 4; step++) {
+      await zoomButton(page, /^Zoom in$/).click();
+    }
+    await settledView(page);
+    const zoomed = await boxOf(zoomChip(page));
+    expect(zoomed.x + zoomed.width).toBeCloseTo(chip.x + chip.width, 1);
+    expect(zoomed.y + zoomed.height).toBeCloseTo(chip.y + chip.height, 1);
+    expect(zoomed.width).toBeLessThanOrEqual(100);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+});
+
+/** A phone: a coarse pointer, where the small buttons have a 44 px target. */
+test.describe("the compare frame's zoom buttons on a coarse pointer", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("have 44 px targets that overlap nothing, with the looks unchanged", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page, 390);
+    expect(
+      await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    ).toBe(true);
+    await zoomButton(page, /^Zoom in$/).tap();
+    await zoomButton(page, /^Zoom in$/).tap();
+    await settledView(page);
+    const buttons = await zoomChip(page).getByRole("button").all();
+    expect(buttons).toHaveLength(3);
+    type Rect = { x: number; y: number; width: number; height: number };
+    const hits: { name: string; visual: Rect; hit: Rect }[] = [];
+    for (const button of buttons) {
+      const measured = await button.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const after = getComputedStyle(element, "::after");
+        return {
+          name: element.getAttribute("aria-label")!,
+          visual: {
+            x: box.x,
+            y: box.y,
+            width: box.width,
+            height: box.height,
+          },
+          size: [parseFloat(after.width), parseFloat(after.height)],
+        };
+      });
+      const { visual, size } = measured;
+      // 28 px to look at, 44 px to touch, centered on the button.
+      expect(visual.height).toBeCloseTo(28, 0);
+      expect(size).toEqual([44, 44]);
+      hits.push({
+        name: measured.name,
+        visual,
+        hit: {
+          x: visual.x + visual.width / 2 - 22,
+          y: visual.y + visual.height / 2 - 22,
+          width: 44,
+          height: 44,
+        },
+      });
+      // And a touch near the edge of that target is this button's, not another's.
+      const owner = await page.evaluate(
+        ([x, y]) =>
+          document
+            .elementFromPoint(x, y)
+            ?.closest("button")
+            ?.getAttribute("aria-label"),
+        [
+          visual.x + visual.width / 2 + 20,
+          visual.y + visual.height / 2 - 20,
+        ] as [number, number],
+      );
+      expect(owner).toBe(measured.name);
+    }
+    const apart = (a: Rect, b: Rect) =>
+      a.x + a.width <= b.x + 0.01 ||
+      b.x + b.width <= a.x + 0.01 ||
+      a.y + a.height <= b.y + 0.01 ||
+      b.y + b.height <= a.y + 0.01;
+    for (const [index, one] of hits.entries()) {
+      for (const other of hits.slice(index + 1)) {
+        expect(apart(one.hit, other.hit)).toBe(true);
+      }
+      // Nor the tags, nor the bar's own buttons, whose targets are their size plus 4 px a side.
+      for (const tag of ["Sharp", "Bokeh"]) {
+        const box = (await frame
+          .getByText(tag, { exact: tag === "Sharp" })
+          .first()
+          .boundingBox())!;
+        expect(apart(one.hit, box)).toBe(true);
+      }
+      const bar = frame.getByRole("group", {
+        name: "Controls for the comparison",
+      });
+      for (const button of await bar.getByRole("button").all()) {
+        const box = (await button.boundingBox())!;
+        const target = {
+          x: box.x - 4,
+          y: box.y - 4,
+          width: box.width + 8,
+          height: box.height + 8,
+        };
+        expect(apart(one.hit, target)).toBe(true);
+      }
+    }
+    // The wider gap that makes room for them keeps the chip small.
+    expect((await zoomChip(page).boundingBox())!.width).toBeLessThanOrEqual(
+      140,
+    );
+  });
+});
+
+/** Touch: a pinch with two fingers, a drag with one while zoomed, and a double tap. */
+test.describe("the compare frame's zoom by touch", () => {
+  test.use({ hasTouch: true });
+
+  const fingers = (
+    cdp: CDPSession,
+    type: "touchStart" | "touchMove" | "touchEnd",
+    points: [number, number][],
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+    });
+
+  test("pinches to zoom about the fingers' middle, and drags with one finger while zoomed", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const layer = zoomLayers(page).first();
+    const cdp = await page.context().newCDPSession(page);
+    const y = inside.y + inside.height * 0.5;
+    const left = inside.x + inside.width * 0.4;
+    const right = inside.x + inside.width * 0.6;
+    const middle = { x: (left + right) / 2, y };
+    const pointer = await pictureAt(layer, middle.x, middle.y);
+
+    // Two fingers apart: the zoom follows the distance between them.
+    await fingers(cdp, "touchStart", [
+      [left, y],
+      [right, y],
+    ]);
+    for (let step = 1; step <= 10; step++) {
+      const spread = step * 12;
+      await fingers(cdp, "touchMove", [
+        [left - spread, y],
+        [right + spread, y],
+      ]);
+    }
+    const apartBy = (right - left) / 2 + 120 + 120 - (right - left);
+    await fingers(cdp, "touchEnd", []);
+    const zoomed = await settledView(page);
+    const expected = (right - left + 240) / (right - left);
+    expect(zoomed.scale).toBeCloseTo(Math.min(expected, MAX_ZOOM), 1);
+    expect(apartBy).toBeGreaterThan(0);
+    // The point between the fingers stayed between them.
+    const kept = await pictureAt(layer, middle.x, middle.y);
+    expect(kept.x).toBeCloseTo(pointer.x, 1);
+    expect(kept.y).toBeCloseTo(pointer.y, 1);
+    // A pinch is not a tap on the divider: it stayed where it was.
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
+    await expectOnePicture(page);
+
+    // One finger drags the picture while it is zoomed, and the divider does not move.
+    const before = await layerView(layer);
+    const from: [number, number] = [inside.x + inside.width * 0.2, y];
+    await fingers(cdp, "touchStart", [from]);
+    for (let step = 1; step <= 6; step++) {
+      await fingers(cdp, "touchMove", [[from[0] + step * 10, y + step * 5]]);
+    }
+    await fingers(cdp, "touchEnd", []);
+    const after = await settledView(page);
+    expect(after.x - before.x).toBeCloseTo(60, 0);
+    expect(after.y - before.y).toBeCloseTo(30, 0);
+    await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
+
+    // Two fingers together bring it back down, and the last finger down carries on dragging.
+    await fingers(cdp, "touchStart", [
+      [left - 60, y],
+      [right + 60, y],
+    ]);
+    for (let step = 1; step <= 12; step++) {
+      await fingers(cdp, "touchMove", [
+        [left - 60 + step * 10, y],
+        [right + 60 - step * 10, y],
+      ]);
+    }
+    await fingers(cdp, "touchEnd", []);
+    expect((await settledView(page)).scale).toBeLessThan(zoomed.scale);
+  });
+
+  test("goes between the whole frame and 2.5x with a double tap", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const layer = zoomLayers(page).first();
+    const x = inside.x + inside.width * 0.3;
+    const y = inside.y + inside.height * 0.4;
+    const pointer = await pictureAt(layer, x, y);
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    const zoomed = await settledView(page);
+    expect(zoomed.scale).toBeCloseTo(2.5, 2);
+    const kept = await pictureAt(layer, x, y);
+    expect(kept.x).toBeCloseTo(pointer.x, 2);
+    expect(kept.y).toBeCloseTo(pointer.y, 2);
+    await page.touchscreen.tap(inside.x + inside.width * 0.85, y);
+    await page.touchscreen.tap(inside.x + inside.width * 0.85, y);
+    expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
+  });
 });
 
 test("describes the diagram and scrolls it in its own box on a phone", async ({
