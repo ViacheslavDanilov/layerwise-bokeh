@@ -203,6 +203,8 @@ export function useZoom(
     y: number;
     time: number;
     moved: boolean;
+    /** Zoomed in, a press on the divider is the divider's, never half of a double tap. */
+    divider: boolean;
   } | null>(null);
   const lastTap = useRef<{ x: number; y: number; time: number } | null>(null);
 
@@ -272,11 +274,8 @@ export function useZoom(
     const was = press.current;
     if (was?.id !== event.pointerId) return false;
     press.current = null;
-    if (
-      was.moved ||
-      event.timeStamp - was.time > TAP_MS ||
-      (event.target as Element).closest("[data-divider]")
-    ) {
+    // Asked at the press: the release goes to whatever captured the pointer, the frame.
+    if (was.moved || was.divider || event.timeStamp - was.time > TAP_MS) {
       return false;
     }
     const before = lastTap.current;
@@ -330,6 +329,7 @@ export function useZoom(
           y: event.clientY,
           time: event.timeStamp,
           moved: false,
+          divider: zoomed && onDivider(event),
         };
         const primary = event.pointerType !== "mouse" || event.button === 0;
         if (zoomed && primary && !onDivider(event)) {

@@ -1515,6 +1515,17 @@ test.describe("the compare frame's zoom", () => {
     expect(kept.x).toBeCloseTo(pointer.x, 2);
     expect(kept.y).toBeCloseTo(pointer.y, 2);
 
+    // Zoomed, a double click on the divider, its handle or the strip along its line, is the
+    // divider's and keeps the zoom.
+    for (const target of [
+      divider(page),
+      frame.locator("[data-divider-zone]"),
+    ]) {
+      const box = (await target.boundingBox())!;
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + 10);
+      expect((await settledView(page)).scale).toBeCloseTo(2.5, 2);
+    }
+
     // Zoomed, away from the divider, a double click goes back.
     const away = inside.x + inside.width * 0.85;
     await page.mouse.dblclick(away, y);
