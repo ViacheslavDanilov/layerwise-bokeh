@@ -149,7 +149,8 @@ the BookOpen icon and Demo with the SlidersHorizontal icon, both at 16px, in two
 equal width. Both labels are always visible, so the pill's width and place are the same on both
 pages. A Hairline, fully rounded background sits behind the current link and slides to the
 other on a spring (stiffness 300, damping 26), a shared layout element of framer-motion. When
-a page opens, the pill springs in once, scaling from 0.9 to 1 as it fades in. With reduced
+a page opens, the pill springs in once, scaling from 0.9 to 1 as it fades in over 450ms with a
+slight overshoot, in CSS, so the pill is visible before any script runs. With reduced
 motion there is no entrance and the background moves at once. The server render already puts
 the background behind the current page, so it does not flash on load. The current link is
 Obsidian, the other is Stone and turns Obsidian on hover, all in medium-weight Geist. Each link

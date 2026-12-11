@@ -24,6 +24,9 @@ const loadFeatures = () =>
  * Links are 36 px tall, and 44 px where the pointer is coarse, so a touch screen keeps its
  * touch target and a mouse keeps the header low. Reduced motion drops the entrance and moves
  * the background at once.
+ *
+ * The entrance is CSS (`nav-enter` in `globals.css`), not motion: the pill is in the server's
+ * HTML at full opacity, so it shows before the motion chunk arrives and without script.
  */
 export function SiteNav() {
   const pathname = usePathname();
@@ -33,12 +36,9 @@ export function SiteNav() {
     : ({ type: "spring", stiffness: 300, damping: 26 } as const);
   return (
     <LazyMotion features={loadFeatures} strict>
-      <m.nav
+      <nav
         aria-label="Site"
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={spring}
-        className="border-border bg-card grid shrink-0 grid-cols-2 rounded-full border p-1"
+        className="nav-enter border-border bg-card grid shrink-0 grid-cols-2 rounded-full border p-1"
       >
         {PAGES.map(({ href, label, icon: Icon }) => {
           const current = href === pathname;
@@ -70,7 +70,7 @@ export function SiteNav() {
             </Link>
           );
         })}
-      </m.nav>
+      </nav>
     </LazyMotion>
   );
 }

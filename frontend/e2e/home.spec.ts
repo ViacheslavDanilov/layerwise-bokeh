@@ -343,6 +343,22 @@ test("keeps the nav links 44 px tall where the pointer is coarse", async ({
   }
 });
 
+/** Without script, as before the motion chunk arrives, the nav pill is on screen. */
+test("shows the nav pill in the server's HTML, before any script runs", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Site" });
+    await expectPillSettled(nav);
+    await expect(nav.getByRole("link", { name: "Demo" })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 /** The nav's current-page background, which sits inside the current link. */
 const NAV_INDICATOR = 'header nav [aria-current="page"] > span[aria-hidden]';
 
