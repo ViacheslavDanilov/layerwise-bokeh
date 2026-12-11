@@ -1641,6 +1641,12 @@ test("lines up the controls under six narrow panes", async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 1760, height: 640 });
   await openPage(page);
+  // A work area of 1760 px whatever the gutter: 15 px less leaves the flow caption under
+  // half a pixel to spare.
+  await page.setViewportSize({
+    width: 1760 + (await gutterWidth(page)),
+    height: 640,
+  });
   await openSixPanes(page);
   const figures = page.locator("figure");
   // Six panes side by side, each too narrow for a long caption.
@@ -1710,7 +1716,7 @@ test("lines up the controls under six narrow panes", async ({ page }) => {
         el.getBoundingClientRect().height /
         parseFloat(getComputedStyle(el).lineHeight);
       const wholeNow = whole();
-      el.style.maxWidth = `${el.getBoundingClientRect().width - margin}px`;
+      el.style.maxWidth = `${el.clientWidth - margin}px`;
       const slack = whole();
       el.style.maxWidth = "";
       return { whole: wholeNow, lines, slack };
