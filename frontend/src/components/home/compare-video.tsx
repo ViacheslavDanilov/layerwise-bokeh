@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { DIVIDER_FRAME, Divider, useDivider } from "./compare-slider";
 import { usePlaybackGate } from "./use-playback-gate";
+import { useZoom } from "./use-zoom";
 import {
   onTransportKey,
   useFullscreen,
@@ -11,6 +12,7 @@ import {
   useMediaClock,
   VideoControls,
 } from "./video-controls";
+import { ZoomControls } from "./zoom-controls";
 
 type Clip = { src: string; poster: string };
 
@@ -104,6 +106,11 @@ function pauseBoth(
  * second, hidden video while the old one stays on screen, and when it has the clock's frame it
  * takes the old one's place. Then the pair is put on one time and starts again if it was
  * playing, so a pause stays a pause and the time stays the time.
+ *
+ * The frame zooms (see `useZoom`). Each layer is a wrapper holding its poster and its videos,
+ * and the zoom's transform is on the wrapper, so every video, the incoming one included, is
+ * moved with its layer and the swap above does not know of it. The divider's clip is on a
+ * wrapper outside the transform, so it stays at the divider's place on screen at any zoom.
  */
 export function CompareVideo({
   sharp,
@@ -115,8 +122,14 @@ export function CompareVideo({
   handleLabel,
   className,
 }: Props) {
-  const { position, frameRef, frameHandlers, handleRef, onHandleKeyDown } =
-    useDivider();
+  const {
+    position,
+    frameRef,
+    frameHandlers,
+    cancel,
+    handleRef,
+    onHandleKeyDown,
+  } = useDivider();
   const sharpVideo = useRef<HTMLVideoElement>(null);
   const bokehVideo = useRef<HTMLVideoElement>(null);
   const incomingVideo = useRef<HTMLVideoElement>(null);
@@ -134,6 +147,10 @@ export function CompareVideo({
   const [time, setTime] = useMediaClock(sharpVideo, playing);
   const fullscreen = useFullscreen(frameRef);
   const idle = useIdle(frameRef, playing);
+  const zoom = useZoom(frameRef, {
+    resetOn: fullscreen.active,
+    cancelDivider: cancel,
+  });
 
   useEffect(() => {
     // During a swap the gate's answer is the one the pair takes up once it is over.
@@ -244,8 +261,9 @@ export function CompareVideo({
   return (
     <div
       ref={frameRef}
-      {...frameHandlers}
-      onKeyDownCapture={(event) =>
+      {...zoom.route(frameHandlers)}
+      onKeyDownCapture={(event) => {
+        if (zoom.onKeyDown(event)) return;
         onTransportKey(event, {
           toggle,
           skip: (seconds) =>
@@ -254,89 +272,116 @@ export function CompareVideo({
           toggleFullscreen: fullscreen.supported
             ? fullscreen.toggle
             : undefined,
-        })
-      }
+        });
+      }}
       data-idle={idle && playing ? "" : undefined}
       className={cn(
         DIVIDER_FRAME,
         "group/frame data-idle:cursor-none [&:fullscreen]:bg-foreground [&:fullscreen]:rounded-none [&:fullscreen]:border-0",
+        // Zoomed in, a drag moves the picture, and a finger that drags is not the page's.
+        zoom.zoomed && "cursor-grab touch-none active:cursor-grabbing",
         className,
       )}
       style={{ aspectRatio: `${width} / ${height}` }}
     >
       {/* eslint-disable @next/next/no-img-element -- plain posters, so nothing is fetched early */}
-      <img
-        src={sharp.poster}
-        alt=""
-        width={width}
-        height={height}
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        className={layer}
-      />
-      <video
-        ref={sharpVideo}
-        src={sharp.src}
-        width={width}
-        height={height}
-        muted
-        loop
-        playsInline
-        preload={gate.preload}
-        aria-label={label}
-        onLoadedData={() => setReady((was) => ({ ...was, sharp: true }))}
-        onLoadedMetadata={(event) => setLength(event.currentTarget.duration)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onSeeked={(event) => {
-          setTime(event.currentTarget.currentTime);
-          // A seek of the paused clock, by the scrubber or a key, takes the other along.
-          if (event.currentTarget.paused) {
-            follow(event.currentTarget, bokehVideo.current);
-          }
-        }}
-        className={cn(layer, !ready.sharp && "opacity-0")}
-      />
-      <img
-        src={onScreen.poster}
-        alt=""
-        width={width}
-        height={height}
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        className={layer}
-        style={clipPath}
-      />
-      {[onScreen, incoming].map((clip, index) =>
-        clip ? (
-          <video
-            key={clip.src}
-            ref={index === 0 ? bokehVideo : incomingVideo}
-            src={clip.src}
+      <div
+        data-zoom-layer="sharp"
+        className="absolute inset-0 origin-top-left"
+        style={zoom.layerStyle}
+      >
+        <img
+          src={sharp.poster}
+          alt=""
+          width={width}
+          height={height}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={layer}
+        />
+        <video
+          ref={sharpVideo}
+          src={sharp.src}
+          width={width}
+          height={height}
+          muted
+          loop
+          playsInline
+          preload={gate.preload}
+          aria-label={label}
+          onLoadedData={() => setReady((was) => ({ ...was, sharp: true }))}
+          onLoadedMetadata={(event) => setLength(event.currentTarget.duration)}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onSeeked={(event) => {
+            setTime(event.currentTarget.currentTime);
+            // A seek of the paused clock, by the scrubber or a key, takes the other along.
+            if (event.currentTarget.paused) {
+              follow(event.currentTarget, bokehVideo.current);
+            }
+          }}
+          className={cn(layer, !ready.sharp && "opacity-0")}
+        />
+      </div>
+      <div className="absolute inset-0" style={clipPath}>
+        <div
+          data-zoom-layer="bokeh"
+          className="absolute inset-0 origin-top-left"
+          style={zoom.layerStyle}
+        >
+          <img
+            src={onScreen.poster}
+            alt=""
             width={width}
             height={height}
-            muted
-            loop
-            playsInline
-            // The visitor asked for the incoming clip, so it loads whatever the gate says.
-            preload={index === 0 ? gate.preload : "auto"}
-            aria-hidden
-            onLoadedMetadata={index === 0 ? undefined : placeIncoming}
-            onLoadedData={
-              index === 0
-                ? () => setReady((was) => ({ ...was, bokeh: true }))
-                : takeOver
-            }
-            onSeeked={index === 0 ? undefined : takeOver}
-            onCanPlay={index === 0 ? undefined : takeOver}
-            className={cn(layer, (index > 0 || !ready.bokeh) && "opacity-0")}
-            style={clipPath}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className={layer}
           />
-        ) : null,
-      )}
+          {[onScreen, incoming].map((clip, index) =>
+            clip ? (
+              <video
+                key={clip.src}
+                ref={index === 0 ? bokehVideo : incomingVideo}
+                src={clip.src}
+                width={width}
+                height={height}
+                muted
+                loop
+                playsInline
+                // The visitor asked for the incoming clip, so it loads whatever the gate says.
+                preload={index === 0 ? gate.preload : "auto"}
+                aria-hidden
+                onLoadedMetadata={index === 0 ? undefined : placeIncoming}
+                onLoadedData={
+                  index === 0
+                    ? () => setReady((was) => ({ ...was, bokeh: true }))
+                    : takeOver
+                }
+                onSeeked={index === 0 ? undefined : takeOver}
+                onCanPlay={index === 0 ? undefined : takeOver}
+                className={cn(
+                  layer,
+                  (index > 0 || !ready.bokeh) && "opacity-0",
+                )}
+              />
+            ) : null,
+          )}
+        </div>
+      </div>
       {/* eslint-enable @next/next/no-img-element */}
+      {/* Zoomed in, a drag on the frame moves the picture, so the divider is taken by its
+          handle or by this strip along its line. */}
+      {zoom.zoomed ? (
+        <div
+          aria-hidden
+          data-divider-zone
+          className="absolute inset-y-0 w-7 -translate-x-1/2 cursor-ew-resize"
+          style={{ left: `${position}%` }}
+        />
+      ) : null}
       <Divider
         position={position}
         handleRef={handleRef}
@@ -344,6 +389,19 @@ export function CompareVideo({
         label={handleLabel}
         strength={onScreen.strength}
       />
+      <ZoomControls
+        label={zoom.label}
+        zoomed={zoom.zoomed}
+        canZoomIn={zoom.canZoomIn}
+        onZoomIn={zoom.zoomIn}
+        onZoomOut={zoom.zoomOut}
+        onReset={zoom.reset}
+        // Above the controls bar, whose buttons are 36 px and which it must not cover.
+        className="absolute right-2 bottom-14 z-10 cursor-default"
+      />
+      <span aria-live="polite" className="sr-only">
+        {zoom.announcement}
+      </span>
       <VideoControls
         subject="the comparison"
         playing={playing}
