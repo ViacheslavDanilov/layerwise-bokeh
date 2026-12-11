@@ -105,9 +105,9 @@ test("centers the film and caps its width at 736 pixels at 1440 by 900", async (
   await expect(film).toBeVisible();
   const box = (await player.boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(736);
-  // Centered in the usable width, which a classic scrollbar narrows.
+  // Centered in the width the page lays out in: the window less the scrollbar's gutter.
   const usable = await page.evaluate(
-    () => document.documentElement.clientWidth,
+    () => document.documentElement.getBoundingClientRect().width,
   );
   expect(box.x + box.width / 2).toBeCloseTo(usable / 2, 0);
 
@@ -225,36 +225,28 @@ for (const width of [1280, 390]) {
         await document.fonts.ready;
       });
 
-      // Measure from the usable viewport edge, accounting for the actual scrollbar width.
+      // Both pages reserve the scrollbar's gutter, so the page lays out in the same width
+      // and the header's boxes match to the pixel, whether or not either page scrolls.
       const geometry = await header.evaluate((element) => {
-        const { clientWidth, scrollHeight } = document.documentElement;
         const measureBox = (target: Element) => {
-          const box = target.getBoundingClientRect();
-          return {
-            leftInset: clientWidth - box.left,
-            rightInset: clientWidth - box.right,
-            y: box.y,
-            width: box.width,
-            height: box.height,
-          };
+          const { x, y, width, height } = target.getBoundingClientRect();
+          return { x, y, width, height };
         };
-        const banner = element.getBoundingClientRect();
         return {
-          scrollbarWidth: window.innerWidth - clientWidth,
-          scrolls: scrollHeight > window.innerHeight,
+          page: document.documentElement.getBoundingClientRect().width,
           layout: {
-            header: { x: banner.x, y: banner.y, height: banner.height },
+            header: measureBox(element),
+            brand: measureBox(element.querySelector("a")!),
             nav: measureBox(element.querySelector("nav")!),
             links: Array.from(element.querySelectorAll("nav a"), measureBox),
           },
           indicator: measureBox(element.querySelector("nav > span")!),
         };
       });
-      const brandBox = (await brand.boundingBox())!;
-      const { nav: pill, links } = geometry.layout;
+      const { brand: brandBox, nav: pill, links } = geometry.layout;
       const [project, demo] = links;
       expect(brandBox.x).toBeCloseTo(24, 0);
-      expect(pill.rightInset).toBeCloseTo(24, 0);
+      expect(geometry.page - (pill.x + pill.width)).toBeCloseTo(24, 0);
       expect(project.y).toBe(demo.y);
       // With a mouse both links are 36 px tall, in two columns of one width, and the header
       // is 62 px and its rule. A coarse pointer is tested below.
@@ -268,7 +260,7 @@ for (const width of [1280, 390]) {
       );
       // The indicator sits exactly behind the current link.
       const behind = links[index];
-      expect(geometry.indicator.leftInset).toBeCloseTo(behind.leftInset, 0);
+      expect(geometry.indicator.x).toBeCloseTo(behind.x, 0);
       expect(geometry.indicator.y).toBeCloseTo(behind.y, 0);
       expect(geometry.indicator.width).toBeCloseTo(behind.width, 0);
       expect(geometry.indicator.height).toBeCloseTo(behind.height, 0);
@@ -277,12 +269,10 @@ for (const width of [1280, 390]) {
 
     const project = await measure("/");
     const demo = await measure("/demo");
-    expect(
-      Math.abs(project.scrollbarWidth - demo.scrollbarWidth),
-    ).toBeLessThanOrEqual(project.scrolls === demo.scrolls ? 0 : 16);
+    expect(demo.page).toBe(project.page);
     expect(demo.layout).toEqual(project.layout);
     // Only the indicator differs, by one column.
-    expect(project.indicator.leftInset - demo.indicator.leftInset).toBeCloseTo(
+    expect(demo.indicator.x - project.indicator.x).toBeCloseTo(
       project.layout.links[0].width,
       0,
     );

@@ -85,9 +85,17 @@ navigation with `aria-current="page"` on the current one, not ARIA tabs. Each is
 44px where `pointer-coarse` matches (Tailwind's variant for `@media (pointer: coarse)`), so a
 touch screen keeps its target and a mouse keeps the header 62px. The labels become
 screen-reader only below 360px. A path outside the two (a missing page)
-hides the indicator. The geometry test measures from the usable viewport edge, so a classic scrollbar on one page
-and not the other (up to 16 px) does not fail it; the header is not given a stable gutter,
-because that takes the width from the Demo's work area.
+hides the indicator.
+
+`html` has `scrollbar-gutter: stable` (`globals.css`), so the header sits at the same place on
+`/`, which scrolls, and on `/demo`, which does not: the owner dislikes the pill moving when a
+classic scrollbar comes and goes. Do not drop it. The cost is that the Demo's work area is the
+gutter's width narrower where scrollbars take space (15 px in Chromium, 0 with overlay
+scrollbars, and Playwright's headless Chromium reserves 15 px although it draws none). A test
+that sets a window width to get a given work area therefore adds the gutter, and one that
+measures against the page's width reads `document.documentElement.getBoundingClientRect().width`,
+not `clientWidth`, which in Chromium counts the empty gutter of a page that does not scroll.
+The helpers `gutterWidth` and `sidewaysOverflow` in `e2e/smoke.spec.ts` do both.
 
 The Demo client page renders its own toolbar directly below the shared header, in a group
 named "Demo toolbar": a 28px row at `lg` and up (`max-lg:py-2` below) with no rule or gap that stands in for the work area's top
