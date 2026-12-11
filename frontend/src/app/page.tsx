@@ -152,7 +152,7 @@ function Hero() {
   return (
     <section
       aria-labelledby="title"
-      className={cn(WIDE, "hero-enter py-10 text-center sm:py-14")}
+      className={cn(WIDE, "py-10 text-center sm:py-14")}
     >
       <h1 id="title" className="font-display tracking-[-0.01em]">
         {subtitle ? (

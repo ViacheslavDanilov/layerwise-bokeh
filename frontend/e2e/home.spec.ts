@@ -80,6 +80,12 @@ test("keeps the hero free of summary text and video", async ({ page }) => {
   await expect(hero.locator("p, video")).toHaveCount(0);
 });
 
+test("the hero has no entrance animation", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator("main section").first();
+  await expect(hero).toHaveCSS("animation-name", "none");
+});
+
 test("sets the Abstract as the paper's three paragraphs", async ({ page }) => {
   await page.goto("/");
   const paragraphs = page
