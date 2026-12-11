@@ -48,7 +48,8 @@ into the repository, not a dependency**: edit them directly, and `pnpm dlx shadc
 <name>` brings in new ones (`dlx`, never `npx`: this repo is pnpm only).
 
 Two local changes so far. `button.tsx` also exports `buttonVariants`, so a link can look like a
-button. `slider.tsx` forwards the accessible name and description to the
+button, and has a `touch` size (44px high, `px-5`, `gap-2`, 14px text) that the project
+page's link buttons use. `slider.tsx` forwards the accessible name and description to the
 thumb, because that is the element carrying `role="slider"`. A label left on the root names a
 group and the control stays anonymous, and a description left there describes nothing a
 screen reader lands on. Re-adding the component from the registry would lose that.
@@ -66,14 +67,34 @@ Check it by reading a variable rather than guessing: `getComputedStyle(document.
 
 ## Routes
 
-`/` is the project page and `/demo` is the viewer, which needs the API. Both render
-`src/components/site-header.tsx`: the name as a link home at the left, `SiteNav` at the far
-right, the same padding, rule and height, so the nav does not move between them. The viewer is a
-client component that renders its own header, with the parameters toggle as `lead` and the
-library line as `info`; a layout that wrapped it would change the height the panes and the
-transport bar are laid out in. Its `h1` is visually hidden, since the name in the header is a
-link. Metadata for `/demo` lives in `src/app/demo/layout.tsx` because a client component cannot
-export it.
+`/` is the project page and `/demo` is the viewer, which needs the API. The root layout,
+`src/app/layout.tsx`, renders `src/components/site-header.tsx` once, above whichever page is
+showing. The header is therefore one element for both routes: it cannot differ between them,
+and a client navigation keeps it mounted. It holds the LayerWise home link at the left and
+`SiteNav` at the far right, in one row with the same padding, border and height on both
+routes. Nothing page-specific goes in it. A page puts its own controls below it.
+
+`SiteNav` is a client component, because it reads `usePathname`, and the only one the header
+needs. It draws a segmented pill with a CSS-only indicator: a `grid-cols-2` track, one
+absolutely positioned indicator span, and two `next/link` links, each with an icon (BookOpen,
+SlidersHorizontal) and its label. The indicator is `translate-x-full` when the path is `/demo`,
+computed from the pathname, so the server render is already right and nothing flashes. Its
+width is one column minus the track's padding, so the offset is exactly one column, which is
+why the two columns must stay equal: do not give one link its own width. The links are
+navigation with `aria-current="page"` on the current one, not ARIA tabs. Each is 36px tall, and
+44px where `pointer-coarse` matches (Tailwind's variant for `@media (pointer: coarse)`), so a
+touch screen keeps its target and a mouse keeps the header 62px. The labels become
+screen-reader only below 360px. A path outside the two (a missing page)
+hides the indicator. The geometry test measures from the usable viewport edge, so a classic scrollbar on one page
+and not the other (up to 16 px) does not fail it; the header is not given a stable gutter,
+because that takes the width from the Demo's work area.
+
+The Demo client page renders its own toolbar directly below the shared header, in a group
+named "Demo toolbar": a 28px row at `lg` and up (`max-lg:py-2` below) with no rule or gap that stands in for the work area's top
+padding (`main` is `px-6 pb-6`), because the viewer sizes its panes from the window's height
+and the e2e tests derive window heights from the chrome above the panes. The parameters toggle is visible at `lg` and above, and the muted
+library line wraps on narrow screens. The page's `h1` is visually hidden. Metadata for `/demo`
+lives in `src/app/demo/layout.tsx` because a client component cannot export it.
 
 ## The project page's content
 
@@ -84,16 +105,21 @@ in a component. Each block's comment names its source in the paper repository, a
 number there is a one-line change here. A link with `href: null` is not rendered, which is how
 the Paper link stays out until the paper has an address.
 
-Headings on `/` use Instrument Serif through the `font-display` utility (`--font-display` in
-`globals.css`). `src/app/page.tsx` imports the Latin 400 normal and italic files from
-`@fontsource/instrument-serif`, and nothing else does, so the demo never loads the face.
+The hero contains the title, authors, affiliations, and link buttons. The Abstract follows
+directly below and includes the film. `SUMMARY` supplies the Home metadata description and the
+JSON-LD dataset description.
+
+Headings on `/` use Newsreader through the `font-display` utility (`--font-display` in
+`globals.css`). `src/app/page.tsx` imports `@fontsource-variable/newsreader/opsz.css`, and
+nothing else does, so the demo never loads the face. Geist Sans is the only other family: there
+is no monospaced face, numbers that must not jump use `tabular-nums`.
 `DESIGN.md`, **Project page**, says where it is used.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
-The photos and videos are real frames and clips from the pipeline. The hero loop is a
-sequence of the full da2-large library, the six streams and the first compare clip are the
-paper's night scene, and the other two compare clips are two more sequences of that library;
-the provenance comment in `site.ts` has the generating commands. A stream is two files,
+The photos and comparison videos are real frames and clips from the pipeline. The six streams
+and first compare clip come from the paper's night scene. The other two compare clips are
+sequences of the full da2-large library. The `COMPARE_CLIPS` comment in `site.ts` has the
+generating commands. A stream is two files,
 `<id>.webp` at 640 pixels for the page and `<id>-full.webp` at 1024 pixels for the picture viewer. The film's poster is a frame of the app,
 not its title card, so the Play button does not sit on the title.
 
@@ -102,12 +128,12 @@ not its title card, so the Play button does not sit on the title.
 - `image-viewer.tsx`: `ViewerProvider` wraps the page and owns the one modal `dialog`.
   `Zoomable` (`group`, `src`, `alt`, `caption`, `width`, `height`, optional `preview`) turns a
   picture into a button that opens it, and pictures with the same `group` page together in
-  document order. Give `width` and `height` always: the viewer fits the picture before the file arrives.
-- `video-player.tsx`, `loop-video.tsx`: the film and the hero clip, each a plain native
-  `video` with `controls` in a bordered, rounded box; there is no bar of ours. The film has
-  `preload="none"`, and a test asserts that its file is not requested before Play.
-  `LoopVideo` also keeps the playback gate: the browser's own pause and play win over it,
-  and a pause the gate makes itself is told apart by a flag.
+  document order. Pictures inside closed `details` stay out of that order when the viewer opens.
+  Give `width` and `height` so the viewer can fit the picture before the file arrives.
+- `video-player.tsx` renders the film as a native `video` with `controls` in a bordered,
+  rounded box. The film has `preload="none"`, and a test asserts that Play triggers its first
+  request. It is centered in the Abstract at up to 46rem (736px) and fills the available width
+  on narrow screens.
 - `compare-clips.tsx`, `compare-video.tsx`: the Compare section. `CompareClips` holds the
   clip picker, three real buttons with `aria-pressed`, and keys `CompareVideo` by the chosen
   clip, so only that clip is fetched. `CompareVideo` is two videos behind one divider on one
@@ -117,11 +143,13 @@ not its title card, so the Play button does not sit on the title.
   scrim, white icons), and the keys and hooks it uses. Nothing else draws a bar.
   `compare-slider.tsx` holds the divider's pieces, `useDivider`, `Divider` and `FrameLabels`.
 - `use-playback-gate.ts`: when a clip may load and play (near the viewport, after the window
-  has loaded, not under reduced motion until asked), shared by the hero and the compare video.
+  has loaded, and under reduced motion only when asked), for the compare video.
 
-Body text on the page is justified and hyphenated (`BODY` in `src/app/page.tsx`); the hero's
-summary, the section titles and the one-line hints are centered. An external link opens in a
-new tab through `LinkButton`.
+Body text on the page is justified and hyphenated (`BODY` in `src/app/page.tsx`). The hero,
+the section titles and the one-line hints are centered. An external link opens in a
+new tab through `LinkButton`, which draws every link button with the `touch` size: the internal
+Demo button carries a trailing arrow that moves 2px on hover, and the outline ones darken
+their border.
 
 The React Compiler rules in `eslint-config-next` are strict about refs. Reading `ref.current`
 or a member of an object that holds a ref during render, setting state in an effect, and a
@@ -130,13 +158,14 @@ and handlers as separate values, not as one object, and why `useFullscreen` read
 through `useSyncExternalStore`.
 
 A change to a clip or a still is checked at 1440 and 360 pixels: `pnpm build` and
-`pnpm start`, then the first-load transfer of `/` read from the network panel. The hero's
-`hero.mp4` is most of it.
+`pnpm start`, then the first-load transfer of `/` read from the network panel.
 
-The Pipeline section shows `pipeline.svg` (912 by 836, capped at 46rem), `layered-bokeh.svg`
-(960 by 600, capped at 60rem), and `layers.svg` (960 by 544, capped at 56rem), in that order.
-Each is centered, keeps a 45rem minimum width inside its scroll box, and opens in the `figures`
-viewer group.
+The Pipeline section starts with `pipeline.svg` (912 by 836, capped at 46rem), followed by
+the Stage A and Stage B paragraphs in two columns on wide screens. The "Layer-wise bokeh"
+subheading and paragraph introduce `layered-bokeh.svg` (960 by 600, capped at 60rem).
+The "The same on real frames" disclosure starts closed and holds `layers.svg` (960 by 544,
+capped at 56rem). Both bokeh figures have captions. Each figure is centered, keeps a 45rem
+minimum width inside its scroll box, and belongs to the `figures` viewer group.
 
 `pipeline.svg` and `layers.svg` come from `docs/attachments/project-site/`. `figure_media.py`
 renders the frames and blurs the layers with the repository's renderer, and `build_figures.py`
@@ -145,7 +174,7 @@ and a Geist subset, because an SVG shown through `img` loads nothing else. For l
 changes, rerun both scripts and update the sizes and alt text in `site.ts`.
 
 The isometric `layered-bokeh.svg` comes from `docs/diagrams/layered-bokeh.svg` at the repository
-root. The site version embeds Geist and Geist Mono subsets and raises the smallest labels to
+root. The site version embeds Geist subsets and raises the smallest labels to
 11 pixels.
 
 ## Talking to the API
@@ -173,6 +202,5 @@ is the point.
 
 For any UI change, run `pnpm dev`, open the page in a browser, and exercise the feature path. Type-check and lint do not verify visual behavior. If you cannot test the UI in a browser, say so. Don't claim success.
 
-`pnpm e2e` drives the main path for you: it starts the API against two tiny fixture libraries and a dev server on ports 8765 and 3765, then checks in Chromium that the libraries load, a sequence generates from the one picked and every stream decodes. It needs the backend's `api` extra installed, and `pnpm exec playwright install chromium` once. It proves the wiring, not how the page looks, and a visual change still needs your eyes. The
-hero clip and the film use the browser's own controls, which a test cannot press, so their tests
-call `play()` and `pause()` on the element, which is what those buttons do.
+`pnpm e2e` drives the main path for you: it starts the API against two tiny fixture libraries and a dev server on ports 8765 and 3765, then checks in Chromium that the libraries load, a sequence generates from the one picked and every stream decodes. It needs the backend's `api` extra installed, and `pnpm exec playwright install chromium` once. It proves the wiring, not how the page looks, and a visual change still needs your eyes. The film test calls `play()` and
+`pause()` on the element to exercise the browser's own controls.

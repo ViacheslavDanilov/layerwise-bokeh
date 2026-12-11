@@ -45,7 +45,7 @@ export function CitationBlock({ text }: { text: string }) {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-4">
-        <span className="text-muted-foreground font-mono text-xs tracking-[0.071em] uppercase">
+        <span className="text-muted-foreground text-xs tracking-[0.071em] uppercase">
           BibTeX
         </span>
         <div className="flex items-center gap-3">
@@ -64,7 +64,7 @@ export function CitationBlock({ text }: { text: string }) {
       </div>
       <pre
         ref={pre}
-        className="border-border bg-card overflow-x-auto rounded-md border p-4 font-mono text-[0.8125rem] leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap"
+        className="border-border bg-card overflow-x-auto rounded-md border p-4 font-sans text-[0.8125rem] leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap"
       >
         {text}
       </pre>

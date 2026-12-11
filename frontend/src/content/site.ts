@@ -52,36 +52,6 @@ export const SUMMARY =
   "Models for depth-aware video bokeh learn from pairs of an all-in-focus video and the same video with a shallow depth of field. Such pairs are hard to capture, so these models train on synthetic video. LayerWise composes it from foregrounds with alpha mattes and background photographs, and gives every frame its disparity, optical flow, amodal alpha masks and bokeh, all computed from the same mattes.";
 
 /**
- * The looping clip under the summary: a sharp frame on the left, the same frame with bokeh on
- * the right, each 720 by 720 pixels, 80 frames at 24 per second, H.264 at CRF 14.
- *
- * Where the page's real frames come from: sequences the pipeline generated with the
- * repository's own renderers. The hero, the sea and the blossom clips are sequences of the full
- * da2-large library, generated on the lab machine at layerwise-bokeh 2bef3f3 with `python -m
- * layerwise_bokeh.scenes.generate --library-root data/library/da2-large --count 8 --frames 80
- * --size 1024 --seed 0 --n-objects-min 2 --n-objects-max 4 --layers --bokeh --bokeh-strength 16
- * --flow both --occlusion both`; sequence 000N is seed N-1. The hero is sequence 0007 (seed 6):
- * frames 1 to 80 of all_in_focus and bokeh, each Lanczos-scaled to 720 pixels and joined side
- * by side, H.264 at CRF 14. The sea is sequence 0004 (seed 3) and the blossom is 0006 (seed 5),
- * both as the unscaled 1024-pixel frames, H.264 at CRF 12.
- *
- * The night scene, the paper's, is seed 245 from the da2-large library of
- * backend/data/library_demo, at layerwise-bokeh 5c8a3e0 (#212): `python -m
- * layerwise_bokeh.scenes.generate --library-root data/library_demo/da2-large --count 1 --frames
- * 80 --size 1024 --seed 245 --n-objects-min 2 --n-objects-max 2 --bokeh --bokeh-strength 16`,
- * in 1024 by 1024 pixels. Its compare clips are all 80 frames of all_in_focus and bokeh,
- * unscaled, and the streams are its frame 60 in the colors the demo gives them.
- */
-export const HERO = {
-  video: "/media/hero.mp4",
-  poster: "/media/hero-poster.webp",
-  width: 1440,
-  height: 720,
-  label:
-    "A looping clip of a generated scene: a boy and a woman holding grapefruit halves over a meadow at sunset, with a dark-haired woman in the foreground. The frame is sharp on the left half and has bokeh on the right half",
-} as const;
-
-/**
  * The project's own film of the demo, the one the README plays: the app, the night scene and a
  * voice-over. Source: .assets/demo/README.md; the voice is synthesized there with Kokoro. It
  * sits under the abstract with no caption and no transcript. Files: film.mp4, 1920 by 1080,
@@ -125,7 +95,8 @@ export const ABSTRACT = [
  * an SVG shown through `img` cannot load a font. Their drawing is the diagram-design skill's
  * editorial style in DESIGN.md's tokens.
  *
- * Text: cvpr/sec/teaser.tex, the caption of Fig. 1, and cvpr/sec/3_pipeline.tex, the renderer.
+ * Stage text: cvpr/sec/teaser.tex, the caption of Fig. 1, and cvpr/sec/3_pipeline.tex.
+ * Layer text: cvpr/sec/3_pipeline.tex and layered/_renderer.py, as for LAYERS.
  */
 export const PIPELINE = {
   diagram: {
@@ -138,11 +109,13 @@ export const PIPELINE = {
     "Stage A builds the asset library once, offline. A depth estimator, Depth Anything V2 by default, gives every image a disparity map, and each foreground's matte refines it at the object's edge.",
   stageB:
     "Stage B composes sequences from the library. Objects move by homographies with disparity tied to their scale on screen, and can change order. It writes the sequence to disk or runs on the fly in a data loader, a new sequence per seed.",
+  layers:
+    "The renderer blurs each layer on its own: the blur radius is the strength times the distance of the layer's disparity from the focus. It then composites the layers from far to near. A blurred layer in front thins out at its edges, so the layers behind it show through, which blurring the finished frame cannot do.",
 };
 
 /**
  * Source: the repository's docs/diagrams/layered-bokeh.svg, prepared for <img> use
- * by embedding Geist and Geist Mono subsets and raising the smallest labels to 11 px.
+ * by embedding Geist subsets and raising the smallest labels to 11 px.
  * Text: cvpr/sec/3_pipeline.tex and layered/_renderer.py, as for LAYERS.
  */
 export const CONCEPT = {
@@ -151,7 +124,7 @@ export const CONCEPT = {
   height: 600,
   alt: "An isometric diagram shows three whole layers in far-to-near paint order. The background layer holds color and disparity and is blurred behind the focus. Object A and Object B hold color, alpha, and disparity. Object A is sharp at the focus, and Object B is blurred in front. At a frame width of 1,024 pixels, each pixel's blur radius is the blur strength times the absolute difference between its disparity and the focus disparity. An inset shows the composited layers, where Object A's sharp edge is visible through Object B's faded rim.",
   caption:
-    "A frame is a stack of whole layers. The renderer blurs each layer by its distance from the focus and stacks them from far to near, so a blurred object in front turns see-through at its edges.",
+    "The isometric view pairs the three-layer stack with a close-up of the overlap.",
 } as const;
 
 /**
@@ -231,9 +204,22 @@ export const COMPARE_HANDLE_LABEL = "Compare sharp and bokeh, video";
 /**
  * The compare clips, in the order the picker lists them: each the all_in_focus and the bokeh
  * clip of one sequence, 80 frames at 24 per second, 1024 by 1024, H.264 at CRF 12; the posters
- * are their first frames. Only the chosen clip is fetched. HERO above says where the sequences
- * come from: the night clip is the paper's night scene, the sea and the blossom clips are
- * sequences 0004 and 0006 of the da2-large library.
+ * are their first frames. Only the chosen clip is fetched.
+ *
+ * The repository's own renderers generated these sequences. The sea and blossom clips
+ * come from the full da2-large library, generated on the lab machine at layerwise-bokeh
+ * 2bef3f3 with `python -m layerwise_bokeh.scenes.generate --library-root
+ * data/library/da2-large --count 8 --frames 80 --size 1024 --seed 0 --n-objects-min 2
+ * --n-objects-max 4 --layers --bokeh --bokeh-strength 16 --flow both --occlusion both`.
+ * Sequence 000N is seed N-1. The sea is sequence 0004 (seed 3) and the blossom is 0006
+ * (seed 5), both as the unscaled 1024-pixel frames.
+ *
+ * The paper's night scene is seed 245 from the da2-large library of backend/data/library_demo,
+ * at layerwise-bokeh 5c8a3e0 (#212): `python -m layerwise_bokeh.scenes.generate --library-root
+ * data/library_demo/da2-large --count 1 --frames 80 --size 1024 --seed 245 --n-objects-min 2
+ * --n-objects-max 2 --bokeh --bokeh-strength 16`, in 1024 by 1024 pixels. Its compare clips
+ * are all 80 frames of all_in_focus and bokeh, unscaled, and the streams are its frame 60 in
+ * the colors the demo gives them.
  */
 export const COMPARE_CLIPS = [
   {

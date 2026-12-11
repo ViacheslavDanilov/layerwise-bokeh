@@ -1,14 +1,13 @@
+import { ArrowRight, ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource-variable/newsreader/opsz.css";
 import { CitationBlock } from "@/components/home/citation-block";
 import { CompareClips } from "@/components/home/compare-clips";
 import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
-import { LoopVideo } from "@/components/home/loop-video";
 import { ResultsTable } from "@/components/home/results-table";
 import { ScrollRegion } from "@/components/home/scroll-region";
 import { VideoPlayer } from "@/components/home/video-player";
-import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import {
   ABSTRACT,
@@ -22,7 +21,6 @@ import {
   CONCEPT,
   DATASET,
   FILM,
-  HERO,
   LAYERS,
   LINKS,
   PIPELINE,
@@ -39,6 +37,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "LayerWise",
+  description: SUMMARY,
   alternates: { canonical: "/" },
 };
 
@@ -76,23 +75,27 @@ function Section({
 function LinkButton({
   href,
   primary,
-  className,
   children,
 }: {
   href: string;
   primary?: boolean;
-  className?: string;
   children: React.ReactNode;
 }) {
   const classes = cn(
-    buttonVariants({ variant: primary ? "default" : "outline" }),
-    "h-10 px-5 text-sm",
-    className,
+    buttonVariants({ variant: primary ? "default" : "outline", size: "touch" }),
+    // A press moves the button 1px (the base style); reduced motion keeps it still.
+    "motion-reduce:active:not-aria-[haspopup]:translate-y-0",
+    !primary && "hover:border-foreground/30",
   );
-  // An internal link stays in the tab; an external one opens a new tab, and says so.
+  // An internal link stays in the tab and points on; an external one opens a new tab, and
+  // says so.
   return href.startsWith("/") ? (
     <Link href={href} className={classes}>
       {children}
+      <ArrowRight
+        aria-hidden
+        className="transition-transform duration-200 group-hover/button:translate-x-0.5 motion-reduce:transition-none"
+      />
     </Link>
   ) : (
     <a
@@ -136,10 +139,7 @@ function Hero() {
   return (
     <section
       aria-labelledby="title"
-      className={cn(
-        WIDE,
-        "hero-enter pt-12 pb-16 text-center sm:pt-20 sm:pb-24",
-      )}
+      className={cn(WIDE, "hero-enter py-10 text-center sm:py-14")}
     >
       <h1 id="title" className="font-display tracking-[-0.01em]">
         {subtitle ? (
@@ -148,7 +148,7 @@ function Hero() {
               {name}
               <span className="sr-only">: </span>
             </span>
-            <span className="mx-auto mt-4 block max-w-[26ch] font-sans text-[1.25rem] leading-[1.25] font-medium text-balance sm:mt-5 sm:max-w-[30ch] sm:text-[1.75rem]">
+            <span className="mx-auto mt-4 block max-w-[26ch] text-[1.375rem] leading-[1.25] font-normal text-balance sm:mt-5 sm:max-w-[30ch] sm:text-[1.75rem]">
               <NoBreakHyphens text={subtitle} />
             </span>
           </>
@@ -182,7 +182,7 @@ function Hero() {
             <sup className="mr-1 text-[0.7em]" aria-hidden>
               {index + 1}
             </sup>
-            {affiliation.name}, {affiliation.place}
+            {affiliation.name} ({affiliation.place})
           </li>
         ))}
       </ol>
@@ -196,25 +196,6 @@ function Hero() {
           </li>
         ))}
       </ul>
-
-      <p
-        className={cn(
-          TEXT,
-          "mx-auto mt-9 max-w-[38rem] text-pretty sm:text-lg",
-        )}
-      >
-        {SUMMARY}
-      </p>
-
-      <div className="mt-12 sm:mt-14">
-        <LoopVideo
-          src={HERO.video}
-          poster={HERO.poster}
-          width={HERO.width}
-          height={HERO.height}
-          label={HERO.label}
-        />
-      </div>
     </section>
   );
 }
@@ -229,15 +210,14 @@ function Abstract() {
           </p>
         ))}
       </div>
-      <div className="mt-12 sm:mt-14">
-        <VideoPlayer
-          src={FILM.video}
-          poster={FILM.poster}
-          width={FILM.width}
-          height={FILM.height}
-          label={FILM.label}
-        />
-      </div>
+      <VideoPlayer
+        src={FILM.video}
+        poster={FILM.poster}
+        width={FILM.width}
+        height={FILM.height}
+        label={FILM.label}
+        className="mx-auto mt-12 max-w-[46rem] sm:mt-14"
+      />
     </Section>
   );
 }
@@ -265,7 +245,7 @@ function CaptionedPipelineFigure({
   className: string;
 }) {
   return (
-    <figure className={cn("mx-auto mt-12 w-full md:mt-16", className)}>
+    <figure className={cn("mx-auto mt-6 w-full", className)}>
       <ScrollRegion label={`${label}, scrolls sideways on a narrow screen`}>
         <div className="min-w-[45rem]">
           <Zoomable group="figures" className={FIGURE_FOCUS} {...image}>
@@ -331,20 +311,34 @@ function HowItWorks() {
       <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
         Scroll sideways to see the whole diagram.
       </p>
+      <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-12">
+        <p className={BODY}>{PIPELINE.stageA}</p>
+        <p className={BODY}>{PIPELINE.stageB}</p>
+      </div>
+
+      <h3 className="mt-16 mb-5 text-center text-base font-medium">
+        Layer-wise bokeh
+      </h3>
+      <p className={cn(COLUMN, BODY)}>{PIPELINE.layers}</p>
       <CaptionedPipelineFigure
         image={CONCEPT}
         label="Conceptual layered bokeh figure"
         className="max-w-[60rem]"
       />
-      <CaptionedPipelineFigure
-        image={LAYERS}
-        label="Layer-wise bokeh figure"
-        className="max-w-[56rem]"
-      />
-      <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-12">
-        <p className={BODY}>{PIPELINE.stageA}</p>
-        <p className={BODY}>{PIPELINE.stageB}</p>
-      </div>
+      <details className="group mx-auto mt-8">
+        <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+          The same on real frames
+          <ChevronDown
+            aria-hidden
+            className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <CaptionedPipelineFigure
+          image={LAYERS}
+          label="Layer-wise bokeh figure"
+          className="max-w-[56rem]"
+        />
+      </details>
     </Section>
   );
 }
@@ -497,7 +491,7 @@ function Footer() {
   return (
     <footer className="border-border border-t">
       <p className="text-muted-foreground mx-auto max-w-[68rem] px-6 py-8 text-center text-sm text-balance">
-        {AFFILIATIONS.map((a) => `${a.name}, ${a.place}`).join("; ")}.{" "}
+        {AFFILIATIONS.map((a) => `${a.name} (${a.place})`).join("; ")}.{" "}
         {DATASET.noncommercial}{" "}
         <Link
           href="/demo"
@@ -538,12 +532,11 @@ const STRUCTURED_DATA = {
 export default function HomePage() {
   return (
     <ViewerProvider>
-      <div className="flex min-h-full flex-1 flex-col">
+      <div className="flex flex-1 flex-col">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
-        <SiteHeader />
         <main className="flex-1">
           <Hero />
           <Abstract />

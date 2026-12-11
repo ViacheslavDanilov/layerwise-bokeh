@@ -22,8 +22,9 @@ demo extension. Color in the depth, alpha, and flow legends represents data.
 
 ## Tokens: Typography
 
-Geist Sans carries interface text. Geist Mono carries identifiers, frame counters, and
-metadata. `layout.tsx` loads both families and exposes their font variables.
+The site uses two families and no more: Geist Sans carries all text, identifiers, counters and
+metadata, and Newsreader carries the project page's title, subtitle, section names and dataset
+numbers. `layout.tsx` loads Geist Sans and exposes its font variable.
 
 ### Geist Sans
 
@@ -31,13 +32,11 @@ Use normal tracking at body sizes and tight tracking for headings.
 The CSS heading rule uses `-0.02em`. The demo uses compact text from 12 to 18px, with regular
 body text and medium weight for headings and controls.
 
-### Geist Mono
+Identifiers, counters, times and the BibTeX are Geist Sans too, at 12px for metadata. Numbers
+that change, such as the frame counter and the video time, use tabular figures
+(`tabular-nums`), so their width stays steady during playback. There is no monospaced face.
 
-Use 12px text for metadata and counters. The reference's mono label treatment uses
-`0.071em` tracking, as recorded by the `.label-mono` rule in `globals.css`.
-Use tabular numbers for the frame counter so its width stays steady during playback.
-
-### Instrument Serif
+### Newsreader
 
 The one extension to the reference: a serif display face for the headings of the project
 page at `/`, and nowhere else. See **Project page** below.
@@ -50,7 +49,8 @@ viewer uses 16px gaps. On wide screens, the parameter sidebar is 256px wide.
 
 ### Border Radius
 
-Buttons, cards, inputs, and select triggers use a 6px radius.
+Buttons, cards, inputs, and select triggers use a 6px radius. The navigation pill's track is
+the one 8px shape, around a 6px indicator and links.
 The frontend maps both its medium and large radius tokens to 6px.
 Slider tracks and thumbs use fully rounded shapes.
 
@@ -72,6 +72,15 @@ Disabled controls reduce opacity. Keyboard focus remains visible through the foc
 Playback, Zoom out, Zoom in, Download and Add pane use outline buttons. The zoom factor between
 the zoom buttons, pane actions and the sidebar toggle use ghost buttons. Muted hover
 backgrounds show interaction without adding decorative color.
+
+### Touch-size Buttons
+
+The project page's link buttons, Demo, Code, Dataset and Paper in the hero and the Dataset
+section, are 44px tall, with 20px of horizontal padding, 14px text and an 8px gap to an icon.
+They are the same filled and outline buttons as above. Demo, the filled one, ends in an arrow
+that moves 2px to the right over 200ms on hover. An outline button darkens its border to
+Obsidian at 30% on hover. A press moves a button down 1px, which reduced motion drops. The
+focus ring is the 3px Obsidian ring at half opacity, and nothing around the buttons clips it.
 
 ### Inputs, Selects, and Sliders
 
@@ -111,14 +120,37 @@ With reduced motion enabled, the sweep stops and uses a static half-opacity trea
 
 ## Layout
 
-One header serves both pages (`SiteHeader`): the name, LayerWise, at the left as a link home
-in 18px medium text, and the site's two links, Project and Demo, at the far right, with the
-current page in Obsidian and medium weight. Padding, Hairline rule, height and the links'
-place are the same on both, so the header does not move when a visitor goes from one page to
-the other. The demo adds two things: the parameters toggle before the name, and the selected
-library's line between the name and the links. Below 1024px the line drops to a row of its own
-and the links stay last in the first row; the toggle is hidden there. The demo's `h1` is
-visually hidden ("LayerWise demo"), because its name is a link.
+One header serves both pages. The root layout renders it once, above the page, so it is the
+same element on both and stays mounted when a visitor moves between them. The LayerWise home
+link sits at the left in 18px medium Geist, and the navigation pill sits at the far right. The
+single row has the same height (62px with a mouse, 70px where the pointer is coarse, plus its
+rule), 24px horizontal padding, and Hairline bottom border on both pages. Nothing page-specific sits in it: the Demo's parameters toggle
+and library line belong to the Demo's own toolbar.
+
+The pill is a segmented control of two links, Project with the BookOpen icon and Demo with the
+SlidersHorizontal icon, both at 16px, in two columns of equal width. Its track is Hairline
+with an 8px radius, a 1px Hairline border and 4px of padding, and no shadow. A 6px-radius
+indicator in Paper White with a Hairline border sits behind the current link and slides to the
+other column over 200ms ease-out, and with reduced motion it simply moves. The server render
+already puts it behind the current page, so it does not flash on load. The current link is
+Obsidian, the other is Stone and turns Obsidian on hover, all in medium-weight Geist. Each link
+is 36px tall, and 44px where the pointer is coarse, so a touch screen keeps its 44px target
+and a mouse keeps the header low. An Obsidian outline sits outside a link on keyboard focus. The links are
+navigation, not tabs, and the current one carries `aria-current="page"`. The labels show down
+to 360px and are visually hidden below it, where the icons stay and the links keep their names.
+Where scrollbars take space (a classic scrollbar, not macOS overlay ones), the page that
+scrolls draws the header one scrollbar width to the left of the page that does not. A stable
+gutter would cure it but takes that width from the Demo's work area, which the Demo's layout
+tests do not allow.
+
+The Demo toolbar sits directly below the shared header, with the same horizontal padding. It
+is a row 28px high from 1024px up, with no rule and no gap; below that it gains 8px above and
+below, and grows when the library line wraps. It takes the place of the work area's top
+padding, because the viewer sizes its panes from the window's height and every pixel above
+them costs pane size. It starts with the parameters toggle at 1024px and up. The library line
+uses 12px Stone text and wraps as needed. The Demo's `h1` ("LayerWise demo") is
+visually hidden.
+
 A parameter sidebar sits beside the viewer on wide screens and above it on narrow screens.
 The sidebar can collapse when it sits beside the panes.
 The viewer arranges panes to fit the available space, and playback controls stay at the
@@ -132,34 +164,35 @@ monochrome text. What is added is below, and none of it reaches the demo.
 
 ### Serif headings
 
-Headings on the project page use Instrument Serif, regular weight, self-hosted from
-`@fontsource/instrument-serif`. `src/app/page.tsx` imports the Latin subset in the normal and
-italic styles and no other file, so the demo never requests the face. `globals.css` exposes it
+Headings on the project page use Newsreader, regular weight, with its optical-size axis,
+self-hosted from `@fontsource-variable/newsreader` (family "Newsreader Variable").
+`src/app/page.tsx` imports it and no other file does, so the demo never requests the face. The
+subtitle under the title is Newsreader too. `globals.css` exposes it
 as `--font-display`, which makes the `font-display` utility.
 
 - The `h1` sets the project's name in roman at 56px, 88px from 640px up, and the rest of the
-  title under it in italic at 26 to 40px.
+  title under it in roman at 22px, 28px from 640px up.
 - Each section's `h2` is 32px, 40px from 640px up, centered, with tracking of `-0.01em`.
 - The four dataset numbers are serif at 44 to 60px.
 - Everything else stays Geist: the `h3` labels, body text, captions, buttons, tables and the
-  BibTeX in Geist Mono. The face has one weight, so a serif heading is never bold.
+  BibTeX in Geist. A serif heading is regular weight, never bold.
 
 ### Widths and rhythm
 
-- The reading column is 42rem. The abstract, the intros, the results' notes and the dataset
-  text sit in it, justified (see **Justified text**), under centered headings. The citation
+- The reading column is 42rem. The abstract, the intros, the layer-wise bokeh explanation, the
+  results' notes and the dataset text sit in it, justified (see **Justified text**), under centered headings. The citation
   and the table captions sit in it left aligned.
-- The film and the stream grid fill a 68rem container with 24px of padding. The Pipeline
-  figures and the compare video sit centered in it at their own widths. The compare video is
-  capped at 44rem. The two result tables sit in the reading column, where they are short enough
-  to scan.
+- The stream grid fills a 68rem container with 24px of padding. The film, the Pipeline figures,
+  and the compare video sit centered in it at their own widths. The film is capped at 46rem
+  and the compare video at 44rem. The two result tables sit in the reading column, where they
+  are short enough to scan.
 - A section is a hairline across the container with 64px of space above and below, 96px from
   640px up. Spacing separates; there are no cards and no shadows, and nothing sits inside a
   bordered box except a figure and the BibTeX.
 - The hero is centered. Its order is title, authors with superscript affiliation numbers,
-  affiliations, the link buttons with Demo filled and the rest outlined, the summary, then the
-  looping video. An affiliation is printed as its name, then its city and country, such as
-  "Huawei, Nice, France".
+  affiliations, and the link buttons, 44px tall, with Demo filled and the rest outlined. It has
+  40px of vertical padding, or 56px from 640px up. An affiliation is printed as its name, then
+  its city and country, such as "Huawei (Nice, France)".
 - The page runs in this order: the hero, Abstract (with the film), Pipeline, Streams, Compare,
   Results, Dataset, Cite.
 
@@ -173,24 +206,23 @@ tab)" in its name. The Demo button is an internal link and stays in the same tab
 
 Body text is justified and hyphenated (`text-justify hyphens-auto`, with `<html lang="en">` so
 the browser has a dictionary), as on the author's personal site: the abstract, the pipeline's
-two stage texts, the streams, compare and dataset paragraphs, the results' notes and the captions
-under the two bokeh figures. What stays centered is what is not a block of reading: the
-hero's summary, the section titles and the one-line hints and labels. The stream captions and
-the table captions stay left aligned.
+two stage texts and layer-wise bokeh explanation, the streams, compare and dataset paragraphs,
+the results' notes and the captions under the two bokeh figures. Section titles and one-line
+hints and labels are centered. The stream captions and table captions stay left aligned.
 
 ### Motion
 
 The hero enters once on load, rising 8px while it fades in over 400ms with an ease-out curve,
-and only where `prefers-reduced-motion` is not set. Two things move by themselves, the hero
-clip and the compare video. Each plays only while it is on screen, never starts under reduced
-motion and can always be stopped. The picture viewer opens with a 150ms fade, and its zoom
+and only where `prefers-reduced-motion` is not set. The compare video plays by itself while it
+is on screen, stays paused until asked under reduced motion, and can always be stopped. The
+picture viewer opens with a 150ms fade, and its zoom
 buttons ease over 200ms; under reduced motion both are instant. Dragging, the wheel and a pinch
 never ease, so the picture stays under the pointer.
 
 ### Figures
 
 Images are plain `img` elements with their width and height, so the box is reserved before the
-file arrives and the page does not shift. They load lazily, except the hero's poster. A photo
+file arrives and the page does not shift. Figure images load lazily. A photo
 or a video has a Hairline border and a 6px radius; the pipeline diagram draws its own panels
 and has neither. The diagram is an SVG file shown as an image
 inside a box that scrolls sideways on a narrow screen. The box is focusable and named, and the
@@ -206,20 +238,25 @@ diagram.
 
 ### Pipeline figures
 
-The Pipeline section shows three SVGs from `public/diagrams/` before the Stage A and Stage B
-text. In order, they are the pipeline overview (`pipeline.svg`, capped at 46rem), the isometric
-bokeh concept (`layered-bokeh.svg`, 60rem), and the real-frame bokeh example (`layers.svg`,
-56rem). Each image is centered, with a 45rem minimum width inside its own scroll box. The two
-bokeh figures have captions, and all three open in the same picture viewer group. The scroll box
-clips anything drawn outside it, so a figure's focus ring is an outline inside its edge.
+The Pipeline section starts with the overview (`pipeline.svg`, capped at 46rem) followed by
+the Stage A and Stage B paragraphs, which sit in two columns on wide screens. The
+"Layer-wise bokeh" heading uses the same style as the Results subheadings, followed by a
+paragraph and the captioned concept figure (`layered-bokeh.svg`, 60rem). The captioned
+real-frame example (`layers.svg`, 56rem) sits in a collapsed appendix labeled "The same on
+real frames". Its summary is small and muted, with a chevron that turns when opened.
+
+Each image is centered, with a 45rem minimum width inside its own scroll box. All three belong
+to the same picture viewer group, and the real-frame figure joins its paging order when the
+appendix is open. The scroll box clips anything drawn outside it, so a figure's focus ring is
+an outline inside its edge.
 
 The concept figure comes from `docs/diagrams/layered-bokeh.svg`. It shows three whole layers
 in far-to-near order and how a sharp edge shows through a blurred object in front. The site
-version embeds Geist and Geist Mono subsets and uses labels of at least 11 pixels in its
+version embeds Geist subsets and uses labels of at least 11 pixels in its
 960-pixel viewBox.
 
 The overview and real-frame example use the diagram-design skill's editorial style. They use
-Paper White, Hairline panels, Geist for names, Geist Mono for technical labels, and Spectral
+Paper White, Hairline panels, Geist for names and labels, and Spectral
 Red for the focus and the layered renderer's path. Connectors are right-angled, with labels on
 masks that clear the lines. The page is light only, so the figures have no dark variant.
 
@@ -247,36 +284,21 @@ compare video is the one place it is used.
   and End go to the ends. Keyboard steps are instant. The focus ring shows on the circle.
 - It starts at 50 percent and keeps its box from the video's width and height.
 
-### Looping video
-
-The hero clip is a generated scene in one 1440 by 720 file: a boy and a woman holding
-grapefruit halves over a meadow at sunset, a dark-haired woman in front, sharp on the left half
-and with bokeh on the right half, each half 720 pixels square. It is muted, loops, and has a
-poster. It carries the browser's own controls: a plain native `video` in a bordered, rounded
-box, with no bar or Play button of ours. It fetches nothing until the window has loaded and
-the clip is within half a screen of the viewport, and plays only while a tenth of it shows.
-A pause the visitor makes with the native control wins until the page is left, and so does a
-Play pressed where the page had not started the clip, which is what keeps it from restarting
-as they scroll. Under reduced motion it stays on the poster until the visitor presses the
-native Play. "Sharp" and "Bokeh" chips sit top left and top right, the same as the divider's;
-they belong to the page's box, so the browser's own fullscreen does not show them.
-
 ### Film
 
-The film sits inside the Abstract section, below its paragraphs, in the 68rem container, with
-no caption and no transcript. It holds the project's own demo video with its voice-over. It is
-a native `video` with the browser's controls, in the same bordered, rounded box as the hero
-clip. The file is 22 MB, so nothing of it is requested until the visitor presses Play: the
-video has `preload="none"` with a poster, a frame of the app with its six streams rather than
-the title card. The video carries an accessible name that says what the film is.
+The film sits inside the Abstract section, below its paragraphs, centered at up to 46rem
+(736px) and filling the available width on narrow screens. It holds the project's demo video
+with its voice-over and has no caption or transcript. It is a native `video` with the
+browser's controls in a bordered, rounded box. The 22 MB file uses `preload="none"`, so the
+visitor sees a poster of the app with its six streams until pressing Play. The video carries
+an accessible name that says what the film is.
 
 ### Video controls
 
-The hero clip and the film use the browser's own controls, which a visitor already knows, and
-nothing of ours. Only the compare video draws a bar, because two videos stacked under a divider
-cannot use them. The bar looks like a native player's: a full-width scrim fading from
+The film uses the browser's own controls. The compare video draws one control bar for both
+clips under the divider. The bar looks like a native player's: a full-width scrim fading from
 transparent to black at 70 percent up from the frame's bottom edge, with white icons and
-white time in Geist Mono on it, no chip, and a thin white scrubber on a translucent white
+white time in Geist on it, no chip, and a thin white scrubber on a translucent white
 track. The scrim reaches above the bar's controls but takes no press, so the divider can be
 dragged under it. It holds a play and pause button, the current time, a scrubber, the length
 and a fullscreen button. A button is 36px with a 44px hit area, and each control is named for
@@ -309,8 +331,8 @@ pause, both are seeked to the middle of the frame the clock has reached, after b
 (Chrome skips a seek to the time a paused video already has), and a seek of the paused clock
 takes the other along. Without it the pair stops up to a frame apart and a thing in the picture
 changes size as the divider crosses it. Both files and their posters are requested only within
-half a screen of the section, and the clip follows the hero clip's rules for playing: it starts
-by itself while visible, and never does under reduced motion.
+half a screen of the section after the page loads. The clip starts by itself while visible
+unless the visitor has paused it or asked for reduced motion.
 
 ### Picture viewer
 
@@ -320,7 +342,7 @@ dark ground and nothing around it should compete. The dialog is opaque, so the p
 show through, and the page behind it does not scroll.
 
 - The top bar has the position as "2 / 6" at the left, then zoom out, the zoom as "N×", zoom in,
-  and a Close button, in Geist Mono and plain icons with no fills. The caption sits at the
+  and a Close button, in Geist and plain icons with no fills. The caption sits at the
   bottom, centered. Previous and next buttons float at the sides.
 - The picture opens fitted. Zoom is relative to the fitted picture, in steps of 2 up to 16.
   The wheel and a pinch zoom about the pointer, drag pans, and a double click or double tap
@@ -334,9 +356,9 @@ show through, and the page behind it does not scroll.
 - Focus goes to Close when the viewer opens, Tab and Shift Tab stay inside it, and focus
   returns to the thumbnail that opened it when it closes. A group's pictures page in document
   order, and the position and caption are announced as the picture changes.
-- A group is the stream grid or the three Pipeline figures. A stream shows its thumbnail while
-  the large file loads, a Pipeline figure opens the same file the page shows, and the neighbors
-  are fetched in advance.
+- A group is the stream grid or the Pipeline figures visible when the viewer opens. A stream
+  shows its thumbnail while the large file loads, a Pipeline figure opens the same file the
+  page shows, and the neighbors are fetched in advance.
 
 ### Tables
 
@@ -350,6 +372,6 @@ named box.
 
 Keep interface text and surfaces on the monochrome scale.
 Reserve color for data legends and the demo's error treatment.
-Use Geist Sans for reading and Geist Mono for identifiers and counters. Use the serif only for
+Use Geist Sans for all reading, identifiers and counters. Use the serif, Newsreader, only for
 the project page's headings and numbers.
 Keep borders thin, corners compact, and keyboard focus visible.

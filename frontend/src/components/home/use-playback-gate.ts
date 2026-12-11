@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useState } from "react";
 import { useReducedMotion } from "./use-reduced-motion";
 
 /**
- * When a muted clip on the page may load and play, for the hero loop and the video compare.
+ * When the muted comparison clips may load and play.
  *
  * It fetches nothing until the page has loaded and the clip is near the viewport (`preload`
  * is `none`, then `auto` within half a screen's distance), plays only while a tenth of it

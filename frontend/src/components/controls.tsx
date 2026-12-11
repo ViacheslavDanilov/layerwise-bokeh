@@ -105,7 +105,7 @@ export function Controls({
         <Input
           id="seed"
           type="number"
-          className="font-mono"
+          className="tabular-nums"
           min={0}
           // Past this the field emits exponent notation and the server answers with
           // its own integer-parser error, which means nothing to a reader.
@@ -118,7 +118,7 @@ export function Controls({
       <div className="space-y-3">
         <div className="flex items-baseline justify-between">
           <Label htmlFor="bokeh-strength">Bokeh strength</Label>
-          <span className="text-muted-foreground font-mono text-xs">
+          <span className="text-muted-foreground tabular-nums text-xs">
             {params.bokeh_strength}
           </span>
         </div>
@@ -145,7 +145,7 @@ export function Controls({
       <div className="space-y-3">
         <div className="flex items-baseline justify-between">
           <Label htmlFor="frames">Frames</Label>
-          <span className="text-muted-foreground font-mono text-xs">
+          <span className="text-muted-foreground tabular-nums text-xs">
             {params.frames}
           </span>
         </div>

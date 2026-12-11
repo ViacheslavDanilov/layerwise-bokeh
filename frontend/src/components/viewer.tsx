@@ -954,11 +954,13 @@ export function Viewer({
           <span className="text-foreground">{library}</span>
           <span>
             seed{" "}
-            <span className="text-foreground font-mono">{sequence.seed}</span>
+            <span className="text-foreground tabular-nums">
+              {sequence.seed}
+            </span>
           </span>
           <span title="Bokeh strength k: the blur radius in pixels at 1024 px the Bokeh stream is rendered at.">
             bokeh{" "}
-            <span className="text-foreground font-mono">
+            <span className="text-foreground tabular-nums">
               {sequence.bokeh_strength}
             </span>
           </span>
@@ -977,7 +979,7 @@ export function Viewer({
           )}
           <span className="ml-auto flex items-center gap-1">
             sequence{" "}
-            <span className="text-foreground font-mono">{sequence.id}</span>
+            <span className="text-foreground tabular-nums">{sequence.id}</span>
             <Button
               type="button"
               variant="ghost"
@@ -1454,7 +1456,7 @@ export function Viewer({
               type="button"
               variant="ghost"
               aria-label={`Zoom ${zoomLabel(zoom)}, show the whole frame`}
-              className="text-muted-foreground w-12 font-mono text-xs tabular-nums"
+              className="text-muted-foreground w-12 text-xs tabular-nums"
               disabled={zoom <= 1}
               onClick={() => changeView(WHOLE_FRAME)}
             >
@@ -1723,7 +1725,7 @@ function Position({
       {/* Its text is written with the thumb's, by drawPosition, so playing renders neither. */}
       <span
         ref={counter}
-        className="text-muted-foreground w-20 text-right font-mono text-xs tabular-nums"
+        className="text-muted-foreground w-20 text-right text-xs tabular-nums"
       />
     </div>
   );

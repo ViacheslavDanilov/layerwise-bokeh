@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   AFFILIATIONS,
   AUTHORS,
@@ -7,6 +7,7 @@ import {
   LAYERS,
   LINKS,
   PIPELINE,
+  TITLE,
 } from "../src/content/site";
 
 // The project page needs nothing from the API, so none of these tests generates a sequence
@@ -39,17 +40,6 @@ async function countPlayCalls(page: Page) {
 const playCalls = (page: Page) =>
   page.evaluate(() => (window as unknown as { __plays: number }).__plays);
 
-/** Scroll the hero clip into view and let the observers and effects settle. */
-async function showHeroVideo(page: Page) {
-  await page.locator("video").first().scrollIntoViewIfNeeded();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-}
-
 test("names the authors and both affiliations", async ({ page }) => {
   await page.goto("/");
   const authors = page.getByRole("list", { name: "Authors" });
@@ -60,17 +50,30 @@ test("names the authors and both affiliations", async ({ page }) => {
   const affiliations = page.getByRole("list", { name: "Affiliations" });
   for (const affiliation of AFFILIATIONS) {
     await expect(
-      affiliations.getByText(`${affiliation.name}, ${affiliation.place}`),
+      affiliations.getByText(`${affiliation.name} (${affiliation.place})`),
     ).toBeVisible();
   }
 });
 
-test("has a heading for each section, in order", async ({ page }) => {
+test("puts the Abstract directly after the hero and keeps the sections in order", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "LayerWise",
-  );
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
+  const main = page.getByRole("main");
+  await expect(main.locator("h1, h2")).toHaveText([TITLE, ...SECTIONS]);
+  const abstract = main.getByRole("region", { name: "Abstract", exact: true });
+  await expect(
+    main.locator('section[aria-labelledby="title"] + section'),
+  ).toHaveAttribute("aria-labelledby", "abstract-title");
+  await expect(abstract.getByRole("heading", { level: 2 })).toBeInViewport();
+});
+
+test("keeps the hero free of summary text and video", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator('section[aria-labelledby="title"]');
+  await expect(hero).toBeVisible();
+  await expect(hero.locator("p, video")).toHaveCount(0);
 });
 
 test("puts the film in the Abstract, with no caption and no transcript", async ({
@@ -88,7 +91,29 @@ test("puts the film in the Abstract, with no caption and no transcript", async (
   const player = (await film.boundingBox())!;
   expect(player.y).toBeGreaterThan(last.y + last.height);
   await expect(page.getByText(/transcript/i)).toHaveCount(0);
-  await expect(page.locator("details")).toHaveCount(0);
+  await expect(abstract.locator("details, figcaption")).toHaveCount(0);
+});
+
+test("centers the film and caps its width at 736 pixels at 1440 by 900", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const abstract = page.getByRole("region", { name: "Abstract" });
+  const film = abstract.locator("video");
+  const player = film.locator("xpath=..");
+  await expect(film).toBeVisible();
+  const box = (await player.boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(736);
+  // Centered in the usable width, which a classic scrollbar narrows.
+  const usable = await page.evaluate(
+    () => document.documentElement.clientWidth,
+  );
+  expect(box.x + box.width / 2).toBeCloseTo(usable / 2, 0);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  const paragraph = (await abstract.locator("p").first().boundingBox())!;
+  expect((await player.boundingBox())!.width).toBeCloseTo(paragraph.width, 0);
 });
 
 /** An accessible name that may carry the new-tab notice screen readers hear. */
@@ -173,58 +198,233 @@ test("names the tab LayerWise on both pages, each with its own canonical address
   }
 });
 
-test("has one header on both pages, with the brand at the left and the nav at the right", async ({
-  page,
-}) => {
-  // The nav's box on each page, at a laptop's width and a phone's.
-  for (const width of [1280, 390]) {
+for (const width of [1280, 390]) {
+  test(`keeps the header and the nav pill the same across pages at ${width} px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 800 });
-    const seen: { right: number; top: number; brand: number }[] = [];
-    for (const path of ["/", "/demo"]) {
+
+    async function measure(path: string) {
       await page.goto(path);
       const header = page.getByRole("banner");
       const brand = header.getByRole("link", { name: "LayerWise" });
       await expect(brand).toHaveAttribute("href", "/");
       const nav = header.getByRole("navigation", { name: "Site" });
-      await expect(nav.getByRole("link", { name: "Demo" })).toBeVisible();
-      const last = (await nav.getByRole("link").last().boundingBox())!;
-      const first = (await brand.boundingBox())!;
-      seen.push({
-        right: last.x + last.width,
-        top: last.y,
-        brand: first.x + first.width / 2,
+      await expect(nav.getByRole("link")).toHaveText(["Project", "Demo"]);
+      // Nothing of the page itself sits in the bar: no toggle, no library line.
+      await expect(header).toHaveText("LayerWiseProjectDemo");
+      await expect(header.getByRole("button")).toHaveCount(0);
+      const index = path === "/" ? 0 : 1;
+      const current = ["Project", "Demo"][index];
+      await expect(nav.getByRole("link", { name: current })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
       });
-      // The nav is the last thing in the header's first row, at its far right.
-      expect(last.x + last.width).toBeCloseTo(width - 24, 0);
-      expect(first.x + first.width).toBeLessThan(last.x);
+
+      // Measure from the usable viewport edge, accounting for the actual scrollbar width.
+      const geometry = await header.evaluate((element) => {
+        const { clientWidth, scrollHeight } = document.documentElement;
+        const measureBox = (target: Element) => {
+          const box = target.getBoundingClientRect();
+          return {
+            leftInset: clientWidth - box.left,
+            rightInset: clientWidth - box.right,
+            y: box.y,
+            width: box.width,
+            height: box.height,
+          };
+        };
+        const banner = element.getBoundingClientRect();
+        return {
+          scrollbarWidth: window.innerWidth - clientWidth,
+          scrolls: scrollHeight > window.innerHeight,
+          layout: {
+            header: { x: banner.x, y: banner.y, height: banner.height },
+            nav: measureBox(element.querySelector("nav")!),
+            links: Array.from(element.querySelectorAll("nav a"), measureBox),
+          },
+          indicator: measureBox(element.querySelector("nav > span")!),
+        };
+      });
+      const brandBox = (await brand.boundingBox())!;
+      const { nav: pill, links } = geometry.layout;
+      const [project, demo] = links;
+      expect(brandBox.x).toBeCloseTo(24, 0);
+      expect(pill.rightInset).toBeCloseTo(24, 0);
+      expect(project.y).toBe(demo.y);
+      // With a mouse both links are 36 px tall, in two columns of one width, and the header
+      // is 62 px and its rule. A coarse pointer is tested below.
+      expect(project.height).toBeCloseTo(36, 0);
+      expect(demo.height).toBeCloseTo(36, 0);
+      expect(geometry.layout.header.height).toBeCloseTo(63, 0);
+      expect(demo.width).toBeCloseTo(project.width, 0);
+      expect(brandBox.y + brandBox.height / 2).toBeCloseTo(
+        project.y + project.height / 2,
+        0,
+      );
+      // The indicator sits exactly behind the current link.
+      const behind = links[index];
+      expect(geometry.indicator.leftInset).toBeCloseTo(behind.leftInset, 0);
+      expect(geometry.indicator.y).toBeCloseTo(behind.y, 0);
+      expect(geometry.indicator.width).toBeCloseTo(behind.width, 0);
+      expect(geometry.indicator.height).toBeCloseTo(behind.height, 0);
+      return geometry;
     }
-    expect(Math.abs(seen[0].right - seen[1].right)).toBeLessThan(1);
-    expect(Math.abs(seen[0].top - seen[1].top)).toBeLessThan(1);
+
+    const project = await measure("/");
+    const demo = await measure("/demo");
+    expect(
+      Math.abs(project.scrollbarWidth - demo.scrollbarWidth),
+    ).toBeLessThanOrEqual(project.scrolls === demo.scrolls ? 0 : 16);
+    expect(demo.layout).toEqual(project.layout);
+    // Only the indicator differs, by one column.
+    expect(project.indicator.leftInset - demo.indicator.leftInset).toBeCloseTo(
+      project.layout.links[0].width,
+      0,
+    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "LayerWise demo",
+    );
+  });
+}
+
+test("keeps the nav links 44 px tall where the pointer is coarse", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    for (const path of ["/", "/demo"]) {
+      await page.goto(path);
+      expect(
+        await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+      ).toBe(true);
+      const header = page.getByRole("banner");
+      const nav = header.getByRole("navigation", { name: "Site" });
+      for (const link of await nav.getByRole("link").all()) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      // 70 px of padding and pill, and the rule.
+      expect((await header.boundingBox())!.height).toBeCloseTo(71, 0);
+    }
+  } finally {
+    await context.close();
   }
-  // The demo names itself for a screen reader, now that its brand is a link.
-  await page.goto("/demo");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "LayerWise demo",
-  );
 });
 
-test("sets the body text justified and hyphenated, and the hero's summary centered", async ({
+test("keeps one header while navigating and slides the indicator to the page", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const nav = header.getByRole("navigation", { name: "Site" });
+  const indicator = nav.locator(":scope > span");
+  const project = nav.getByRole("link", { name: "Project" });
+  const demo = nav.getByRole("link", { name: "Demo" });
+  const offset = async (from: Locator, to: Locator) =>
+    (await from.boundingBox())!.x - (await to.boundingBox())!.x;
+
+  // A press before hydration would load the page afresh and prove nothing.
+  await page.waitForFunction(() =>
+    Object.keys(document.querySelector("header nav a")!).some((key) =>
+      key.startsWith("__reactProps"),
+    ),
+  );
+  // The root layout renders the header once, so a mark on it outlives the navigation.
+  await header.evaluate((element) => element.setAttribute("data-kept", ""));
+  expect(await offset(indicator, project)).toBeCloseTo(0, 0);
+
+  await demo.click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(header).toHaveAttribute("data-kept", "");
+  await expect(demo).toHaveAttribute("aria-current", "page");
+  await expect(project).not.toHaveAttribute("aria-current", /.+/);
+  await expect.poll(() => offset(indicator, demo)).toBeCloseTo(0, 0);
+
+  await project.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(header).toHaveAttribute("data-kept", "");
+  await expect(project).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => offset(indicator, project)).toBeCloseTo(0, 0);
+});
+
+test("sizes the link buttons for touch and points the Demo button on", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  // The hero's and the Dataset section's buttons are all 44 px tall.
+  for (const { label, href } of LINKS) {
+    if (href === null) continue;
+    for (const link of await main
+      .getByRole("link", { name: named(label) })
+      .all()) {
+      expect((await link.boundingBox())!.height).toBeCloseTo(44, 0);
+    }
+  }
+
+  // The Demo button carries an arrow, hidden from a screen reader, that moves 2 px on hover.
+  const demo = main.getByRole("link", { name: "Demo", exact: true });
+  const arrow = demo.locator("svg");
+  await expect(arrow).toHaveAttribute("aria-hidden", "true");
+  const rest = (await arrow.boundingBox())!.x;
+  await demo.hover();
+  await expect
+    .poll(async () => (await arrow.boundingBox())!.x - rest)
+    .toBeCloseTo(2, 0);
+  // Its focus ring shows on the keyboard's focus.
+  await demo.focus();
+  await expect(demo).not.toHaveCSS("box-shadow", "none");
+
+  // An outline button darkens its border on hover.
+  const code = main.getByRole("link", { name: named("Code") }).first();
+  const border = await code.evaluate(
+    (element) => getComputedStyle(element).borderTopColor,
+  );
+  await code.hover();
+  await expect(code).not.toHaveCSS("border-top-color", border);
+});
+
+test("sets the body text justified and hyphenated", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const abstract = page.getByRole("region", { name: "Abstract" }).locator("p");
   await expect(abstract.first()).toHaveCSS("text-align", "justify");
   await expect(abstract.first()).toHaveCSS("hyphens", "auto");
-  const hero = page.locator('section[aria-labelledby="title"]');
-  await expect(hero.locator("p")).toHaveCSS("text-align", "center");
-  // The caption under the layers figure and the streams' intro are body text too.
+  // The concept caption uses the same alignment.
   await expect(
     page
       .getByRole("figure")
-      .filter({ hasText: LAYERS.caption })
+      .filter({ hasText: CONCEPT.caption })
       .locator("figcaption"),
   ).toHaveCSS("text-align", "justify");
+});
+
+test("sets every text in Newsreader or Geist, the BibTeX included", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // A `pre` falls back to the browser's monospace unless it is given a family.
+  await expect(page.locator("pre")).toHaveCSS("font-family", /^GeistSans/);
+  const families = await page.evaluate(() => [
+    ...new Set(
+      Array.from(document.body.querySelectorAll("*"))
+        .filter((element) => element.textContent?.trim())
+        .map((element) => getComputedStyle(element).fontFamily.split(",")[0]),
+    ),
+  ]);
+  expect(families.sort()).toEqual(['"Newsreader Variable"', "GeistSans"]);
 });
 
 /** The compare video's divider, the page's one before and after slider. */
@@ -287,104 +487,6 @@ test("drags the divider with a pointer, even outside its frame, and keeps pan-y 
   await expect(slider).toHaveAttribute("aria-valuenow", "2");
 });
 
-test("plays the hero clip while it is on screen", async ({ page }) => {
-  await countPlayCalls(page);
-  await page.goto("/");
-  await showHeroVideo(page);
-  await expect.poll(() => playCalls(page)).toBeGreaterThan(0);
-});
-
-test("gives the hero clip the browser's own controls and no bar of ours", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await showHeroVideo(page);
-  const video = page.locator("video").first();
-  await expect(video).toHaveJSProperty("controls", true);
-  await expect(video).toHaveJSProperty("muted", true);
-  await expect(video).toHaveJSProperty("loop", true);
-  // No bar of ours over it: the compare video's is the only one on the page.
-  const hero = page.locator('section[aria-labelledby="title"]');
-  await expect(hero.getByRole("group", { name: /Controls for/ })).toHaveCount(
-    0,
-  );
-  await expect(hero.getByRole("button")).toHaveCount(0);
-});
-
-test("pauses the hero clip off screen, and a visitor's own pause or play wins", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await showHeroVideo(page);
-  const video = page.locator("video").first();
-  await expect(video).toHaveJSProperty("paused", false);
-
-  // Off screen the gate pauses it, and on screen it plays again by itself.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(video).toHaveJSProperty("paused", true);
-  await showHeroVideo(page);
-  await expect(video).toHaveJSProperty("paused", false);
-
-  // What the native pause button does: the page's own pause is told apart from it.
-  await video.evaluate((el: HTMLVideoElement) => el.pause());
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await showHeroVideo(page);
-  await page.waitForTimeout(400);
-  await expect(video).toHaveJSProperty("paused", true);
-
-  // And the native play button brings it back, which off screen and on again keeps.
-  await video.evaluate((el: HTMLVideoElement) => el.play());
-  await expect(video).toHaveJSProperty("paused", false);
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(video).toHaveJSProperty("paused", true);
-  await showHeroVideo(page);
-  await expect(video).toHaveJSProperty("paused", false);
-});
-
-test("keeps a visitor's pause of the hero clip made while only its controls showed", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await showHeroVideo(page);
-  const video = page.locator("video").first();
-  await expect(video).toHaveJSProperty("paused", false);
-
-  // Scrolled until only the bottom 5 percent shows, the native bar's strip: the gate pauses.
-  const box = (await video.boundingBox())!;
-  await page.evaluate(
-    (top) => window.scrollTo(0, window.scrollY + top),
-    box.y + box.height * 0.95,
-  );
-  await expect(video).toHaveJSProperty("paused", true);
-  // The visitor plays it there, then pauses it, both with the native buttons.
-  await video.evaluate((el: HTMLVideoElement) => el.play());
-  await expect(video).toHaveJSProperty("paused", false);
-  await video.evaluate((el: HTMLVideoElement) => el.pause());
-
-  // Back on screen, their pause stands.
-  await showHeroVideo(page);
-  await page.waitForTimeout(400);
-  await expect(video).toHaveJSProperty("paused", true);
-});
-
-test("never starts the hero clip when motion is reduced, and plays it when asked", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await countPlayCalls(page);
-  await page.goto("/");
-  await showHeroVideo(page);
-  // A press at the wrong moment would come within a few frames; give it a quarter second.
-  await page.waitForTimeout(250);
-  const video = page.locator("video").first();
-  await expect(video).toHaveJSProperty("paused", true);
-  await expect(video).toHaveJSProperty("controls", true);
-  expect(await playCalls(page)).toBe(0);
-  // The native play button is the visitor's own press, and the clip then plays.
-  await video.evaluate((el: HTMLVideoElement) => el.play());
-  await expect(video).toHaveJSProperty("paused", false);
-});
-
 test("describes the diagram and scrolls it in its own box on a phone", async ({
   page,
 }) => {
@@ -401,6 +503,48 @@ test("describes the diagram and scrolls it in its own box on a phone", async ({
   expect(scrolls).toBe(true);
 });
 
+test("explains the pipeline stages before layer-wise bokeh and opens the real-frame appendix", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
+  const heading = pipeline.getByRole("heading", {
+    name: "Layer-wise bokeh",
+    level: 3,
+  });
+  const details = pipeline.locator("details");
+  const summary = details.locator("summary");
+  const realFrames = details.locator(`img[src="${LAYERS.src}"]`);
+  const overview = pipeline.locator(`img[src="${PIPELINE.diagram.src}"]`);
+  const concept = pipeline.locator(`img[src="${CONCEPT.src}"]`);
+  const content = overview
+    .or(pipeline.getByText(PIPELINE.stageA, { exact: true }))
+    .or(pipeline.getByText(PIPELINE.stageB, { exact: true }))
+    .or(heading)
+    .or(pipeline.getByText(PIPELINE.layers, { exact: true }))
+    .or(concept)
+    .or(summary);
+  expect(
+    await content.evaluateAll((elements) =>
+      elements.map((el) => el.getAttribute("src") ?? el.textContent?.trim()),
+    ),
+  ).toEqual([
+    PIPELINE.diagram.src,
+    PIPELINE.stageA,
+    PIPELINE.stageB,
+    "Layer-wise bokeh",
+    PIPELINE.layers,
+    CONCEPT.src,
+    "The same on real frames",
+  ]);
+  await expect(details).toHaveJSProperty("open", false);
+  await expect(realFrames).toHaveCount(1);
+  await expect(realFrames).toBeHidden();
+  await summary.click();
+  await expect(details).toHaveJSProperty("open", true);
+  await expect(realFrames).toBeVisible();
+});
+
 test("shows both bokeh captions and loads all three pipeline figures", async ({
   page,
 }) => {
@@ -411,6 +555,7 @@ test("shows both bokeh captions and loads all three pipeline figures", async ({
   });
   await page.goto("/");
   const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
+  await pipeline.locator("summary").click();
   for (const { alt, caption } of [CONCEPT, LAYERS]) {
     const figure = pipeline.getByRole("figure").filter({ hasText: caption });
     await expect(figure.locator("figcaption")).toHaveText(caption);
@@ -436,6 +581,7 @@ test("caps the width and height of each pipeline figure at 1440 by 900", async (
   await page.setViewportSize({ width: 1440, height: viewportHeight });
   await page.goto("/");
   const pipeline = page.getByRole("region", { name: "Pipeline", exact: true });
+  await pipeline.locator("summary").click();
   const figures = [
     { src: PIPELINE.diagram.src, maxWidth: 736 },
     { src: CONCEPT.src, maxWidth: 960 },
@@ -460,17 +606,18 @@ test("caps the width and height of each pipeline figure at 1440 by 900", async (
   }
 });
 
-test("opens the concept figure and pages through all three pipeline figures", async ({
+test("pages through the pipeline figures exposed on the page", async ({
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: `Open full size: ${CONCEPT.alt}` })
-    .click();
+  const concept = page.getByRole("button", {
+    name: `Open full size: ${CONCEPT.alt}`,
+  });
+  await concept.click();
 
   const viewer = page.getByRole("dialog", { name: "Picture viewer" });
   await expect(viewer).toBeVisible();
-  await expect(viewer.getByText("2 / 3")).toBeVisible();
+  await expect(viewer.getByText("2 / 2")).toBeVisible();
   await expect(viewer.getByRole("img", { name: CONCEPT.alt })).toHaveAttribute(
     "src",
     CONCEPT.src,
@@ -479,13 +626,24 @@ test("opens the concept figure and pages through all three pipeline figures", as
     viewer.getByText(CONCEPT.caption, { exact: true }),
   ).toBeVisible();
 
+  await expect(
+    viewer.getByRole("button", { name: "Next picture" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByText("2 / 2")).toBeVisible();
+
   await page.keyboard.press("ArrowLeft");
-  await expect(viewer.getByText("1 / 3")).toBeVisible();
+  await expect(viewer.getByText("1 / 2")).toBeVisible();
   await expect(
     viewer.getByRole("img", { name: PIPELINE.diagram.alt }),
   ).toHaveAttribute("src", PIPELINE.diagram.src);
 
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await page
+    .locator("section[aria-labelledby='pipeline-title'] summary")
+    .click();
+  await concept.click();
   await expect(viewer.getByText("2 / 3")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(viewer.getByText("3 / 3")).toBeVisible();
