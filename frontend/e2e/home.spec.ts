@@ -1907,6 +1907,37 @@ test.describe("the compare frame's zoom by touch", () => {
     expect((await settledView(page)).scale).toBeLessThan(zoomed.scale);
   });
 
+  test("keeps the picture point between the fingers there when only one finger moves", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const layer = zoomLayers(page).first();
+    const cdp = await page.context().newCDPSession(page);
+    const y = inside.y + inside.height * 0.5;
+    const still = inside.x + inside.width * 0.3;
+    const from = inside.x + inside.width * 0.5;
+    const to = inside.x + inside.width * 0.7;
+    const point = await pictureAt(layer, (still + from) / 2, y);
+
+    // The middle moves with the finger that moves, in a few large steps, as a quick hand does.
+    await fingers(cdp, "touchStart", [
+      [still, y],
+      [from, y],
+    ]);
+    for (let step = 1; step <= 4; step++) {
+      await fingers(cdp, "touchMove", [
+        [still, y],
+        [from + ((to - from) * step) / 4, y],
+      ]);
+    }
+    await fingers(cdp, "touchEnd", []);
+    expect((await settledView(page)).scale).toBeCloseTo(2, 2);
+    const kept = await pictureAt(layer, (still + to) / 2, y);
+    expect(kept.x).toBeCloseTo(point.x, 2);
+    expect(kept.y).toBeCloseTo(point.y, 2);
+  });
+
   test("goes between the whole frame and 2.5x with a double tap", async ({
     page,
   }) => {

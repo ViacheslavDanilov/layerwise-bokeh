@@ -255,7 +255,9 @@ export function useZoom(
     const x = (a.x + b.x) / 2;
     const y = (a.y + b.y) / 2;
     const ratio = g.distance > 0 && distance > 0 ? distance / g.distance : 1;
-    const at = pointIn(x, y);
+    // About the middle as it was, then moved with it, so the picture point that was between
+    // the fingers is between them still.
+    const at = pointIn(g.x, g.y);
     const box = frame.current;
     const width = box?.clientWidth || 1;
     const height = box?.clientHeight || 1;
