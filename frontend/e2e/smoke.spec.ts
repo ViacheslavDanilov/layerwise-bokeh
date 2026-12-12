@@ -3306,8 +3306,6 @@ for (const route of ["/", "/demo"]) {
     });
     const header = page.getByRole("banner");
     const nav = header.getByRole("navigation", { name: "Site" });
-    // The pill springs in when the page opens, scaling its links, so wait for it to stop.
-    await expect(nav).toHaveCSS("transform", "none");
     await header.getByRole("link", { name: "LayerWise" }).focus();
     for (const name of ["Project", "Demo"]) {
       const link = nav.getByRole("link", { name });

@@ -85,10 +85,7 @@ a border and `rounded-full`, and two `next/link` links, each with an icon (BookO
 the Demo button's icon, both from `site-icons.ts`) and its label. The current link holds a
 `layoutId` span, the Hairline background, which framer-motion slides to the other link on a
 spring when the path changes.
-It is drawn from the pathname, so the server render is already right and nothing flashes. The
-pill itself scales in once (0.9 to 1, with opacity) when the page opens, from the CSS
-class `nav-enter` in `globals.css`, which reduced motion leaves out; `useReducedMotion` makes
-the background's slide instant. The columns stay equal and both labels
+It is drawn from the pathname, so the server render is already right and nothing flashes. The pill has no entrance: it is in the server's HTML as it stays, so a reload never replays a scale or a fade (the owner saw that as the header jumping). `useReducedMotion` makes the background's slide instant. The columns stay equal and both labels
 always show, so the pill is the same width and in the same place on both routes: do not hide
 a label on one page or give a link its own width. The links are navigation with
 `aria-current="page"` on the current one, not ARIA tabs. Each is 36px tall, and 44px where
@@ -99,10 +96,7 @@ below 360px. A path outside the two (a missing page) shows no background.
 framer-motion is loaded through `LazyMotion` with `m` components and a dynamic import of
 `site-nav-features.ts` (`domMax`, which holds layout animation), so the feature code is a
 chunk fetched after the page, not part of its first load. Until it arrives, and without script,
-the background sits still behind the current link. The entrance is CSS for that reason: a
-motion entrance would put the pill's first frame, transparent, into the server's HTML, and the
-pill would stay invisible until the chunk arrived. A test that measures the pill waits for
-`transform: none` on it first, because the entrance scales it.
+the background sits still behind the current link.
 
 `html` has `scrollbar-gutter: stable` (`globals.css`), so the header sits at the same place on
 `/`, which scrolls, and on `/demo`, which does not: the owner dislikes the pill moving when a

@@ -109,6 +109,16 @@ test("the hero has no entrance animation", async ({ page }) => {
   await expect(hero).toHaveCSS("animation-name", "none");
 });
 
+test("the header has no entrance animation, so a reload shows it still", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Site" });
+  await expect(nav).toHaveCSS("animation-name", "none");
+  await expect(nav).toHaveCSS("transform", "none");
+  await expect(nav).toHaveCSS("opacity", "1");
+});
+
 test("sets the Abstract as the paper's three paragraphs", async ({ page }) => {
   await page.goto("/");
   const paragraphs = page
@@ -295,12 +305,6 @@ test("names the tab LayerWise on both pages, each with its own canonical address
   }
 });
 
-/** The nav pill springs in once when the page opens; it is still when it has no transform. */
-async function expectPillSettled(nav: Locator) {
-  await expect(nav).toHaveCSS("transform", "none");
-  await expect(nav).toHaveCSS("opacity", "1");
-}
-
 for (const width of [1280, 390]) {
   test(`keeps the header and the nav pill the same across pages at ${width} px`, async ({
     page,
@@ -314,8 +318,6 @@ for (const width of [1280, 390]) {
       await expect(brand).toHaveAttribute("href", "/");
       const nav = header.getByRole("navigation", { name: "Site" });
       await expect(nav.getByRole("link")).toHaveText(["Project", "Demo"]);
-      // The pill springs in when the page opens, so its boxes mean nothing until it stops.
-      await expectPillSettled(nav);
       // Nothing of the page itself sits in the bar: no toggle, no library line.
       await expect(header).toHaveText("LayerWiseProjectDemo");
       await expect(header.getByRole("button")).toHaveCount(0);
@@ -410,7 +412,6 @@ test("keeps the nav links 44 px tall where the pointer is coarse", async ({
       ).toBe(true);
       const header = page.getByRole("banner");
       const nav = header.getByRole("navigation", { name: "Site" });
-      await expectPillSettled(nav);
       for (const link of await nav.getByRole("link").all()) {
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
@@ -431,8 +432,10 @@ test("shows the nav pill in the server's HTML, before any script runs", async ({
     const page = await context.newPage();
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Site" });
-    await expectPillSettled(nav);
     await expect(nav.getByRole("link", { name: "Demo" })).toBeVisible();
+    // Visible to Playwright even at opacity 0, so the pill's own state is checked too.
+    await expect(nav).toHaveCSS("opacity", "1");
+    await expect(nav).toHaveCSS("transform", "none");
   } finally {
     await context.close();
   }
@@ -485,7 +488,6 @@ async function slideToDemo(page: Page) {
   const nav = header.getByRole("navigation", { name: "Site" });
   const project = nav.getByRole("link", { name: "Project" });
   const demo = nav.getByRole("link", { name: "Demo" });
-  await expectPillSettled(nav);
   // A press before hydration would load the page afresh and prove nothing.
   await page.waitForFunction(() =>
     Object.keys(document.querySelector("header nav a")!).some((key) =>
