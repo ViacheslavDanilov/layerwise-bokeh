@@ -471,10 +471,14 @@ export const DATASET = {
 export const CITATION_INTRO =
   "If you use the pipeline, the code or the data, please cite this entry.";
 
-/** The citation. Edit here when the paper has its own entry. */
+/**
+ * The citation. `url` is the pipeline and its code, `note` the dataset, so one entry points at
+ * both. Edit here when the paper has its own entry.
+ */
 export const CITATION = `@misc{danilov2026layerwise,
   title  = {LayerWise: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
   author = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
   year   = {2026},
-  url    = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
+  url    = {https://github.com/ViacheslavDanilov/layerwise-bokeh},
+  note   = {Dataset: https://huggingface.co/datasets/vdanilov/layerwise-bokeh}
 }`;
