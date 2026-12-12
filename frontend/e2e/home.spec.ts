@@ -337,15 +337,26 @@ test.describe("the footer", () => {
           .getByText(`© 2026 ${NAME}`, { exact: true })
           .boundingBox())!;
         const links = await footer.getByRole("navigation").boundingBox();
-        const last = (await footer
-          .getByRole("list", { name: "Project", exact: true })
-          .getByRole("link")
-          .last()
-          .boundingBox())!;
         if (level) {
-          // Its box ends where the last link's box does, so the two texts share a baseline
-          // with a mouse and with a finger, and it sits in the left half.
-          expect(line.y + line.height).toBeCloseTo(last.y + last.height, 0);
+          // The line is as low as the grid lets it, whatever its padding, so compare the
+          // text itself: its bottom is the last link's text bottom with a mouse and with a
+          // finger, where the link's box is taller. It also sits in the left half.
+          const [lineText, linkText] = await page.evaluate(() => {
+            const bottom = (element: Element | null) => {
+              const range = document.createRange();
+              range.selectNodeContents(element!.firstChild!);
+              return range.getBoundingClientRect().bottom;
+            };
+            const footer = document.querySelector("footer")!;
+            const copyright = [...footer.querySelectorAll("p")].find((p) =>
+              p.textContent?.startsWith("©"),
+            )!;
+            const links = footer
+              .querySelectorAll("nav ul")[0]
+              .querySelectorAll("a");
+            return [bottom(copyright), bottom(links[links.length - 1])];
+          });
+          expect(lineText).toBeCloseTo(linkText, 0);
           expect(line.x + line.width).toBeLessThan(links!.x);
         } else {
           // Under the columns, 32 px below them as before the line moved.
@@ -637,7 +648,7 @@ test.describe("the footer", () => {
         const items = page
           .getByRole("contentinfo")
           .locator("li > a, li > span[role='link']");
-        // Six sections and four resources, the "Soon" entry among them.
+        // Five sections and four resources, the "Soon" entry among them.
         await expect(items).toHaveCount(SECTION_LINKS.length + LINKS.length);
         for (const item of await items.all()) {
           const { height, width } = (await item.boundingBox())!;
