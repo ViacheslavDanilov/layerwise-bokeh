@@ -271,8 +271,9 @@ space under it, 64px from 640px up.
   columns and the links the right six; below that it sits above the links.
 - **Link columns.** Two, side by side at every width, each with its title in Geist at 14px,
   medium weight, Obsidian, and its links under it in 14px Stone, which turn Obsidian and gain an
-  underline on hover. **Project** jumps to Pipeline, Streams, Compare, Results, Dataset and Cite
-  by `#id`, in the same tab (the Abstract and the layer-wise bokeh explanation are left out; each
+  underline on hover. **Project** jumps to Pipeline, Streams, Compare, Results and Dataset
+  by `#id`, in the same tab (the Abstract, the layer-wise bokeh explanation and Cite, which is the section above the
+  footer, are left out; each
   `Section` carries its id on the `section` itself). **Resources** is the hero's links, Demo,
   Paper, Code and Dataset, in its order and with its targets, external ones in a new tab with the
   hidden "(opens in a new tab)". Dataset is in both: the first goes to the section, the second
@@ -280,13 +281,15 @@ space under it, 64px from 640px up.
   "Soon" tag, `role="link"` and `aria-disabled="true"`, described by a hidden "Coming soon" as
   the hero's button is, with no address and not in the tab order; giving it an address in `site.ts` makes it a normal link
   with no other edit.
-- **Phones.** The columns stay plain and side by side down to 360px: ten short links fit in two
+- **Phones.** The columns stay plain and side by side down to 360px: nine short links fit in two
   columns. Folding each into a disclosure with a plus was tried: it saves about 110px, puts every
   link behind a tap, hides the "Soon" entry, and an opened column is a tinted block, which the
   page's no-fill rule does not have. Where the pointer is coarse a link is 44px tall and as wide as its column, and a mouse
   gets 32px.
-- **Copyright line.** "© 2026 LayerWise" in 14px Stone under the columns, with tabular figures.
-  The footer has no status line, no email and no credit link.
+- **Copyright line.** "© 2026 LayerWise" in 14px Stone with tabular figures. From 768px it sits
+  at the foot of the left column, level with the last link of the longer column, so the footer
+  has no row of its own for it; on a phone it comes under the columns. The footer has no status
+  line, no email and no credit link.
 - **The big name.** LayerWise again, in Newsreader at regular weight with the optical-size axis
   on automatic, the hero's cut, at -0.03em tracking and line height 1. Its size is set from the
   container's width in container query units, so the word's ink meets both edges of the content

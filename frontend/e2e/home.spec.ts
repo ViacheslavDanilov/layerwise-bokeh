@@ -293,7 +293,6 @@ test.describe("the footer", () => {
     "Compare",
     "Results",
     "Dataset",
-    "Cite",
   ];
   /** The big name: the footer's second copy of it, the one a screen reader never reaches. */
   const wordmark = (page: Page) =>
@@ -312,6 +311,61 @@ test.describe("the footer", () => {
     await expect(
       page.getByRole("contentinfo").getByRole("heading"),
     ).toHaveCount(0);
+  });
+
+  test("keeps the copyright line level with the last link on a desktop and under the columns on a phone", async ({
+    browser,
+    baseURL,
+  }) => {
+    for (const [width, level, touch] of [
+      [1440, true, false],
+      [768, true, false],
+      [768, true, true],
+      [390, false, false],
+    ] as const) {
+      const context = await browser.newContext({
+        baseURL,
+        hasTouch: touch,
+        isMobile: touch,
+        viewport: { width, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto("/");
+        const footer = page.getByRole("contentinfo");
+        const line = (await footer
+          .getByText(`© 2026 ${NAME}`, { exact: true })
+          .boundingBox())!;
+        const links = await footer.getByRole("navigation").boundingBox();
+        if (level) {
+          // The line is as low as the grid lets it, whatever its padding, so compare the
+          // text itself: its bottom is the last link's text bottom with a mouse and with a
+          // finger, where the link's box is taller. It also sits in the left half.
+          const [lineText, linkText] = await page.evaluate(() => {
+            const bottom = (element: Element | null) => {
+              const range = document.createRange();
+              range.selectNodeContents(element!.firstChild!);
+              return range.getBoundingClientRect().bottom;
+            };
+            const footer = document.querySelector("footer")!;
+            const copyright = [...footer.querySelectorAll("p")].find((p) =>
+              p.textContent?.startsWith("©"),
+            )!;
+            const links = footer
+              .querySelectorAll("nav ul")[0]
+              .querySelectorAll("a");
+            return [bottom(copyright), bottom(links[links.length - 1])];
+          });
+          expect(lineText).toBeCloseTo(linkText, 0);
+          expect(line.x + line.width).toBeLessThan(links!.x);
+        } else {
+          // Under the columns, 32 px below them as before the line moved.
+          expect(line.y - (links!.y + links!.height)).toBeCloseTo(32, 0);
+        }
+      } finally {
+        await context.close();
+      }
+    }
   });
 
   test("has one navigation labeled Footer at every width, none of them a duplicate", async ({
@@ -594,7 +648,7 @@ test.describe("the footer", () => {
         const items = page
           .getByRole("contentinfo")
           .locator("li > a, li > span[role='link']");
-        // Six sections and four resources, the "Soon" entry among them.
+        // Five sections and four resources, the "Soon" entry among them.
         await expect(items).toHaveCount(SECTION_LINKS.length + LINKS.length);
         for (const item of await items.all()) {
           const { height, width } = (await item.boundingBox())!;
@@ -1247,13 +1301,14 @@ test("prints the name and the address in the BibTeX, and sets the lead-in left a
   await page.goto("/");
   const entry = page.locator("pre", { hasText: "@misc{" });
   await entry.scrollIntoViewIfNeeded();
-  // BibTeX lowercases a bare title, so the name is braced; no common style prints `url`, and
-  // the styles that do would print the address twice beside `howpublished`.
+  // BibTeX lowercases a bare title, so the name is braced. The address is plain text in
+  // `howpublished`: `\url` needs the url or hyperref package and fails to compile without
+  // it, and a `url` field would print the address twice in the styles that print it.
   await expect(entry).toContainText("title        = {{LayerWise}: ");
   await expect(entry).toContainText(
-    "howpublished = {\\url{https://github.com/ViacheslavDanilov/layerwise-bokeh}}",
+    "howpublished = {https://github.com/ViacheslavDanilov/layerwise-bokeh}",
   );
-  expect(await entry.innerText()).not.toMatch(/^\s*url\s*=/m);
+  expect(await entry.innerText()).not.toMatch(/\\url|^\s*url\s*=/m);
   await expect(
     page.getByRole("region", { name: "Cite" }).locator("p").first(),
   ).not.toHaveCSS("text-align", "justify");

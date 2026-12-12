@@ -501,7 +501,8 @@ const FOOTER_YEAR = 2026;
 
 /**
  * What the footer lists, in two columns. The first jumps to the page's sections, in the page's
- * order, with the Abstract and the layer-wise bokeh explanation left out. The second is the
+ * order, with the Abstract, the layer-wise bokeh explanation and Cite (the section just above the
+ * footer) left out. The second is the
  * hero's links, in its order and with its addresses: Paper stays a "Soon" entry while `LINKS`
  * gives it no address, and gets a normal link with no other edit once it does.
  */
@@ -514,7 +515,6 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Compare", href: "#compare" },
       { label: "Results", href: "#results" },
       { label: "Dataset", href: "#dataset" },
-      { label: "Cite", href: "#cite" },
     ],
   },
   { title: "Resources", links: LINKS },

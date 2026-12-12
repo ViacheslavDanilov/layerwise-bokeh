@@ -142,8 +142,8 @@ export function WordmarkFooter({
     <footer className="relative overflow-hidden">
       <div className={WIDE}>
         <div className="border-border border-t pt-12 sm:pt-16">
-          <div className="grid gap-10 pb-8 md:grid-cols-12 md:gap-x-6">
-            <div className="md:col-span-5">
+          <div className="grid gap-10 pb-6 md:grid-cols-12 md:gap-x-6 md:pb-10">
+            <div className="md:col-span-5 md:col-start-1 md:row-start-1 md:self-start">
               <p className="font-display text-2xl leading-none tracking-[-0.01em]">
                 {name}
               </p>
@@ -155,16 +155,16 @@ export function WordmarkFooter({
             </div>
             <nav
               aria-label="Footer"
-              className="grid grid-cols-2 gap-x-6 md:col-span-6 md:col-start-7"
+              className="grid grid-cols-2 gap-x-6 md:col-span-6 md:col-start-7 md:row-start-1"
             >
               {columns.map((column) => (
                 <Column key={column.title} {...column} />
               ))}
             </nav>
+            <p className="text-muted-foreground text-sm tabular-nums max-md:-mt-2 md:col-span-5 md:col-start-1 md:row-start-1 md:self-end md:pb-1.5 md:pointer-coarse:pb-3">
+              © {year} {name}
+            </p>
           </div>
-          <p className="text-muted-foreground pb-6 text-sm tabular-nums">
-            © {year} {name}
-          </p>
         </div>
         {/* Decoration: the name again, as wide as the content and fading from the top.
             Forced colors paint a clipped gradient as a solid block or not at all, so they
