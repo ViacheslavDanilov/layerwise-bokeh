@@ -218,7 +218,7 @@ exposes it as `--font-display`, which makes the `font-display` utility.
 - Each section's `h2` is 32px, 40px from 640px up, centered, with tracking of `-0.01em`.
 - A subsection's `h3` (Image quality and Speed, in Results) is 28px, 32px from 640px up,
   centered, with tracking of `-0.01em`, 24px of space under it and 64px above it, 80px from
-  640px up, unless it opens its section.
+  640px up, unless it follows the section's lead-in directly, as Image quality does.
 - The four dataset numbers are serif at 44 to 60px.
 - Everything else stays Geist: body text, captions, buttons, tables and the BibTeX. A serif
   heading is regular weight, never bold.
@@ -253,7 +253,7 @@ tab)" in its name. The Demo button is an internal link and stays in the same tab
 Body text is justified and hyphenated (`text-justify hyphens-auto`, with `<html lang="en">` so
 the browser has a dictionary), as on the author's personal site: the abstract, the pipeline's
 two stage texts and layer-wise bokeh explanation, the streams, compare and dataset paragraphs,
-the results' notes and the captions under the two bokeh figures. Section titles and one-line
+the results' lead-ins and notes and the captions under the two bokeh figures. Section titles and one-line
 hints and labels are centered. The stream captions and table captions stay left aligned.
 
 ### Motion
@@ -289,7 +289,7 @@ diagram.
 The Pipeline section opens with the Stage A and Stage B paragraphs, which sit in the one text
 column like every other paragraph on the page, and then shows the overview (`pipeline.svg`, capped at 46rem). A section never
 opens on a picture or a video: its first block is text, as in Abstract, Layer-wise bokeh,
-Streams and Compare; Results opens on its first table and Dataset on its four numbers. "Layer-wise bokeh" is
+Streams, Compare, Results and Cite; Dataset opens on its four numbers. "Layer-wise bokeh" is
 a section of its own, with an `h2` like the others, because the Pipeline has no subsection to
 pair it with: it holds a paragraph and the captioned concept figure (`layered-bokeh.svg`,
 45rem, 720px, centered, with a click-to-zoom viewer for its small labels). The captioned

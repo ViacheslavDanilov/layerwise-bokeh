@@ -15,6 +15,7 @@ import {
   AFFILIATIONS,
   AUTHORS,
   CITATION,
+  CITATION_INTRO,
   COMPARE_CLIPS,
   COMPARE_DEFAULT_STRENGTH,
   COMPARE_HANDLE_LABEL,
@@ -27,6 +28,7 @@ import {
   LAYERS,
   LINKS,
   PIPELINE,
+  RESULTS_INTRO,
   SPEED,
   STREAMS,
   STREAMS_FULL,
@@ -65,7 +67,7 @@ const WIDE = "mx-auto w-full max-w-[68rem] px-6";
 const COLUMN = "mx-auto max-w-[42rem]";
 const TEXT = "text-[1.0625rem] leading-[1.7]";
 /** Body text is justified and hyphenated, as on the author's personal site. */
-const BODY = cn(TEXT, "text-justify hyphens-auto");
+const BODY = cn(TEXT, "text-justify text-pretty hyphens-auto");
 
 function Section({
   id,
@@ -93,7 +95,7 @@ function Section({
 
 /**
  * A subsection title inside a section: the display face, a step below the section's own.
- * `first` leaves out the space above, for the one that opens the section.
+ * `first` leaves out the space above, for the one that follows the section's lead-in directly.
  */
 function Subheading({
   first,
@@ -432,6 +434,7 @@ function Compare() {
 function Results() {
   return (
     <Section id="results" title="Results">
+      <p className={cn(COLUMN, BODY, "mb-10")}>{RESULTS_INTRO}</p>
       <Subheading first>Image quality</Subheading>
       <div className={COLUMN}>
         <ResultsTable
@@ -449,6 +452,7 @@ function Results() {
       ))}
 
       <Subheading>Speed</Subheading>
+      <p className={cn(COLUMN, BODY, "mb-8")}>{SPEED.intro}</p>
       <div className={COLUMN}>
         <ResultsTable
           label="Speed table, scrolls sideways on a narrow screen"
@@ -485,6 +489,7 @@ function Dataset() {
         <p className={BODY}>{DATASET.intro}</p>
         <p className={BODY}>{DATASET.split}</p>
         <p className={BODY}>{DATASET.streams}</p>
+        <p className={BODY}>{DATASET.release}</p>
       </div>
     </Section>
   );
@@ -494,6 +499,7 @@ function Citation() {
   return (
     <Section id="cite" title="Cite">
       <div className={COLUMN}>
+        <p className={cn(BODY, "mb-6")}>{CITATION_INTRO}</p>
         <CitationBlock text={CITATION} />
       </div>
     </Section>
