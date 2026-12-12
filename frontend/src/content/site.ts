@@ -445,14 +445,20 @@ export const SPEED = {
 } as const;
 
 /**
+ * What may not be used commercially: the foregrounds, their disparity maps and the sequences,
+ * not the BG-20K backgrounds. The Dataset section and the footer both print this sentence.
+ */
+const NONCOMMERCIAL =
+  "The foregrounds, the disparity maps and the sequences are for non-commercial use only.";
+
+/**
  * Source: results/fixed-set-stats.json, results/fixed-set-shards.json, results/asset-split.csv,
  * results/test-foreground-prompts.json, cvpr/sec/4_dataset.tex and cvpr/supp/6_licenses.tex.
  */
 export const DATASET = {
   intro:
     "LayerWise releases an asset library and a fixed set of sequences made from it. The library holds the foregrounds, generated objects with alpha mattes from MAGICK, and the background photographs from BG-20K, each with its disparity map. The fixed set has one bokeh strength and one length, so the library comes with Stage B, our code, which composes new sequences from it with a seed, a strength and a length of your choice.",
-  noncommercial:
-    "The released assets and sequences are for non-commercial use only.",
+  noncommercial: NONCOMMERCIAL,
   facts: [
     { value: "8,586", label: "foregrounds with alpha mattes" },
     { value: "20,000", label: "background photographs" },
@@ -463,8 +469,7 @@ export const DATASET = {
     "Every asset is in a train or a test split. The backgrounds follow BG-20K's own split, 15,000 train and 5,000 test. MAGICK has none, so we drew 10% of the foregrounds of each subject for the test split, which leaves 7,727 train and 859 test. The fixed set is made from the test split alone, so a network trained on the train split has seen none of its assets. The split separates images, not prompts: about one in six test foregrounds shares its MAGICK prompt with a train one.",
   streams:
     "Each sequence has 80 frames of 1024 by 1024 pixels and one to five objects. Its streams are the all-in-focus frames, the bokeh at strength 16, the disparity, the alpha masks, and the optical flow and occlusion masks in both directions. The layers are left out for their size, and the fixed set takes 79 GB. Stage B can write the layers again from the recorded seeds and settings.",
-  release:
-    "The foregrounds, the disparity maps and the sequences are for non-commercial use only. The library and the fixed set are on Hugging Face.",
+  release: `${NONCOMMERCIAL} The library and the fixed set are on Hugging Face.`,
 } as const;
 
 /** The line above the citation. */

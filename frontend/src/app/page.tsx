@@ -489,19 +489,92 @@ function Citation() {
   );
 }
 
+/** The footer sets the title's name and the rest of it under it, as the hero does. */
+const [FOOTER_NAME, ...FOOTER_REST] = TITLE.split(": ");
+const FOOTER_TAGLINE = FOOTER_REST.join(": ");
+
+/** A footer link is plain text, with room round it for a finger where the pointer is coarse. */
+const FOOTER_LINK =
+  "text-foreground focus-visible:ring-ring -mx-1 inline-block rounded-sm px-1 py-1.5 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-hidden pointer-coarse:py-3";
+
+/**
+ * A link of the footer, the hero's rule for an address in plain text: Demo stays in the tab,
+ * the others open a new one. A link with no address yet (`href: null` in `LINKS`) is a muted
+ * entry with a "Soon" tag, `aria-disabled` and out of the tab order, not a link.
+ */
+function FooterLink({ entry }: { entry: (typeof LINKS)[number] }) {
+  if (entry.href === null) {
+    return (
+      <span
+        role="link"
+        aria-disabled="true"
+        className="text-muted-foreground inline-flex cursor-default items-center gap-2 py-1.5 select-none pointer-coarse:py-3"
+      >
+        {entry.label}
+        <span
+          aria-hidden
+          className="bg-muted rounded-full px-2 py-1 text-xs leading-none"
+        >
+          Soon
+        </span>
+      </span>
+    );
+  }
+  if (entry.href.startsWith("/")) {
+    return (
+      <Link href={entry.href} className={FOOTER_LINK}>
+        {entry.label}
+      </Link>
+    );
+  }
+  return (
+    <a
+      href={entry.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={FOOTER_LINK}
+    >
+      {entry.label}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
 function Footer() {
   return (
     <footer className="border-border border-t">
-      <p className="text-muted-foreground mx-auto max-w-[68rem] px-6 py-8 text-center text-sm text-balance">
-        {AFFILIATIONS.map((a) => `${a.name} (${a.place})`).join("; ")}.{" "}
-        {DATASET.noncommercial}{" "}
-        <Link
-          href="/demo"
-          className="text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-hidden"
-        >
-          Try the demo
-        </Link>
-      </p>
+      <div className={cn(WIDE, "py-10 sm:py-12")}>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-baseline lg:justify-between lg:gap-8">
+          <div>
+            <p className="font-display text-2xl leading-none tracking-[-0.01em]">
+              {FOOTER_NAME}
+            </p>
+            <p className="text-muted-foreground mt-3 text-sm text-balance">
+              <NoBreakHyphens text={FOOTER_TAGLINE} />
+            </p>
+          </div>
+          <ul
+            aria-label="Project links"
+            className="flex flex-wrap gap-x-6 text-sm"
+          >
+            {LINKS.map((entry) => (
+              <li key={entry.id}>
+                <FooterLink entry={entry} />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="border-border text-muted-foreground mt-8 flex flex-col gap-3 border-t pt-6 text-xs lg:flex-row lg:justify-between lg:gap-8">
+          <ul className="flex flex-wrap gap-x-6">
+            {AFFILIATIONS.map((affiliation) => (
+              <li key={affiliation.name}>
+                {affiliation.name} ({affiliation.place})
+              </li>
+            ))}
+          </ul>
+          <p>{DATASET.noncommercial}</p>
+        </div>
+      </div>
     </footer>
   );
 }

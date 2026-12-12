@@ -279,6 +279,139 @@ test("opens every external link in a new tab, and the demo in the same one", asy
   await expect(page).toHaveURL(/\/$/);
 });
 
+/**
+ * The footer closes the page: the project's name and what it does, the hero's links, the
+ * affiliations and the license note, under the page's one `contentinfo` landmark.
+ */
+test.describe("the footer", () => {
+  const LICENSE =
+    "The foregrounds, the disparity maps and the sequences are for non-commercial use only.";
+
+  test("is the page's contentinfo landmark and comes after the main content", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.getByRole("contentinfo")).toHaveCount(1);
+    await expect(page.locator("main + footer")).toHaveCount(1);
+    await expect(page.getByRole("main").getByRole("contentinfo")).toHaveCount(
+      0,
+    );
+  });
+
+  test("names the project in the heading face, with what it does in the title's own words", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    const [name, ...rest] = TITLE.split(": ");
+    const heading = footer.getByText(name, { exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveCSS("font-family", /newsreader/i);
+    await expect(
+      footer.getByText(rest.join(": "), { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("repeats the hero's links, in the hero's order and with its addresses", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    const main = page.getByRole("main");
+    const links = footer.getByRole("list", { name: "Project links" });
+    await expect(links.getByRole("listitem")).toHaveText(
+      LINKS.map(({ label, href }) =>
+        href === null
+          ? `${label}Soon`
+          : href.startsWith("/")
+            ? label
+            : `${label} (opens in a new tab)`,
+      ),
+    );
+    for (const { label, href } of LINKS) {
+      if (href === null) continue;
+      const link = links.getByRole("link", { name: named(label) });
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute("href", href);
+      await expect(
+        main.getByRole("link", { name: named(label) }).first(),
+      ).toHaveAttribute("href", href);
+      if (href.startsWith("http")) {
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", /noopener/);
+        await expect(link).toHaveAttribute("rel", /noreferrer/);
+        await expect(link).toHaveAccessibleName(
+          `${label} (opens in a new tab)`,
+        );
+      } else {
+        await expect(link).not.toHaveAttribute("target", /.+/);
+        await expect(link).toHaveAccessibleName(label);
+      }
+    }
+  });
+
+  test("keeps a link with no address as a muted entry that is not a link", async ({
+    page,
+  }) => {
+    const soon = LINKS.filter(({ href }) => href === null);
+    test.skip(soon.length === 0, "every link has an address");
+    await page.goto("/");
+    const links = page
+      .getByRole("contentinfo")
+      .getByRole("list", { name: "Project links" });
+    for (const { label } of soon) {
+      const entry = links.getByRole("link", { name: label, exact: true });
+      await expect(entry).toHaveAttribute("aria-disabled", "true");
+      await expect(entry).not.toHaveAttribute("href", /.*/);
+      await expect(entry).not.toHaveAttribute("tabindex", /.*/);
+      await expect(entry).toHaveCSS("color", "rgb(102, 102, 102)");
+      expect(
+        await entry.evaluate((element) => {
+          (element as HTMLElement).focus();
+          return document.activeElement === element;
+        }),
+      ).toBe(false);
+    }
+  });
+
+  test("lists both affiliations and the license note the Dataset section gives", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    for (const affiliation of AFFILIATIONS) {
+      await expect(
+        footer.getByText(`${affiliation.name} (${affiliation.place})`),
+      ).toBeVisible();
+    }
+    // Only the foregrounds, the disparity maps and the sequences are non-commercial: the
+    // BG-20K backgrounds are not named, and no code license is claimed.
+    await expect(footer.getByText(LICENSE, { exact: true })).toBeVisible();
+    await expect(footer).not.toContainText(/BG-20K|assets|code is/i);
+    await expect(
+      page.getByRole("region", { name: "Dataset" }).getByText(LICENSE),
+    ).toBeVisible();
+  });
+
+  test("fits a 390 px screen without scrolling sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    await footer.scrollIntoViewIfNeeded();
+    const width = await page.evaluate(
+      () => document.documentElement.getBoundingClientRect().width,
+    );
+    const overflowing = await footer.evaluate(
+      (element, limit) =>
+        [...element.querySelectorAll("*")].filter(
+          (child) => child.getBoundingClientRect().right > limit + 0.5,
+        ).length,
+      width,
+    );
+    expect(overflowing).toBe(0);
+  });
+});
+
 test("opens the demo from the first screen and comes back", async ({
   page,
 }) => {
@@ -1379,6 +1512,7 @@ test.describe("the compare frame's zoom", () => {
       "summary",
       '.overflow-x-auto[tabindex="0"]',
       '[class*="group/action"]',
+      "footer a",
       '[role="radio"][aria-checked="true"]',
       '[role="slider"]',
     ];
