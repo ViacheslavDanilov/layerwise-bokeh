@@ -142,8 +142,10 @@ JSON-LD dataset description.
 Headings on `/` use Newsreader through the `font-display` utility (`--font-display` in
 `globals.css`). `src/app/page.tsx` loads the Latin file of `@fontsource-variable/newsreader` with
 `next/font/local`, and nothing else does, so the demo never loads the face and the home page
-preloads it (a heading that swapped from a stand-in serif visibly jumped on every reload). Geist Sans is the only other family: there
-is no monospaced face, numbers that must not jump use `tabular-nums`.
+preloads it (a heading that swapped from a stand-in serif visibly jumped on every reload). Geist
+Sans is the only other family, loaded the same way in `layout.tsx` from the `geist` package's file
+with `display: block`, since the package's own `GeistSans` swaps and the page rewrapped when it
+arrived. There is no monospaced face, numbers that must not jump use `tabular-nums`.
 `DESIGN.md`, **Project page**, says where it is used.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.

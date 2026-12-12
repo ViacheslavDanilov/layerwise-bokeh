@@ -2,7 +2,7 @@
 
 The demo uses a light monochrome interface so the video streams carry the color.
 This is the subset of the Vercel reference used by `globals.css` and `layout.tsx`.
-The frontend defines the semantic tokens and loads Geist through the `geist` package.
+The frontend defines the semantic tokens and loads Geist from the `geist` package's font file.
 
 ## Tokens: Colors
 
@@ -24,7 +24,9 @@ demo extension. Color in the depth, alpha, and flow legends represents data.
 
 The site uses two families and no more: Geist Sans carries all text, identifiers, counters and
 metadata, and Newsreader carries the project page's title, subtitle, section names and dataset
-numbers. `layout.tsx` loads Geist Sans and exposes its font variable.
+numbers. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`
+so the text waits for the file instead of showing in a stand-in and rewrapping, and exposes its
+font variable.
 
 ### Geist Sans
 
