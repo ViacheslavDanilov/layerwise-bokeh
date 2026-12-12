@@ -375,7 +375,7 @@ export const COMPARISON = {
     {
       input: "Input: our layers",
       rows: [
-        { method: "LayerWise (ours)", values: [45.8, 39.1], ours: true },
+        { method: "LayerWise", values: [45.8, 39.1], ours: true },
         { method: "Dr.Bokeh", values: [39.5, 31.2], ours: false },
       ],
     },
@@ -412,7 +412,7 @@ export const SPEED = {
     {
       input: "On a GPU, our layers",
       rows: [
-        { method: "LayerWise (ours)", values: [3.7, 4.9, 11.7], ours: true },
+        { method: "LayerWise", values: [3.7, 4.9, 11.7], ours: true },
         { method: "MPIB's ray tracer", values: [114, 373, 1400], ours: false },
         { method: "Dr.Bokeh", values: [492, 2130, 8450], ours: false },
       ],
@@ -427,9 +427,7 @@ export const SPEED = {
     },
     {
       input: "On a CPU, 8 threads",
-      rows: [
-        { method: "LayerWise (ours)", values: [20.8, 118, 939], ours: true },
-      ],
+      rows: [{ method: "LayerWise", values: [20.8, 118, 939], ours: true }],
     },
   ],
   caption:
@@ -443,7 +441,8 @@ export const SPEED = {
 export const DATASET = {
   intro:
     "LayerWise releases an asset library and a fixed set of sequences made from it. The library holds the foregrounds, generated objects with alpha mattes from MAGICK, and the background photographs from BG-20K, each with its disparity map. The fixed set has one bokeh strength and one length, so the library comes with Stage B, our code, which composes new sequences from it with a seed, a strength and a length of your choice.",
-  noncommercial: "The dataset is for non-commercial use only.",
+  noncommercial:
+    "The released assets and sequences are for non-commercial use only.",
   facts: [
     { value: "8,586", label: "foregrounds with alpha mattes" },
     { value: "20,000", label: "background photographs" },
@@ -460,7 +459,7 @@ export const DATASET = {
 
 /** The line above the citation. */
 export const CITATION_INTRO =
-  "If you use the dataset or the code, please cite this entry.";
+  "If you use the pipeline, the code or the data, please cite this entry.";
 
 /** The citation. Edit here when the paper has its own entry. */
 export const CITATION = `@misc{danilov2026layerwise,
