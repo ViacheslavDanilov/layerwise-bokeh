@@ -893,6 +893,43 @@ test("copies the BibTeX from a button that shows it was copied", async ({
   }
 });
 
+test("prints the name and the address in the BibTeX, and sets the lead-in left aligned", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const entry = page.locator("pre", { hasText: "@misc{" });
+  await entry.scrollIntoViewIfNeeded();
+  // BibTeX lowercases a bare title, so the name is braced; no common style prints `url`, and
+  // the styles that do would print the address twice beside `howpublished`.
+  await expect(entry).toContainText("title        = {{LayerWise}: ");
+  await expect(entry).toContainText(
+    "howpublished = {\\url{https://github.com/ViacheslavDanilov/layerwise-bokeh}}",
+  );
+  expect(await entry.innerText()).not.toMatch(/^\s*url\s*=/m);
+  await expect(
+    page.getByRole("region", { name: "Cite" }).locator("p").first(),
+  ).not.toHaveCSS("text-align", "justify");
+});
+
+test("explains BokehMe scatter under both tables, and keeps 'on the Fly' on one line", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const note = "BokehMe scatter is BokehMe's classical renderer alone.";
+  await expect(page.locator("caption", { hasText: note })).toHaveCount(2);
+  await expect(page.locator("h1")).toContainText(
+    "on\u00a0the\u00a0Fly for Depth-Aware",
+  );
+});
+
+test("gives the share card's image a description", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute(
+    "content",
+    /Four glass layers/,
+  );
+});
+
 test("sets the body text justified and hyphenated", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

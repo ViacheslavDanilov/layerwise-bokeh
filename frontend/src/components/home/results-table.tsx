@@ -23,7 +23,8 @@ type Props = {
 /**
  * A results table: methods down, one numeric column per measure, rows grouped by what the
  * method is given. Our row is bold and carries a small dot, never a color, so the mark
- * survives a grayscale print and a screen reader hears it in the name ("ours").
+ * survives a grayscale print. The row is named for the project, so a screen reader needs no
+ * extra mark.
  */
 export function ResultsTable({
   label,

@@ -43,7 +43,12 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "LayerWise",
     description: DESCRIPTION,
-    images: ["/og.jpg"],
+    images: [
+      {
+        url: "/og.jpg",
+        alt: "Four glass layers in depth: a face, sharp on the first and blurring farther back",
+      },
+    ],
   },
 };
 
