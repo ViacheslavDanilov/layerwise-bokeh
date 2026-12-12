@@ -1629,11 +1629,11 @@ test.describe("the compare frame's zoom", () => {
 
     await compare
       .getByRole("radiogroup", { name: "Sequence" })
-      .getByRole("radio", { name: "Garden" })
+      .getByRole("radio", { name: "Street" })
       .click();
     await expect(compare.locator("video").first()).toHaveAttribute(
       "src",
-      /garden-allinfocus\.mp4$/,
+      /street-allinfocus\.mp4$/,
     );
     expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
     await expect(zoomChip(page)).toHaveText("");
@@ -2464,7 +2464,9 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   page.on("request", (request) => {
     const match = request
       .url()
-      .match(/\/media\/(night|garden|blossom)-(?:allinfocus|bokeh)\.mp4/);
+      .match(
+        /\/media\/(night|street|canopy|skyline|blossom)-(?:allinfocus|bokeh)\.mp4/,
+      );
     if (match) requests.push(match[1]);
   });
   await page.goto("/");
@@ -2478,7 +2480,7 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   ).toBeChecked();
   // Only the chosen tab is a tab stop.
   expect(await tabs.evaluateAll((all) => all.map((el) => el.tabIndex))).toEqual(
-    [0, -1, -1],
+    [0, -1, -1, -1, -1],
   );
   await expect.poll(() => requests.includes("night")).toBe(true);
   expect(requests.filter((name) => name !== "night")).toEqual([]);
@@ -2490,11 +2492,11 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
 
   // The keyboard works the tabs as a radio group: the arrow on the chosen one chooses the next.
   // The video remounts on the new clip.
-  const garden = picker.getByRole("radio", { name: "Garden" });
+  const street = picker.getByRole("radio", { name: "Street" });
   await picker.getByRole("radio", { name: COMPARE_CLIPS[0].label }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(garden).toBeChecked();
-  await expect(garden).toBeFocused();
+  await expect(street).toBeChecked();
+  await expect(street).toBeFocused();
   await expect(
     picker.getByRole("radio", { name: COMPARE_CLIPS[0].label }),
   ).not.toBeChecked();
@@ -2502,13 +2504,15 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   await expect(videos).toHaveCount(2);
   await expect(videos.first()).toHaveAttribute(
     "src",
-    /garden-allinfocus\.mp4$/,
+    /street-allinfocus\.mp4$/,
   );
-  await expect(videos.last()).toHaveAttribute("src", /garden-bokeh\.mp4$/);
-  await expect.poll(() => requests.includes("garden")).toBe(true);
+  await expect(videos.last()).toHaveAttribute("src", /street-bokeh\.mp4$/);
+  await expect.poll(() => requests.includes("street")).toBe(true);
   // One divider, back in the middle, and the clip that was not chosen was never asked for.
   await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
-  expect(requests).not.toContain("blossom");
+  for (const other of ["canopy", "skyline", "blossom"]) {
+    expect(requests).not.toContain(other);
+  }
 
   await picker.getByRole("radio", { name: "Blossom" }).click();
   await expect(videos.first()).toHaveAttribute(
@@ -2667,6 +2671,12 @@ for (const { name, width, laidOut } of [
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.x).toBeGreaterThanOrEqual(pill.x);
         expect(box.x + box.width).toBeLessThanOrEqual(pill.x + pill.width);
+        // The label is inside its option too, not running over the pill behind it.
+        const label = (await radio
+          .locator(":scope > span:last-child")
+          .boundingBox())!;
+        expect(label.x).toBeGreaterThanOrEqual(box.x);
+        expect(label.x + label.width).toBeLessThanOrEqual(box.x + box.width);
       }
       const radius = await group.evaluate((element) =>
         parseFloat(getComputedStyle(element).borderTopLeftRadius),
@@ -2964,12 +2974,12 @@ test("stops both compare clips on the same frame, however long they played", asy
   await expectOneFrame();
 
   // Another clip, chosen with the picker, stops on one frame as well.
-  const garden = compare.getByRole("radio", { name: "Garden" });
-  await garden.scrollIntoViewIfNeeded();
-  await garden.click();
+  const street = compare.getByRole("radio", { name: "Street" });
+  await street.scrollIntoViewIfNeeded();
+  await street.click();
   await expect(videos.first()).toHaveAttribute(
     "src",
-    /garden-allinfocus\.mp4$/,
+    /street-allinfocus\.mp4$/,
   );
   await expect(videos.first()).toHaveJSProperty("paused", false);
   // The clock has frames to show; a slow runner takes a while to fetch the file. The follower

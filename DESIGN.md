@@ -380,15 +380,16 @@ framer-motion with a layout id of its own for each row. The chosen option draws 
 server render already has it and the pill is the same before the motion chunk arrives and
 without script. With reduced motion it moves at once. The motion library is loaded after the
 page, as the navigation loads it, so the Demo's first load does not carry it. An option is 44px
-tall and at least 56px wide, with 16px of padding at its sides and 20px from 640px up, so each
-row is 50px tall with its padding and border, and both fit a 360px screen with the five
-strengths. The keyboard works a row as a radio group: the chosen option is the one tab
+tall and at least 56px wide, with 4px of padding at its sides and 12px text, and from 640px up
+20px of padding and 14px text, so each row is 50px tall with its padding and border. Both rows
+fit a 360px screen with the five sequences and the five strengths, the longest label,
+"Fireworks", inside its option. The keyboard works a row as a radio group: the chosen option is the one tab
 stop, the arrows move to the next or previous option and choose it, wrapping round, and Home
 and End go to the ends.
 
-The first row chooses the sequence, Fireworks, Garden and Blossom. A choice remounts the video
+The first row chooses the sequence, Fireworks, Street, Canopy, Skyline and Blossom. A choice remounts the video
 on the other clip, so only the chosen clip is fetched and the divider is back at the middle.
-The three sequences are 2048 pixels square, 80 frames at 24 per second; their posters are 1024.
+The five sequences are 2048 pixels square, 80 frames at 24 per second; their posters are 1024.
 
 The second row chooses how strong the bokeh is: 4, 8, 16, 24 or 32, opening on 16. A choice keeps
 the video: it does not remount, the divider stays, and the time and the play or pause state
