@@ -130,12 +130,15 @@ paper has an address), the footer as a muted entry with the same tag, and the JS
 out. Giving it a URL turns it into a normal button and a normal footer link with no other edit.
 
 The hero contains the title, authors, affiliations, and link buttons. The Abstract follows
-directly below and includes the film. The footer (`Footer` in `src/app/page.tsx`) holds the
-name and the title's subtitle, the same links as plain text, the affiliations and the license
-note. The note is `DATASET.noncommercial`, the sentence the Dataset section's last paragraph
-(`DATASET.release`) is built from, so the two cannot disagree; the BG-20K backgrounds are not
-named in it. `DESIGN.md`, **Footer**, says how it looks. `SUMMARY` supplies the Home metadata description and the
-JSON-LD dataset description.
+directly below and includes the film. The footer (`Footer` in `src/app/page.tsx`, drawn by
+`WordmarkFooter`) holds the name with the title's subtitle, a Project column that jumps to six
+sections by `#id`, a Resources column of the hero's links, the copyright line and the name again,
+large and faded, as decoration. The affiliations stay in the hero and the license sentence in the
+Dataset section: `DATASET.noncommercial` is that sentence, and `DATASET.release`, the section's
+last paragraph, starts with it, so the two cannot disagree; the BG-20K backgrounds are not named
+in it. A `Section` puts its `id` on the `section` element, which is what the footer's `#` links
+reach, so renaming one needs the same edit in `FOOTER_COLUMNS`. `DESIGN.md`, **Footer**, says how
+it looks. `SUMMARY` supplies the Home metadata description and the JSON-LD dataset description.
 
 Headings on `/` use Newsreader through the `font-display` utility (`--font-display` in
 `globals.css`). `src/app/page.tsx` loads the Latin file of `@fontsource-variable/newsreader` with
@@ -201,6 +204,13 @@ not its title card, so the Play button does not sit on the title.
   `compare-slider.tsx` holds the divider's pieces, `useDivider`, `Divider` and `FrameLabels`.
 - `use-playback-gate.ts`: when a clip may load and play (near the viewport, after the window
   has loaded, and under reduced motion only when asked), for the compare video.
+- `wordmark-footer.tsx`: the footer, adapted from 21st.dev's wordmark footer, here and not in
+  `components/ui/` because it belongs to this page, as the rest of the folder does. A server
+  component: its link columns are plain lists on every width, with no fold and no script. The
+  big name is sized by container query units from `WORDMARK_EM`, the ink width of "LayerWise" in
+  em, so another name, weight or tracking needs the number measured again; the footer's tests
+  check that the name fits its box at six widths. It is hidden in forced colors, where a gradient
+  clipped to text does not draw.
 
 Body text on the page is justified and hyphenated (`BODY` in `src/app/page.tsx`). The hero,
 the section titles and the one-line hints are centered. A link of the page is a `LinkButton`,

@@ -225,7 +225,9 @@ exposes it as `--font-display`, which makes the `font-display` utility.
   centered, with tracking of `-0.01em`, 24px of space under it and 64px above it, 80px from
   640px up, unless it follows the section's lead-in directly, as Image quality does.
 - The four dataset numbers are serif at 44 to 60px.
-- The footer's name, LayerWise, is serif at 24px, regular weight, and not a heading.
+- The footer's name, LayerWise, is serif at 24px, regular weight, and not a heading. The same
+  name is set again at the foot of the page, as wide as the container, as decoration (see
+  **Footer**).
 - Everything else stays Geist: body text, captions, buttons, tables and the BibTeX. A serif
   heading is regular weight, never bold.
 
@@ -253,34 +255,53 @@ exposes it as `--font-display`, which makes the `font-display` utility.
 An external link, the hero's Paper button once it has an address and its Code and Dataset
 buttons, and the footer's links of the same names, opens in a new tab with
 `rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new tab)" in its name.
-The Demo button and the footer's Demo are internal links and stay in the same tab.
+The Demo button and the footer's Demo are internal links and stay in the same tab, as do the
+footer's `#` links to the sections.
 
 ### Footer
 
-The footer closes the page at `/`; the demo has none. It sits under a Hairline rule across the
-whole width, in the 68rem container with 24px of padding at the sides and 40px above and
-below, 48px from 640px up. It is quiet type on the canvas: no card, no fill, no motion.
+The footer closes the page at `/`; the demo has none. It is the last block of the page's
+rhythm: it opens with a Hairline across the 68rem container, as each section does, so its edges
+are the sections' edges, and it has no card, no fill and no motion. The Hairline has 48px of
+space under it, 64px from 640px up.
 
-- **Top row.** At the left the name, LayerWise, in Newsreader at 24px with the title's
-  subtitle under it in 14px Stone, the page's own words and not a new claim. The subtitle is
-  one line where it fits and wraps into two balanced lines at 390px. At the right, from
-  1024px up, the links Demo, Paper, Code and Dataset, the hero's order and targets, in 14px
-  Obsidian, 24px apart, aligned to the name's baseline. Below 1024px they stack under the
-  subtitle.
-- **Bottom row.** A Hairline rule across the container, 32px under the top row, then 12px
-  Stone text 24px under it: the affiliations, each printed as the hero prints it, "Huawei
-  (Nice, France)", and the license note, "The foregrounds, the disparity maps and the
-  sequences are for non-commercial use only." It is the sentence that ends the Dataset
-  section's last paragraph (`DATASET.noncommercial`), so the two cannot differ. It does not
-  name the BG-20K backgrounds, and no line gives the code's license. From 1024px up the
-  affiliations are at the left and the note at the right of one row; below it they stack 12px
-  apart.
-- **Links.** Plain text, underlined on hover only, with the 2px Obsidian focus ring that the
-  other Home controls use and `focus-visible:outline-hidden`, so forced colors draw an outline.
-  A link is 32px tall by its padding, 44px where the pointer is coarse. An address-less link,
-  Paper until the paper has one, is Stone with the hero's "Soon" tag, `role="link"` and
-  `aria-disabled="true"`, with no address and not in the tab order. Giving it an address in
-  `site.ts` makes it a normal link with no other edit.
+- **Name and line.** The name, LayerWise, in Newsreader at 24px, regular weight and not a
+  heading, with the title's subtitle under it in 14px Stone, the page's own words and not a new
+  claim, in two balanced lines about 20rem wide. From 768px up it holds the left five of twelve
+  columns and the links the right six; below that it sits above the links.
+- **Link columns.** Two, side by side at every width, each with its title in Geist at 14px,
+  medium weight, Obsidian, and its links under it in 14px Stone, which turn Obsidian and gain an
+  underline on hover. **Project** jumps to Pipeline, Streams, Compare, Results, Dataset and Cite
+  by `#id`, in the same tab (the Abstract and the layer-wise bokeh explanation are left out; each
+  `Section` carries its id on the `section` itself). **Resources** is the hero's links, Demo,
+  Paper, Code and Dataset, in its order and with its targets, external ones in a new tab with the
+  hidden "(opens in a new tab)". Dataset is in both: the first goes to the section, the second
+  to Hugging Face. A link with no address, Paper until the paper has one, is Stone with the hero's
+  "Soon" tag, `role="link"` and `aria-disabled="true"`, described by that tag, with no
+  address and not in the tab order; giving it an address in `site.ts` makes it a normal link
+  with no other edit.
+- **Phones.** The columns stay plain and side by side down to 360px: ten short links fit in two
+  columns. Folding each into a disclosure with a plus was tried: it saves about 110px, puts every
+  link behind a tap, hides the "Soon" entry, and an opened column is a tinted block, which the
+  page's no-fill rule does not have. Where the pointer is coarse a link is 44px tall, and a mouse
+  gets 32px.
+- **Copyright line.** "© 2026 LayerWise" in 14px Stone under the columns, with tabular figures.
+  The footer has no status line, no email and no credit link.
+- **The big name.** LayerWise again, in Newsreader at regular weight with the optical-size axis
+  on automatic, the hero's cut, at -0.03em tracking and line height 1. Its size is set from the
+  container's width in container query units, so the word's ink meets both edges of the content
+  at every width from 360 to 1920px (1040px wide from 1088px up); `WORDMARK_EM` in
+  `wordmark-footer.tsx` is the word's ink width in em and needs measuring again for another name,
+  weight or tracking. A gradient of Obsidian at 22% at the top fading to nothing at 95% of the
+  height is drawn through the letters with `background-clip: text`, so on the canvas the capitals
+  read as light gray and the baseline almost vanishes. It is decoration: `aria-hidden`, no pointer events,
+  not selectable, never animated. In forced colors it is hidden, because a clipped gradient there
+  draws as a solid block or not at all. The page ends under it.
+- **Not in the footer.** The affiliations are in the hero and the license sentence is in the
+  Dataset section (`DATASET.noncommercial`, which `DATASET.release` starts with), so the footer
+  repeats neither.
+- **Focus.** A link takes the 2px Obsidian ring the other Home controls use and
+  `focus-visible:outline-hidden`, so forced colors draw an outline.
 
 ### Justified text
 
