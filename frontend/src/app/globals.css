@@ -48,9 +48,9 @@
  */
 @theme inline {
   --font-sans: var(--font-geist-sans);
-  /* Headings on the project page only (DESIGN.md, Project page). The faces load from the
-     page's own imports, so the demo never requests them. */
-  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  /* Headings on the project page only (DESIGN.md, Project page). `--font-newsreader` is set by
+     the page's own `next/font`, so the demo never requests the face. */
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

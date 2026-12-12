@@ -140,8 +140,9 @@ directly below and includes the film. `SUMMARY` supplies the Home metadata descr
 JSON-LD dataset description.
 
 Headings on `/` use Newsreader through the `font-display` utility (`--font-display` in
-`globals.css`). `src/app/page.tsx` imports `@fontsource-variable/newsreader/opsz.css`, and
-nothing else does, so the demo never loads the face. Geist Sans is the only other family: there
+`globals.css`). `src/app/page.tsx` loads the Latin file of `@fontsource-variable/newsreader` with
+`next/font/local`, and nothing else does, so the demo never loads the face and the home page
+preloads it (a heading that swapped from a stand-in serif visibly jumped on every reload). Geist Sans is the only other family: there
 is no monospaced face, numbers that must not jump use `tabular-nums`.
 `DESIGN.md`, **Project page**, says where it is used.
 

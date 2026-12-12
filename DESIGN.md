@@ -202,10 +202,12 @@ monochrome text. What is added is below, and none of it reaches the demo.
 ### Serif headings
 
 Headings on the project page use Newsreader, regular weight, with its optical-size axis,
-self-hosted from `@fontsource-variable/newsreader` (family "Newsreader Variable").
-`src/app/page.tsx` imports it and no other file does, so the demo never requests the face. The
-subtitle under the title is Newsreader too. `globals.css` exposes it
-as `--font-display`, which makes the `font-display` utility.
+self-hosted from `@fontsource-variable/newsreader`: its Latin file with the optical-size axis,
+loaded by `next/font/local` in `src/app/page.tsx` and nowhere else, so the demo never requests
+the face. The file is preloaded and the headings wait for it (`font-display: block`) instead
+of showing in a stand-in serif and changing shape when it arrives; a fallback sized to match
+keeps the layout from moving. The subtitle under the title is Newsreader too. `globals.css`
+exposes it as `--font-display`, which makes the `font-display` utility.
 
 - The `h1` sets the project's name in roman at 56px, 88px from 640px up, and the rest of the
   title under it in roman at 22px, 28px from 640px up.

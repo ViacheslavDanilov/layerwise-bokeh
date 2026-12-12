@@ -1,7 +1,7 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import "@fontsource-variable/newsreader/opsz.css";
+import localFont from "next/font/local";
 import { CitationBlock } from "@/components/home/citation-block";
 import { ICONS } from "@/components/site-icons";
 import { CompareClips } from "@/components/home/compare-clips";
@@ -37,6 +37,22 @@ import {
 } from "@/content/site";
 import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
+
+/*
+ * Newsreader, the headings' serif, from `@fontsource-variable/newsreader`: the Latin subset with
+ * the optical-size axis. `next/font` preloads the file on this page and only here, so the
+ * demo never requests it. The headings stay hidden until the face is there, which a preload
+ * makes a few milliseconds, instead of showing in a serif that is then swapped for another;
+ * the fallback face is sized to match, so the layout does not move either way.
+ */
+const newsreader = localFont({
+  src: "../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2",
+  variable: "--font-newsreader",
+  weight: "200 800",
+  display: "block",
+  adjustFontFallback: "Times New Roman",
+  fallback: ["Georgia", "Times New Roman", "serif"],
+});
 
 export const metadata: Metadata = {
   title: "LayerWise",
@@ -529,7 +545,7 @@ const STRUCTURED_DATA = {
 export default function HomePage() {
   return (
     <ViewerProvider>
-      <div className="flex flex-1 flex-col">
+      <div className={cn(newsreader.variable, "flex flex-1 flex-col")}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}

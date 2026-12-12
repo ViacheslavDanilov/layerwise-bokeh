@@ -169,6 +169,36 @@ test("centers the film and caps its width at 736 pixels at 1440 by 900", async (
 const named = (label: string) =>
   new RegExp(`^${label}( \\(opens in a new tab\\))?$`);
 
+test("preloads the heading font on the home page only, so the headings do not swap", async ({
+  page,
+}) => {
+  const preloaded = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('link[rel="preload"][as="font"]')].map(
+        (link) => link.getAttribute("href")!,
+      ),
+    );
+  await page.goto("/");
+  expect(
+    (await preloaded()).filter((href) => /newsreader/i.test(href)),
+  ).toHaveLength(1);
+  // The headings are set in it, and it is there before the page settles.
+  await expect(page.locator("h1")).toHaveCSS("font-family", /newsreader/i);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.fonts].some(
+          (face) => /newsreader/i.test(face.family) && face.status === "loaded",
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.goto("/demo");
+  expect(
+    (await preloaded()).filter((href) => /newsreader/i.test(href)),
+  ).toHaveLength(0);
+});
+
 test("links only to what exists", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
@@ -881,7 +911,7 @@ test("sets the subsection titles in the display face, a step below the section t
     const titles = page.getByRole("heading", { level: 3 });
     await expect(titles).toHaveText(["Image quality", "Speed"]);
     for (const title of await titles.all()) {
-      await expect(title).toHaveCSS("font-family", /^"Newsreader Variable"/);
+      await expect(title).toHaveCSS("font-family", /^newsreader/i);
       await expect(title).toHaveCSS("font-size", size);
       await expect(title).toHaveCSS("font-weight", "400");
     }
@@ -912,10 +942,12 @@ test("sets every text in Newsreader or Geist, the BibTeX included", async ({
     ...new Set(
       Array.from(document.body.querySelectorAll("*"))
         .filter((element) => element.textContent?.trim())
-        .map((element) => getComputedStyle(element).fontFamily.split(",")[0]),
+        .map((element) =>
+          getComputedStyle(element).fontFamily.split(",")[0].toLowerCase(),
+        ),
     ),
   ]);
-  expect(families.sort()).toEqual(['"Newsreader Variable"', "GeistSans"]);
+  expect(families.sort()).toEqual(["geistsans", "newsreader"]);
 });
 
 /** The compare video's divider, the page's one before and after slider. */
