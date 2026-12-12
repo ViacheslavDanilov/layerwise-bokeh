@@ -2323,6 +2323,32 @@ test("caps the width and height of each pipeline figure at 1440 by 900", async (
   }
 });
 
+test("serves each stream as one 2048-pixel WebP named for the stream", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const names = [
+    "all-in-focus",
+    "bokeh",
+    "disparity",
+    "alpha",
+    "optical-flow",
+    "occlusion",
+  ];
+  const region = page.getByRole("region", { name: "Streams", exact: true });
+  for (const name of names) {
+    const image = region.locator(`img[src="/media/${name}.webp"]`);
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveCount(1);
+    await expect
+      .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBe(2048);
+    expect(
+      await image.evaluate((el: HTMLImageElement) => el.naturalHeight),
+    ).toBe(2048);
+  }
+});
+
 test("pages through the pipeline figures exposed on the page", async ({
   page,
 }) => {
@@ -2395,7 +2421,7 @@ test("opens a stream full size, zooms and pages, and closes back onto its pictur
   // The large file opens, and the arrow keys page through the six streams.
   await expect(
     viewer.getByRole("img", { name: /All in focus/ }),
-  ).toHaveAttribute("src", "/media/allinfocus-full.webp");
+  ).toHaveAttribute("src", "/media/all-in-focus.webp");
   await expect(viewer.getByText("1 / 6")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(viewer.getByText("2 / 6")).toBeVisible();
@@ -2424,8 +2450,10 @@ test("opens a stream full size, zooms and pages, and closes back onto its pictur
   await expect(zoom).toHaveText("2×");
   await page.keyboard.press("-");
   await expect(zoom).toHaveText("1×");
+  // A double click goes to the picture's own pixels, or 3x the whole picture if that is more:
+  // the 2048-pixel file in this window is more, so it is 3.x.
   await page.mouse.dblclick(720, 420);
-  await expect(zoom).toHaveText("3×");
+  await expect(zoom).toHaveText(/^[3-9](\.\d)?×$/);
   await page.mouse.dblclick(720, 420);
   await expect(zoom).toHaveText("1×");
 

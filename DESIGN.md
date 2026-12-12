@@ -279,9 +279,10 @@ so ("Tap a figure to open it and zoom in."). The viewer's caption under the pict
 long description stays the image's alt text) and never takes more than a quarter of the screen's
 height, so a phone's picture keeps its room.
 
-A stream is a thumbnail of a larger file: `<id>.webp` is 640 pixels
-wide for the page and `<id>-full.webp` is 1024 pixels at quality 92 for the picture viewer. The
-thumbnail is a button named "Open full size", with a small expand chip in its corner that shows
+A stream is one 2048-pixel WebP, `<id>.webp` (such as `all-in-focus.webp` and
+`optical-flow.webp`, the stream's name with hyphens), like the 2048-pixel clips of Compare. The
+page shows it at the width of its cell and the picture viewer opens the same file. The
+picture is a button named "Open full size", with a small expand chip in its corner that shows
 on hover and focus, and always on a screen that cannot hover.
 
 Color on the page is the media's own: the depth, flow and alpha streams, the videos and the
