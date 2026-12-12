@@ -865,6 +865,20 @@ test("shows a link button's change at once when motion is reduced", async ({
   await expect(fill).toHaveCSS("clip-path", /^inset\(0px/);
 });
 
+test("shows a citation that points at both the code and the dataset", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const entry = page.locator("pre", { hasText: "@misc{" });
+  await entry.scrollIntoViewIfNeeded();
+  await expect(entry).toContainText(
+    "https://github.com/ViacheslavDanilov/layerwise-bokeh",
+  );
+  await expect(entry).toContainText(
+    "https://huggingface.co/datasets/vdanilov/layerwise-bokeh",
+  );
+});
+
 test("copies the BibTeX from a button that shows it was copied", async ({
   browser,
   baseURL,
