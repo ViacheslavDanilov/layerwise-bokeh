@@ -318,7 +318,6 @@ for (const width of [1280, 390]) {
       await expect(brand).toHaveAttribute("href", "/");
       const nav = header.getByRole("navigation", { name: "Site" });
       await expect(nav.getByRole("link")).toHaveText(["Project", "Demo"]);
-      // The pill springs in when the page opens, so its boxes mean nothing until it stops.
       // Nothing of the page itself sits in the bar: no toggle, no library line.
       await expect(header).toHaveText("LayerWiseProjectDemo");
       await expect(header.getByRole("button")).toHaveCount(0);
@@ -434,6 +433,9 @@ test("shows the nav pill in the server's HTML, before any script runs", async ({
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Site" });
     await expect(nav.getByRole("link", { name: "Demo" })).toBeVisible();
+    // Visible to Playwright even at opacity 0, so the pill's own state is checked too.
+    await expect(nav).toHaveCSS("opacity", "1");
+    await expect(nav).toHaveCSS("transform", "none");
   } finally {
     await context.close();
   }
