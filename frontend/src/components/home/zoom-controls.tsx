@@ -143,7 +143,7 @@ export function ZoomControls({
           {label}
         </button>
       ) : (
-        <span aria-hidden className={cn(LEVEL, "text-primary-foreground/60")}>
+        <span aria-hidden className={LEVEL}>
           {label}
         </span>
       )}
