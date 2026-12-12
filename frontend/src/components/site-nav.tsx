@@ -13,17 +13,15 @@ const PAGES = [
 ] as const;
 
 /**
- * The site's two links, in the header the root layout renders once: a pill that scales in
- * when the page opens, with a background that slides to the current link. The links are real
+ * The site's two links, in the header the root layout renders once: a pill with a background
+ * that slides to the current link. The links are real
  * `next/link` links with `aria-current`, and the background is drawn from the path the server
  * rendered, so nothing jumps. Both labels are always on screen, so the pill is the same
  * width and in the same place on both pages. The two columns are equal for the same reason.
  * Links are 36 px tall, and 44 px where the pointer is coarse, so a touch screen keeps its
- * touch target and a mouse keeps the header low. Reduced motion drops the entrance and moves
- * the background at once.
- *
- * The entrance is CSS (`nav-enter` in `globals.css`), not motion: the pill is in the server's
- * HTML at full opacity, so it shows before the motion chunk arrives and without script.
+ * touch target and a mouse keeps the header low. Reduced motion moves the background at
+ * once. The pill has no entrance: it is in the server's HTML as it stays, so a reload shows
+ * it still, before the motion chunk arrives and without script.
  */
 export function SiteNav() {
   const pathname = usePathname();
@@ -32,7 +30,7 @@ export function SiteNav() {
     <LazyMotion features={loadFeatures} strict>
       <nav
         aria-label="Site"
-        className="nav-enter border-border bg-card grid shrink-0 grid-cols-2 rounded-full border p-1"
+        className="border-border bg-card grid shrink-0 grid-cols-2 rounded-full border p-1"
       >
         {PAGES.map(({ href, label, icon: Icon }) => {
           const current = href === pathname;
