@@ -30,7 +30,7 @@ export type FooterLink = {
   label: string;
   /**
    * `/path` stays in the tab, `#id` scrolls the page, and any other address opens a new tab.
-   * `null` is a link with no address yet: a muted entry with a "Soon" tag, not a link.
+   * `null` is an inactive link with no address yet: a muted entry with a "Soon" tag.
    */
   href: string | null;
 };
@@ -38,39 +38,47 @@ export type FooterLink = {
 export type FooterColumn = { title: string; links: FooterLink[] };
 
 /**
- * A link is plain text, 32px tall, and 44px where the pointer is coarse. Its focus is a 2px
- * ring, and `outline-hidden` leaves a transparent outline that forced colors draws.
+ * A link is plain text, 32px tall, and 44px tall and as wide as its column where the pointer
+ * is coarse. Its focus is a 2px ring, and `outline-hidden` leaves a transparent outline that
+ * forced colors draws.
  */
 const ITEM =
-  "inline-flex items-center py-1.5 text-sm pointer-coarse:min-h-11 pointer-coarse:py-0";
+  "inline-flex items-center py-1.5 text-sm pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:py-0";
 
 const LINK = cn(
   ITEM,
   "text-muted-foreground hover:text-foreground focus-visible:ring-ring -mx-1 rounded-sm px-1 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-hidden",
 );
 
-/** A link with no address yet: a screen reader hears its name, then the tag the eye sees. */
+/**
+ * A link with no address yet: a screen reader hears its name, then "Coming soon", as it does
+ * for the hero's Paper button, while the eye sees the "Soon" tag.
+ */
 function PendingLink({ label }: { label: string }) {
-  const tag = useId();
+  const note = useId();
   return (
-    <span
-      role="link"
-      aria-disabled="true"
-      aria-describedby={tag}
-      className={cn(
-        ITEM,
-        "text-muted-foreground cursor-default gap-2 select-none",
-      )}
-    >
-      {label}
+    <>
       <span
-        id={tag}
-        aria-hidden
-        className="bg-muted rounded-full px-2 py-1 text-xs leading-none"
+        role="link"
+        aria-disabled="true"
+        aria-describedby={note}
+        className={cn(
+          ITEM,
+          "text-muted-foreground cursor-default gap-2 select-none",
+        )}
       >
-        Soon
+        {label}
+        <span
+          aria-hidden
+          className="bg-muted rounded-full px-2 py-1 text-xs leading-none"
+        >
+          Soon
+        </span>
       </span>
-    </span>
+      <span id={note} hidden>
+        Coming soon
+      </span>
+    </>
   );
 }
 

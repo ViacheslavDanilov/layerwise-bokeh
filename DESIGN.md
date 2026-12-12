@@ -277,13 +277,13 @@ space under it, 64px from 640px up.
   Paper, Code and Dataset, in its order and with its targets, external ones in a new tab with the
   hidden "(opens in a new tab)". Dataset is in both: the first goes to the section, the second
   to Hugging Face. A link with no address, Paper until the paper has one, is Stone with the hero's
-  "Soon" tag, `role="link"` and `aria-disabled="true"`, described by that tag, with no
-  address and not in the tab order; giving it an address in `site.ts` makes it a normal link
+  "Soon" tag, `role="link"` and `aria-disabled="true"`, described by a hidden "Coming soon" as
+  the hero's button is, with no address and not in the tab order; giving it an address in `site.ts` makes it a normal link
   with no other edit.
 - **Phones.** The columns stay plain and side by side down to 360px: ten short links fit in two
   columns. Folding each into a disclosure with a plus was tried: it saves about 110px, puts every
   link behind a tap, hides the "Soon" entry, and an opened column is a tinted block, which the
-  page's no-fill rule does not have. Where the pointer is coarse a link is 44px tall, and a mouse
+  page's no-fill rule does not have. Where the pointer is coarse a link is 44px tall and as wide as its column, and a mouse
   gets 32px.
 - **Copyright line.** "© 2026 LayerWise" in 14px Stone under the columns, with tabular figures.
   The footer has no status line, no email and no credit link.

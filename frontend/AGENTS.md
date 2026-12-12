@@ -124,7 +124,7 @@ lives in `src/app/demo/layout.tsx` because a client component cannot export it.
 authors, links, summary, abstract, pipeline text, stream captions, the results tables, the
 dataset facts and the citation. The page renders from it, so a number or a name is never typed
 in a component. Each block's comment names its source in the paper repository, and a changed
-number there is a one-line change here. A link with `href: null` is not a link: the hero
+number there is a one-line change here. A link with `href: null` is inactive: the hero
 shows it as a muted "Soon" placeholder in its place in the row (the Paper button, until the
 paper has an address), the footer as a muted entry with the same tag, and the JSON-LD leaves it
 out. Giving it a URL turns it into a normal button and a normal footer link with no other edit.

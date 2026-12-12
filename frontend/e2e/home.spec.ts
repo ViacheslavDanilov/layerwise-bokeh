@@ -314,7 +314,7 @@ test.describe("the footer", () => {
     ).toHaveCount(0);
   });
 
-  test("has one navigation labelled Footer at every width, none of them a duplicate", async ({
+  test("has one navigation labeled Footer at every width, none of them a duplicate", async ({
     page,
   }) => {
     for (const width of [360, 390, 768, 1440]) {
@@ -397,7 +397,7 @@ test.describe("the footer", () => {
     await expect(links.getByRole("listitem")).toHaveText(
       LINKS.map(({ label, href }) =>
         href === null
-          ? `${label}Soon`
+          ? `${label}SoonComing soon`
           : href.startsWith("/")
             ? label
             : `${label} (opens in a new tab)`,
@@ -425,7 +425,7 @@ test.describe("the footer", () => {
     }
   });
 
-  test("keeps a link with no address as a muted entry that is not a link", async ({
+  test("keeps a link with no address as an inactive, muted entry", async ({
     page,
   }) => {
     const soon = LINKS.filter(({ href }) => href === null);
@@ -437,7 +437,7 @@ test.describe("the footer", () => {
     for (const { label } of soon) {
       const entry = links.getByRole("link", { name: label, exact: true });
       await expect(entry).toHaveAttribute("aria-disabled", "true");
-      await expect(entry).toHaveAccessibleDescription("Soon");
+      await expect(entry).toHaveAccessibleDescription("Coming soon");
       await expect(entry).not.toHaveAttribute("href", /.*/);
       await expect(entry).not.toHaveAttribute("tabindex", /.*/);
       await expect(entry).toHaveCSS("color", "rgb(102, 102, 102)");
@@ -597,9 +597,11 @@ test.describe("the footer", () => {
         // Six sections and four resources, the "Soon" entry among them.
         await expect(items).toHaveCount(SECTION_LINKS.length + LINKS.length);
         for (const item of await items.all()) {
-          const { height } = (await item.boundingBox())!;
-          if (touch) expect(height).toBeGreaterThanOrEqual(44);
-          else expect(height).toBeCloseTo(32, 0);
+          const { height, width } = (await item.boundingBox())!;
+          if (touch) {
+            expect(height).toBeGreaterThanOrEqual(44);
+            expect(width).toBeGreaterThanOrEqual(44);
+          } else expect(height).toBeCloseTo(32, 0);
         }
       } finally {
         await context.close();
