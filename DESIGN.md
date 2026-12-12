@@ -23,8 +23,8 @@ demo extension. Color in the depth, alpha, and flow legends represents data.
 ## Tokens: Typography
 
 The site uses two families and no more: Geist Sans carries all text, identifiers, counters and
-metadata, and Newsreader carries the project page's title, subtitle, section names and dataset
-numbers. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`,
+metadata, and Newsreader carries the project page's title, subtitle, section names, dataset
+numbers and the footer's name. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`,
 so the text is not shown in a stand-in that then changes shape, and exposes its font variable.
 When the file is there at the first layout, as it is on a reload with a cached file, the page
 has one layout. On a slow cold load the invisible text is still laid out with the fallback's
@@ -225,6 +225,7 @@ exposes it as `--font-display`, which makes the `font-display` utility.
   centered, with tracking of `-0.01em`, 24px of space under it and 64px above it, 80px from
   640px up, unless it follows the section's lead-in directly, as Image quality does.
 - The four dataset numbers are serif at 44 to 60px.
+- The footer's name, LayerWise, is serif at 24px, regular weight, and not a heading.
 - Everything else stays Geist: body text, captions, buttons, tables and the BibTeX. A serif
   heading is regular weight, never bold.
 
@@ -245,13 +246,41 @@ exposes it as `--font-display`, which makes the `font-display` utility.
   40px of vertical padding, or 56px from 640px up. An affiliation is printed as its name, then
   its city and country, such as "Huawei (Nice, France)".
 - The page runs in this order: the hero, Abstract (with the film), Pipeline, Layer-wise bokeh,
-  Streams, Compare, Results, Dataset, Cite.
+  Streams, Compare, Results, Dataset, Cite, and the footer.
 
 ### Links
 
 An external link, the hero's Paper button once it has an address and its Code and Dataset
-buttons, opens in a new tab with `rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new
-tab)" in its name. The Demo button is an internal link and stays in the same tab.
+buttons, and the footer's links of the same names, opens in a new tab with
+`rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new tab)" in its name.
+The Demo button and the footer's Demo are internal links and stay in the same tab.
+
+### Footer
+
+The footer closes the page at `/`; the demo has none. It sits under a Hairline rule across the
+whole width, in the 68rem container with 24px of padding at the sides and 40px above and
+below, 48px from 640px up. It is quiet type on the canvas: no card, no fill, no motion.
+
+- **Top row.** At the left the name, LayerWise, in Newsreader at 24px with the title's
+  subtitle under it in 14px Stone, the page's own words and not a new claim. The subtitle is
+  one line where it fits and wraps into two balanced lines at 390px. At the right, from
+  1024px up, the links Demo, Paper, Code and Dataset, the hero's order and targets, in 14px
+  Obsidian, 24px apart, aligned to the name's baseline. Below 1024px they stack under the
+  subtitle.
+- **Bottom row.** A Hairline rule across the container, 32px under the top row, then 12px
+  Stone text 24px under it: the affiliations, each printed as the hero prints it, "Huawei
+  (Nice, France)", and the license note, "The foregrounds, the disparity maps and the
+  sequences are for non-commercial use only." It is the sentence that ends the Dataset
+  section's last paragraph (`DATASET.noncommercial`), so the two cannot differ. It does not
+  name the BG-20K backgrounds, and no line gives the code's license. From 1024px up the
+  affiliations are at the left and the note at the right of one row; below it they stack 12px
+  apart.
+- **Links.** Plain text, underlined on hover only, with the 2px Obsidian focus ring that the
+  other Home controls use and `focus-visible:outline-hidden`, so forced colors draw an outline.
+  A link is 32px tall by its padding, 44px where the pointer is coarse. An address-less link,
+  Paper until the paper has one, is Stone with the hero's "Soon" tag, `role="link"` and
+  `aria-disabled="true"`, with no address and not in the tab order. Giving it an address in
+  `site.ts` makes it a normal link with no other edit.
 
 ### Justified text
 
@@ -521,5 +550,5 @@ named box.
 Keep interface text and surfaces on the monochrome scale.
 Reserve color for data legends and the demo's error treatment.
 Use Geist Sans for all reading, identifiers and counters. Use the serif, Newsreader, only for
-the project page's headings and numbers.
+the project page's headings, numbers and the footer's name.
 Keep borders thin, corners compact, and keyboard focus visible.

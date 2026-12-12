@@ -126,11 +126,15 @@ dataset facts and the citation. The page renders from it, so a number or a name 
 in a component. Each block's comment names its source in the paper repository, and a changed
 number there is a one-line change here. A link with `href: null` is not a link: the hero
 shows it as a muted "Soon" placeholder in its place in the row (the Paper button, until the
-paper has an address), and the JSON-LD leaves it out. Giving it a URL
-turns it into a normal button with no other edit.
+paper has an address), the footer as a muted entry with the same tag, and the JSON-LD leaves it
+out. Giving it a URL turns it into a normal button and a normal footer link with no other edit.
 
 The hero contains the title, authors, affiliations, and link buttons. The Abstract follows
-directly below and includes the film. `SUMMARY` supplies the Home metadata description and the
+directly below and includes the film. The footer (`Footer` in `src/app/page.tsx`) holds the
+name and the title's subtitle, the same links as plain text, the affiliations and the license
+note. The note is `DATASET.noncommercial`, the sentence the Dataset section's last paragraph
+(`DATASET.release`) is built from, so the two cannot disagree; the BG-20K backgrounds are not
+named in it. `DESIGN.md`, **Footer**, says how it looks. `SUMMARY` supplies the Home metadata description and the
 JSON-LD dataset description.
 
 Headings on `/` use Newsreader through the `font-display` utility (`--font-display` in
