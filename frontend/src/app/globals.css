@@ -20,7 +20,8 @@
   --popover: #ffffff;
   --popover-foreground: #171717;
 
-  /* The filled black button: the only element that reaches Obsidian. */
+  /* The filled Obsidian surfaces: the primary button, the action circles, the chosen tab and the
+     zoom chip. */
   --primary: #171717;
   --primary-foreground: #ffffff;
 
@@ -49,7 +50,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   /* Headings on the project page only (DESIGN.md, Project page). `--font-newsreader` is set by
-     the page's own `next/font`, so the demo never requests the face. */
+     the page's own `next/font`, so the demo never draws with the face. */
   --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
 
   --color-background: var(--background);

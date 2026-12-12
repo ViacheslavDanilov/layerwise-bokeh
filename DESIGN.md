@@ -212,8 +212,8 @@ monochrome text. What is added is below, and none of it reaches the demo.
 
 Headings on the project page use Newsreader, regular weight, with its optical-size axis,
 self-hosted from `@fontsource-variable/newsreader`: its Latin file with the optical-size axis,
-loaded by `next/font/local` in `src/app/page.tsx` and nowhere else, so the demo never requests
-the face. The file is preloaded and the headings wait for it (`font-display: block`) instead
+loaded by `next/font/local` in `src/app/page.tsx` and nowhere else, so the demo never draws with
+the face (the router's prefetch of Home from the header links can still fetch the file on `/demo`). The file is preloaded and the headings wait for it (`font-display: block`) instead
 of showing in a stand-in serif and changing shape when it arrives; a fallback sized to match
 keeps the layout from moving. The subtitle under the title is Newsreader too. `globals.css`
 exposes it as `--font-display`, which makes the `font-display` utility.
@@ -512,8 +512,8 @@ show through, and the page behind it does not scroll.
 A results table is a real `table` with a `caption` above it, column headers with `scope`, and
 rows grouped by what the method is given. Numbers are right aligned with tabular figures. A cell with no value, a width a method was not
 run at, is an en dash, which a screen reader hears as "no value". Our
-row is bold and has a small dot before its name: the mark is not a color, and "ours" is in the
-name for a screen reader. On a narrow screen a table scrolls sideways inside a focusable,
+row is bold and has a small dot before its name: the mark is not a color. The row is named
+"LayerWise", the page's own name, so a screen reader needs no extra mark. On a narrow screen a table scrolls sideways inside a focusable,
 named box.
 
 ## Do's and Don'ts

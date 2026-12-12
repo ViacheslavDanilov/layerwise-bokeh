@@ -59,8 +59,8 @@ the page reaches the API at the relative path `/api`; the how-to
   is asked for, and says so if the video fails to load.
 - **What is on screen**: a line above the panes names the sequence's library, seed, bokeh
   strength, object count, frame count and size, says when it came from the cache, and gives
-  its id with a copy button. The header names the library picked; its `id` is a hash of the
-  asset list, the depth estimator and the asset size, which every cached sequence is keyed on.
+  its id with a copy button. The library's `id` is a hash of the asset list, the depth estimator
+  and the asset size, which every cached sequence is keyed on.
 - **Compare**: up to six panes, each showing any stream, all driven by one transport so
   the frames line up. The disparity pane picks its colormap under the video, among those the
   API lists: Spectral, near red to far violet, by default, or gray, near white to far black.
@@ -76,8 +76,8 @@ the page reaches the API at the relative path `/api`; the how-to
   280 px wide instead, and the page scrolls with the transport held at the bottom.
   Where the panes need less than the work area's width, the line above them, the panes and
   the transport share one column, centered.
-  The button beside the title folds the parameters away to give the panes their width, and
-  the page remembers it.
+  The button in the corner of the parameters column folds the parameters away to give the
+  panes their width, and the page remembers it.
   "Add pane" adds a stream not on screen yet; once every stream is, it is disabled and reads
   "All streams shown". A repeat comes from switching an open pane's stream. A sequence opens
   with a pane for every stream it has, in the order the Hub card and the download grid use:
