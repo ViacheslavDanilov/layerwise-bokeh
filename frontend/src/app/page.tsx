@@ -1,6 +1,5 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import localFont from "next/font/local";
 import { CitationBlock } from "@/components/home/citation-block";
 import { ICONS } from "@/components/site-icons";
@@ -8,6 +7,10 @@ import { CompareClips } from "@/components/home/compare-clips";
 import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { ResultsTable } from "@/components/home/results-table";
 import { VideoPlayer } from "@/components/home/video-player";
+import {
+  type FooterColumn,
+  WordmarkFooter,
+} from "@/components/home/wordmark-footer";
 import { ActionLink, ActionSoon } from "@/components/ui/action-button";
 import {
   ABSTRACT,
@@ -78,7 +81,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={`${id}-title`} className={WIDE}>
+    <section id={id} aria-labelledby={`${id}-title`} className={WIDE}>
       <div className="border-border border-t py-16 sm:py-24">
         <h2
           id={`${id}-title`}
@@ -493,89 +496,42 @@ function Citation() {
 const [FOOTER_NAME, ...FOOTER_REST] = TITLE.split(": ");
 const FOOTER_TAGLINE = FOOTER_REST.join(": ");
 
-/** A footer link is plain text, with room round it for a finger where the pointer is coarse. */
-const FOOTER_LINK =
-  "text-foreground focus-visible:ring-ring -mx-1 inline-block rounded-sm px-1 py-1.5 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-hidden pointer-coarse:py-3";
+/** The year of the first version, as in the citation. */
+const FOOTER_YEAR = 2026;
 
 /**
- * A link of the footer, the hero's rule for an address in plain text: Demo stays in the tab,
- * the others open a new one. A link with no address yet (`href: null` in `LINKS`) is a muted
- * entry with a "Soon" tag, `aria-disabled` and out of the tab order, not a link.
+ * What the footer lists, in two columns. The first jumps to the page's sections, in the page's
+ * order, with the Abstract and the layer-wise bokeh explanation left out. The second is the
+ * hero's links, in its order and with its addresses: Paper stays a "Soon" entry while `LINKS`
+ * gives it no address, and gets a normal link with no other edit once it does.
  */
-function FooterLink({ entry }: { entry: (typeof LINKS)[number] }) {
-  if (entry.href === null) {
-    return (
-      <span
-        role="link"
-        aria-disabled="true"
-        className="text-muted-foreground inline-flex cursor-default items-center gap-2 py-1.5 select-none pointer-coarse:py-3"
-      >
-        {entry.label}
-        <span
-          aria-hidden
-          className="bg-muted rounded-full px-2 py-1 text-xs leading-none"
-        >
-          Soon
-        </span>
-      </span>
-    );
-  }
-  if (entry.href.startsWith("/")) {
-    return (
-      <Link href={entry.href} className={FOOTER_LINK}>
-        {entry.label}
-      </Link>
-    );
-  }
-  return (
-    <a
-      href={entry.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={FOOTER_LINK}
-    >
-      {entry.label}
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  );
-}
+const FOOTER_COLUMNS: FooterColumn[] = [
+  {
+    title: "Project",
+    links: [
+      { label: "Pipeline", href: "#pipeline" },
+      { label: "Streams", href: "#streams" },
+      { label: "Compare", href: "#compare" },
+      { label: "Results", href: "#results" },
+      { label: "Dataset", href: "#dataset" },
+      { label: "Cite", href: "#cite" },
+    ],
+  },
+  { title: "Resources", links: LINKS },
+];
 
 function Footer() {
   return (
-    <footer className="border-border border-t">
-      <div className={cn(WIDE, "py-10 sm:py-12")}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-baseline lg:justify-between lg:gap-8">
-          <div>
-            <p className="font-display text-2xl leading-none tracking-[-0.01em]">
-              {FOOTER_NAME}
-            </p>
-            <p className="text-muted-foreground mt-3 text-sm text-balance">
-              <NoBreakHyphens text={FOOTER_TAGLINE} />
-            </p>
-          </div>
-          <ul
-            aria-label="Project links"
-            className="flex flex-wrap gap-x-6 text-sm"
-          >
-            {LINKS.map((entry) => (
-              <li key={entry.id}>
-                <FooterLink entry={entry} />
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="border-border text-muted-foreground mt-8 flex flex-col gap-3 border-t pt-6 text-xs lg:flex-row lg:justify-between lg:gap-8">
-          <ul className="flex flex-wrap gap-x-6">
-            {AFFILIATIONS.map((affiliation) => (
-              <li key={affiliation.name}>
-                {affiliation.name} ({affiliation.place})
-              </li>
-            ))}
-          </ul>
-          <p>{DATASET.noncommercial}</p>
-        </div>
-      </div>
-    </footer>
+    <WordmarkFooter
+      name={FOOTER_NAME}
+      year={FOOTER_YEAR}
+      description={
+        <NoBreakHyphens
+          text={FOOTER_TAGLINE.replace("on the Fly", "on\u00a0the\u00a0Fly")}
+        />
+      }
+      columns={FOOTER_COLUMNS}
+    />
   );
 }
 

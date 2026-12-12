@@ -446,7 +446,8 @@ export const SPEED = {
 
 /**
  * What may not be used commercially: the foregrounds, their disparity maps and the sequences,
- * not the BG-20K backgrounds. The Dataset section and the footer both print this sentence.
+ * not the BG-20K backgrounds. The Dataset section prints it: `DATASET.release` starts with it, and
+ * `DATASET.noncommercial` holds it alone.
  */
 const NONCOMMERCIAL =
   "The foregrounds, the disparity maps and the sequences are for non-commercial use only.";

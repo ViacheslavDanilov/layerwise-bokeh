@@ -14,6 +14,7 @@ import {
   COMPARE_CLIPS,
   COMPARE_STRENGTHS,
   CONCEPT,
+  DATASET,
   LAYERS,
   LINKS,
   PIPELINE,
@@ -280,12 +281,23 @@ test("opens every external link in a new tab, and the demo in the same one", asy
 });
 
 /**
- * The footer closes the page: the project's name and what it does, the hero's links, the
- * affiliations and the license note, under the page's one `contentinfo` landmark.
+ * The footer closes the page: the project's name and what it does, a column of the page's
+ * sections and one of the hero's links, the copyright line, and the name again, large and
+ * faded, as decoration. All of it sits under the page's one `contentinfo` landmark.
  */
 test.describe("the footer", () => {
-  const LICENSE =
-    "The foregrounds, the disparity maps and the sequences are for non-commercial use only.";
+  const [NAME, ...REST] = TITLE.split(": ");
+  const SECTION_LINKS = [
+    "Pipeline",
+    "Streams",
+    "Compare",
+    "Results",
+    "Dataset",
+    "Cite",
+  ];
+  /** The big name: the footer's second copy of it, the one a screen reader never reaches. */
+  const wordmark = (page: Page) =>
+    page.getByRole("contentinfo").locator("p[aria-hidden='true']");
 
   test("is the page's contentinfo landmark and comes after the main content", async ({
     page,
@@ -296,6 +308,28 @@ test.describe("the footer", () => {
     await expect(page.getByRole("main").getByRole("contentinfo")).toHaveCount(
       0,
     );
+    // The name is not a heading, so the page's outline ends with its last section.
+    await expect(
+      page.getByRole("contentinfo").getByRole("heading"),
+    ).toHaveCount(0);
+  });
+
+  test("has one navigation labelled Footer at every width, none of them a duplicate", async ({
+    page,
+  }) => {
+    for (const width of [360, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await expect(
+        page.getByRole("navigation", { name: "Footer" }),
+        `${width} px`,
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("contentinfo").getByRole("navigation"),
+      ).toHaveCount(1);
+      // With the header's own, "Site", that is every navigation the page has.
+      await expect(page.getByRole("navigation")).toHaveCount(2);
+    }
   });
 
   test("names the project in the heading face, with what it does in the title's own words", async ({
@@ -303,13 +337,54 @@ test.describe("the footer", () => {
   }) => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
-    const [name, ...rest] = TITLE.split(": ");
-    const heading = footer.getByText(name, { exact: true });
-    await expect(heading).toBeVisible();
-    await expect(heading).toHaveCSS("font-family", /newsreader/i);
+    // The name is there twice: small, at the top left, and large at the bottom.
+    const names = footer.getByText(NAME, { exact: true });
+    await expect(names).toHaveCount(2);
+    await expect(names.first()).toBeVisible();
+    await expect(names.first()).toHaveCSS("font-family", /newsreader/i);
+    await expect(names.first()).toHaveCSS("font-size", "24px");
     await expect(
-      footer.getByText(rest.join(": "), { exact: true }),
+      footer.getByText(REST.join(": "), { exact: true }),
     ).toBeVisible();
+    await expect(
+      footer.getByText(`© 2026 ${NAME}`, { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("lists the page's sections, and each address is a real section's id", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const column = page
+      .getByRole("contentinfo")
+      .getByRole("list", { name: "Project", exact: true });
+    await expect(column.getByRole("listitem")).toHaveText(SECTION_LINKS);
+    for (const label of SECTION_LINKS) {
+      const link = column.getByRole("link", { name: label, exact: true });
+      const id = label.toLowerCase();
+      await expect(link).toHaveAttribute("href", `#${id}`);
+      // One section with that id, and its heading is the link's own text.
+      const section = page.locator(`section[id='${id}']`);
+      await expect(section).toHaveCount(1);
+      await expect(section.getByRole("heading", { level: 2 })).toHaveText(
+        label,
+      );
+      await expect(link).not.toHaveAttribute("target", /.+/);
+    }
+  });
+
+  test("scrolls to a section from its link and stays on the page", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const link = page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: "Pipeline", exact: true });
+    await link.click();
+    await expect(page).toHaveURL(/\/#pipeline$/);
+    await expect(
+      page.getByRole("heading", { name: "Pipeline", level: 2 }),
+    ).toBeInViewport();
   });
 
   test("repeats the hero's links, in the hero's order and with its addresses", async ({
@@ -318,7 +393,7 @@ test.describe("the footer", () => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
     const main = page.getByRole("main");
-    const links = footer.getByRole("list", { name: "Project links" });
+    const links = footer.getByRole("list", { name: "Resources", exact: true });
     await expect(links.getByRole("listitem")).toHaveText(
       LINKS.map(({ label, href }) =>
         href === null
@@ -358,10 +433,11 @@ test.describe("the footer", () => {
     await page.goto("/");
     const links = page
       .getByRole("contentinfo")
-      .getByRole("list", { name: "Project links" });
+      .getByRole("list", { name: "Resources", exact: true });
     for (const { label } of soon) {
       const entry = links.getByRole("link", { name: label, exact: true });
       await expect(entry).toHaveAttribute("aria-disabled", "true");
+      await expect(entry).toHaveAccessibleDescription("Soon");
       await expect(entry).not.toHaveAttribute("href", /.*/);
       await expect(entry).not.toHaveAttribute("tabindex", /.*/);
       await expect(entry).toHaveCSS("color", "rgb(102, 102, 102)");
@@ -374,41 +450,178 @@ test.describe("the footer", () => {
     }
   });
 
-  test("lists both affiliations and the license note the Dataset section gives", async ({
+  test("leaves the affiliations and the license sentence to the hero and the Dataset section", async ({
     page,
   }) => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
     for (const affiliation of AFFILIATIONS) {
+      await expect(footer).not.toContainText(affiliation.name);
+      await expect(footer).not.toContainText(affiliation.place);
       await expect(
-        footer.getByText(`${affiliation.name} (${affiliation.place})`),
-      ).toBeVisible();
+        page.getByRole("list", { name: "Affiliations" }),
+      ).toContainText(`${affiliation.name} (${affiliation.place})`);
     }
-    // Only the foregrounds, the disparity maps and the sequences are non-commercial: the
-    // BG-20K backgrounds are not named, and no code license is claimed.
-    await expect(footer.getByText(LICENSE, { exact: true })).toBeVisible();
-    await expect(footer).not.toContainText(/BG-20K|assets|code is/i);
+    await expect(footer).not.toContainText(/commercial|licen[sc]e|BG-20K/i);
     await expect(
-      page.getByRole("region", { name: "Dataset" }).getByText(LICENSE),
+      page
+        .getByRole("region", { name: "Dataset" })
+        .getByText(DATASET.noncommercial),
     ).toBeVisible();
   });
 
-  test("fits a 390 px screen without scrolling sideways", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test("sets the big name as decoration: out of the accessibility tree, no pointer, no selection, no motion", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const footer = page.getByRole("contentinfo");
-    await footer.scrollIntoViewIfNeeded();
-    const width = await page.evaluate(
-      () => document.documentElement.getBoundingClientRect().width,
+    const big = wordmark(page);
+    await expect(big).toHaveCount(1);
+    await expect(big).toBeVisible();
+    await expect(big).toHaveText(NAME);
+    await expect(big).toHaveAttribute("aria-hidden", "true");
+    await expect(big).toHaveCSS("pointer-events", "none");
+    await expect(big).toHaveCSS("user-select", "none");
+    await expect(big).toHaveCSS("font-family", /newsreader/i);
+    await expect(big).toHaveCSS("animation-name", "none");
+    await expect(big).toHaveCSS("transition-duration", "0s");
+    // A reader hears the name once, not twice.
+    await expect(
+      page.getByRole("contentinfo").getByText(NAME, { exact: true }),
+    ).toHaveCount(2);
+    await expect(
+      page
+        .getByRole("contentinfo")
+        .getByRole("paragraph")
+        .filter({
+          hasText: new RegExp(`^${NAME}$`),
+        }),
+    ).toHaveCount(1);
+  });
+
+  for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+    test(`fits ${width} px: the big name inside its box, the footer and the page without a sideways scroll`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const footer = page.getByRole("contentinfo");
+      await footer.scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.fonts.ready);
+      const doc = await page.evaluate(() => ({
+        width: document.documentElement.getBoundingClientRect().width,
+        scroll: document.documentElement.scrollWidth,
+      }));
+      expect(doc.scroll).toBeLessThanOrEqual(doc.width);
+      const overflowing = await footer.evaluate(
+        (element, limit) =>
+          [...element.querySelectorAll("*")].filter(
+            (child) => child.getBoundingClientRect().right > limit + 0.5,
+          ).length,
+        doc.width,
+      );
+      expect(overflowing).toBe(0);
+      // The name fits its box, so the footer's clip hides none of it.
+      const big = await wordmark(page).evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return {
+          right: text.right - box.right,
+          width: text.width,
+          box: box.width,
+        };
+      });
+      expect(big.right).toBeLessThanOrEqual(1);
+      // And it is as wide as the content: a name much narrower than its box has lost its size.
+      expect(big.width).toBeGreaterThanOrEqual(big.box * 0.97);
+    });
+  }
+
+  test("hides the big name in forced colors and draws a focus outline on every link", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/");
+    await expect(wordmark(page)).toHaveCount(1);
+    await expect(wordmark(page)).toBeHidden();
+    // The keyboard was the last input, so a focused link shows its focus ring.
+    await page.keyboard.press("Tab");
+    const links = page.getByRole("contentinfo").getByRole("link");
+    // The footer's link columns, the "Soon" entry among them, which is not a tab stop.
+    expect(await links.count()).toBe(SECTION_LINKS.length + LINKS.length);
+    for (const link of await links.all()) {
+      if ((await link.getAttribute("href")) === null) continue;
+      await link.focus();
+      await expect(link).toHaveCSS("outline-style", "solid");
+      await expect(link).not.toHaveCSS("outline-width", "0px");
+    }
+  });
+
+  test("rings a focused link in Obsidian", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/");
+    const links = page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: /^(Pipeline|Streams)$/ });
+    await links.first().focus();
+    await page.keyboard.press("Tab");
+    await expect(links.last()).toBeFocused();
+    await expect(links.last()).toHaveCSS(
+      "box-shadow",
+      /rgb\(23, 23, 23\) 0px 0px 0px 2px/,
     );
-    const overflowing = await footer.evaluate(
-      (element, limit) =>
-        [...element.querySelectorAll("*")].filter(
-          (child) => child.getBoundingClientRect().right > limit + 0.5,
-        ).length,
-      width,
-    );
-    expect(overflowing).toBe(0);
+  });
+
+  test("sizes a link at 32 px with a mouse and 44 px where the pointer is coarse", async ({
+    browser,
+    baseURL,
+  }) => {
+    for (const touch of [false, true]) {
+      const context = await browser.newContext({
+        baseURL,
+        hasTouch: touch,
+        isMobile: touch,
+        viewport: { width: 390, height: 800 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto("/");
+        expect(
+          await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+        ).toBe(touch);
+        const items = page
+          .getByRole("contentinfo")
+          .locator("li > a, li > span[role='link']");
+        // Six sections and four resources, the "Soon" entry among them.
+        await expect(items).toHaveCount(SECTION_LINKS.length + LINKS.length);
+        for (const item of await items.all()) {
+          const { height } = (await item.boundingBox())!;
+          if (touch) expect(height).toBeGreaterThanOrEqual(44);
+          else expect(height).toBeCloseTo(32, 0);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("is in the server's HTML, with its links, before any script runs", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto("/");
+      const footer = page.getByRole("contentinfo");
+      await expect(footer.getByRole("link")).toHaveCount(
+        SECTION_LINKS.length + LINKS.length,
+      );
+      await expect(wordmark(page)).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
   });
 });
 
