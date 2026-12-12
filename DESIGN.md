@@ -2,7 +2,7 @@
 
 The demo uses a light monochrome interface so the video streams carry the color.
 This is the subset of the Vercel reference used by `globals.css` and `layout.tsx`.
-The frontend defines the semantic tokens and loads Geist through the `geist` package.
+The frontend defines the semantic tokens and loads Geist from the `geist` package's font file.
 
 ## Tokens: Colors
 
@@ -24,7 +24,12 @@ demo extension. Color in the depth, alpha, and flow legends represents data.
 
 The site uses two families and no more: Geist Sans carries all text, identifiers, counters and
 metadata, and Newsreader carries the project page's title, subtitle, section names and dataset
-numbers. `layout.tsx` loads Geist Sans and exposes its font variable.
+numbers. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`,
+so the text is not shown in a stand-in that then changes shape, and exposes its font variable.
+When the file is there at the first layout, as it is on a reload with a cached file, the page
+has one layout. On a slow cold load the invisible text is still laid out with the fallback's
+glyph widths, so the paragraphs rewrap once when the file arrives and the sections below move
+by up to a few dozen pixels, below the first screen.
 
 ### Geist Sans
 
@@ -202,10 +207,12 @@ monochrome text. What is added is below, and none of it reaches the demo.
 ### Serif headings
 
 Headings on the project page use Newsreader, regular weight, with its optical-size axis,
-self-hosted from `@fontsource-variable/newsreader` (family "Newsreader Variable").
-`src/app/page.tsx` imports it and no other file does, so the demo never requests the face. The
-subtitle under the title is Newsreader too. `globals.css` exposes it
-as `--font-display`, which makes the `font-display` utility.
+self-hosted from `@fontsource-variable/newsreader`: its Latin file with the optical-size axis,
+loaded by `next/font/local` in `src/app/page.tsx` and nowhere else, so the demo never requests
+the face. The file is preloaded and the headings wait for it (`font-display: block`) instead
+of showing in a stand-in serif and changing shape when it arrives; a fallback sized to match
+keeps the layout from moving. The subtitle under the title is Newsreader too. `globals.css`
+exposes it as `--font-display`, which makes the `font-display` utility.
 
 - The `h1` sets the project's name in roman at 56px, 88px from 640px up, and the rest of the
   title under it in roman at 22px, 28px from 640px up.

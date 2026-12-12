@@ -169,6 +169,43 @@ test("centers the film and caps its width at 736 pixels at 1440 by 900", async (
 const named = (label: string) =>
   new RegExp(`^${label}( \\(opens in a new tab\\))?$`);
 
+test("preloads the fonts and holds the text for them, the heading font on the home page only", async ({
+  page,
+}) => {
+  const preloaded = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('link[rel="preload"][as="font"]')].map(
+        (link) => link.getAttribute("href")!,
+      ),
+    );
+  await page.goto("/");
+  expect(
+    (await preloaded()).filter((href) => /newsreader/i.test(href)),
+  ).toHaveLength(1);
+  // The headings are set in it, and it is there before the page settles.
+  await expect(page.locator("h1")).toHaveCSS("font-family", /newsreader/i);
+  // Both faces hold their text back until the file is there: with `swap` a stand-in showed and
+  // the layout moved when the face arrived.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ["newsreader", "geistsans"].map((name) =>
+          [...document.fonts].some(
+            (face) =>
+              face.family.replace(/"/g, "").toLowerCase() === name &&
+              face.status === "loaded" &&
+              face.display === "block",
+          ),
+        ),
+      ),
+    )
+    .toEqual([true, true]);
+  await page.goto("/demo");
+  expect(
+    (await preloaded()).filter((href) => /newsreader/i.test(href)),
+  ).toHaveLength(0);
+});
+
 test("links only to what exists", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
@@ -881,7 +918,7 @@ test("sets the subsection titles in the display face, a step below the section t
     const titles = page.getByRole("heading", { level: 3 });
     await expect(titles).toHaveText(["Image quality", "Speed"]);
     for (const title of await titles.all()) {
-      await expect(title).toHaveCSS("font-family", /^"Newsreader Variable"/);
+      await expect(title).toHaveCSS("font-family", /^newsreader/i);
       await expect(title).toHaveCSS("font-size", size);
       await expect(title).toHaveCSS("font-weight", "400");
     }
@@ -907,15 +944,17 @@ test("sets every text in Newsreader or Geist, the BibTeX included", async ({
 }) => {
   await page.goto("/");
   // A `pre` falls back to the browser's monospace unless it is given a family.
-  await expect(page.locator("pre")).toHaveCSS("font-family", /^GeistSans/);
+  await expect(page.locator("pre")).toHaveCSS("font-family", /^geist/i);
   const families = await page.evaluate(() => [
     ...new Set(
       Array.from(document.body.querySelectorAll("*"))
         .filter((element) => element.textContent?.trim())
-        .map((element) => getComputedStyle(element).fontFamily.split(",")[0]),
+        .map((element) =>
+          getComputedStyle(element).fontFamily.split(",")[0].toLowerCase(),
+        ),
     ),
   ]);
-  expect(families.sort()).toEqual(['"Newsreader Variable"', "GeistSans"]);
+  expect(families.sort()).toEqual(["geistsans", "newsreader"]);
 });
 
 /** The compare video's divider, the page's one before and after slider. */
