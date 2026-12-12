@@ -317,13 +317,16 @@ test.describe("the footer", () => {
     browser,
     baseURL,
   }) => {
-    for (const [width, level] of [
-      [1440, true],
-      [768, true],
-      [390, false],
+    for (const [width, level, touch] of [
+      [1440, true, false],
+      [768, true, false],
+      [768, true, true],
+      [390, false, false],
     ] as const) {
       const context = await browser.newContext({
         baseURL,
+        hasTouch: touch,
+        isMobile: touch,
         viewport: { width, height: 900 },
       });
       try {
@@ -340,14 +343,13 @@ test.describe("the footer", () => {
           .last()
           .boundingBox())!;
         if (level) {
-          // Within the last link's own row, and in the left half.
-          expect(line.y + line.height).toBeLessThanOrEqual(
-            last.y + last.height + 1,
-          );
-          expect(line.y).toBeGreaterThanOrEqual(last.y - 1);
+          // Its box ends where the last link's box does, so the two texts share a baseline
+          // with a mouse and with a finger, and it sits in the left half.
+          expect(line.y + line.height).toBeCloseTo(last.y + last.height, 0);
           expect(line.x + line.width).toBeLessThan(links!.x);
         } else {
-          expect(line.y).toBeGreaterThanOrEqual(links!.y + links!.height);
+          // Under the columns, 32 px below them as before the line moved.
+          expect(line.y - (links!.y + links!.height)).toBeCloseTo(32, 0);
         }
       } finally {
         await context.close();

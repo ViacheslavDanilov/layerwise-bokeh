@@ -142,7 +142,7 @@ export function WordmarkFooter({
     <footer className="relative overflow-hidden">
       <div className={WIDE}>
         <div className="border-border border-t pt-12 sm:pt-16">
-          <div className="grid gap-10 pb-10 md:grid-cols-12 md:gap-x-6">
+          <div className="grid gap-10 pb-6 md:grid-cols-12 md:gap-x-6 md:pb-10">
             <div className="md:col-span-5 md:col-start-1 md:row-start-1 md:self-start">
               <p className="font-display text-2xl leading-none tracking-[-0.01em]">
                 {name}
@@ -161,7 +161,7 @@ export function WordmarkFooter({
                 <Column key={column.title} {...column} />
               ))}
             </nav>
-            <p className="text-muted-foreground text-sm tabular-nums md:col-span-5 md:col-start-1 md:row-start-1 md:self-end md:pb-1.5">
+            <p className="text-muted-foreground text-sm tabular-nums max-md:-mt-2 md:col-span-5 md:col-start-1 md:row-start-1 md:self-end md:pb-1.5 md:pointer-coarse:pb-3">
               © {year} {name}
             </p>
           </div>
