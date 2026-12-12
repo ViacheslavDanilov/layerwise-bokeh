@@ -405,7 +405,10 @@ function Stage({
         const first = controls[0];
         const last = controls[controls.length - 1];
         const active = document.activeElement;
-        if (event.shiftKey && active === first) {
+        if (
+          event.shiftKey &&
+          (active === first || active === event.currentTarget)
+        ) {
           last.focus();
         } else if (!event.shiftKey && active === last) {
           first.focus();

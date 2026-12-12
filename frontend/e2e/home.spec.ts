@@ -1367,6 +1367,26 @@ test.describe("the compare frame's zoom", () => {
       )
       .first();
     await expect(chosen).toHaveCSS("background-color", highlight);
+    // Its label is drawn in HighlightText with no backplate, which would hide it on the pill.
+    const label = page
+      .locator(
+        '[role="radiogroup"][aria-label="Sequence"] [role="radio"][aria-checked="true"] > span:not([aria-hidden])',
+      )
+      .first();
+    await expect(label).toHaveCSS("forced-color-adjust", "none");
+    const highlightText = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.color = "HighlightText";
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    await expect(label).toHaveCSS("color", highlightText);
+    const current = page
+      .locator('nav a[aria-current="page"] span:not([aria-hidden])')
+      .last();
+    await expect(current).toHaveCSS("forced-color-adjust", "none");
   });
 
   test("announces the zoom once it has settled", async ({ page }) => {
@@ -2541,6 +2561,12 @@ test("keeps the viewer's keys working after a click on its bar, caption or pictu
   await page.keyboard.press("ArrowRight");
   await expect(viewer.getByText("2 / 6")).toBeVisible();
   await page.mouse.click(720, 30);
+  // Shift+Tab from there stays in the dialog, and the keys still work.
+  await page.keyboard.press("Shift+Tab");
+  expect(
+    await page.evaluate(() => document.activeElement?.closest("dialog")),
+  ).not.toBeNull();
+  await viewer.locator("footer").click();
   await page.keyboard.press("+");
   await expect(
     viewer.getByRole("button", { name: /^Zoom \d/ }).first(),

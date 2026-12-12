@@ -57,7 +57,16 @@ export function SiteNav() {
               ) : null}
               <span className="relative inline-flex items-center gap-1 sm:gap-1.5">
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="max-[359px]:sr-only">{label}</span>
+                <span
+                  className={cn(
+                    "max-[359px]:sr-only",
+                    // Forced colors draw a backplate behind text, which would hide it on the pill.
+                    current &&
+                      "forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none",
+                  )}
+                >
+                  {label}
+                </span>
               </span>
             </Link>
           );

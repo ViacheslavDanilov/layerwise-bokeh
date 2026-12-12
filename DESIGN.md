@@ -72,9 +72,11 @@ outer ring in the canvas color. Depth comes from tonal contrast and borders.
 
 The Generate action uses an Obsidian fill with white text and a 6px radius.
 Disabled controls reduce opacity. Keyboard focus remains visible through the focus ring. In forced colors the ring is gone, so a
-control that hides the browser's outline uses `focus-visible:outline-hidden`, which draws one there,
-never `outline-none`; the chosen tab and the current page link are filled with the system
-highlight.
+control that hides the browser's outline (the Home controls and the demo's legends) uses
+`focus-visible:outline-hidden`, which draws one there, never `outline-none`; the shadcn controls
+mark focus with their border, which forced colors keep. The chosen tab and the current page link
+are filled with the system highlight, and their label is drawn in its text color with forced
+color adjustment off, since forced colors would put a backplate behind it.
 
 ### Outline and Ghost Buttons
 

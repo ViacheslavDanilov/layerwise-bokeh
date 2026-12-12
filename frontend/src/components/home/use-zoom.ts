@@ -340,8 +340,7 @@ export function useZoom(
           moved: false,
           divider: zoomed && onDivider(event),
         };
-        const primary = event.pointerType !== "mouse" || event.button === 0;
-        if (zoomed && primary && !onDivider(event)) {
+        if (zoomed && !onDivider(event)) {
           startPan(event);
           return;
         }

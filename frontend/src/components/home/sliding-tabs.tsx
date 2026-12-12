@@ -97,6 +97,9 @@ export function SlidingTabs<Value extends string | number>({
                 className={cn(
                   "relative",
                   !chosen && "group-hover/tab:text-foreground",
+                  // Forced colors draw a backplate behind text, which would hide it on the pill.
+                  chosen &&
+                    "forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none",
                 )}
               >
                 {option.label}
