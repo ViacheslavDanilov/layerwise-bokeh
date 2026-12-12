@@ -77,7 +77,7 @@ export function SlidingTabs<Value extends string | number>({
               onClick={() => onChange(option.value)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "group/tab focus-visible:ring-ring/50 relative inline-flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium tabular-nums outline-none transition-colors focus-visible:ring-3 sm:px-5 motion-reduce:transition-none",
+                "group/tab focus-visible:ring-ring/50 relative inline-flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums outline-none transition-colors focus-visible:ring-3 sm:px-5 sm:text-sm motion-reduce:transition-none",
                 chosen
                   ? "text-primary-foreground delay-100 duration-150"
                   : "text-muted-foreground duration-100",

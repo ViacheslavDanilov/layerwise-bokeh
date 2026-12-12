@@ -2510,7 +2510,9 @@ test("chooses another sequence under the clip and fetches only the chosen one", 
   await expect.poll(() => requests.includes("street")).toBe(true);
   // One divider, back in the middle, and the clip that was not chosen was never asked for.
   await expect(divider(page)).toHaveAttribute("aria-valuenow", "50");
-  expect(requests).not.toContain("blossom");
+  for (const other of ["canopy", "skyline", "blossom"]) {
+    expect(requests).not.toContain(other);
+  }
 
   await picker.getByRole("radio", { name: "Blossom" }).click();
   await expect(videos.first()).toHaveAttribute(
@@ -2669,6 +2671,12 @@ for (const { name, width, laidOut } of [
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.x).toBeGreaterThanOrEqual(pill.x);
         expect(box.x + box.width).toBeLessThanOrEqual(pill.x + pill.width);
+        // The label is inside its option too, not running over the pill behind it.
+        const label = (await radio
+          .locator(":scope > span:last-child")
+          .boundingBox())!;
+        expect(label.x).toBeGreaterThanOrEqual(box.x);
+        expect(label.x + label.width).toBeLessThanOrEqual(box.x + box.width);
       }
       const radius = await group.evaluate((element) =>
         parseFloat(getComputedStyle(element).borderTopLeftRadius),

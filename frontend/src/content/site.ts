@@ -280,7 +280,7 @@ function bokehByStrength(id: string) {
  * it to the frame. The seeds pick the same assets, and the blur radius scales with the frame
  * width. Frame 40 of each,
  * scaled down to 1024, matches the 1024-pixel clips at 34 to 44 dB PSNR (the street, the canopy
- * and the skyline at 36 to 45 dB against fresh 1024-pixel renders). The
+ * and the skyline at 35 to 45 dB against fresh 1024-pixel renders). The
  * foregrounds are 1024-pixel images, so they are used at about their own size, while the
  * backgrounds, about 1080 pixels, are stretched and gain no detail.
  */
