@@ -1188,15 +1188,15 @@ test.describe("the compare frame's zoom", () => {
     await openCompare(page);
     const chip = zoomChip(page);
     await expect(chip).toBeVisible();
-    // At the whole frame there are two small round buttons, 28 px to look at, no reset and no
-    // level, so nothing is a dead stop; zoom out says it cannot go on.
+    // At the whole frame there are two small round buttons, 28 px to look at, and the level as
+    // plain text, no reset button, so nothing is a dead stop; zoom out says it cannot go on.
     for (const name of [/^Zoom out$/, /^Zoom in$/]) {
       const box = (await zoomButton(page, name).boundingBox())!;
       expect(box.width).toBeCloseTo(28, 0);
       expect(box.height).toBeCloseTo(28, 0);
     }
     await expect(zoomButton(page, /^Show the whole frame/)).toHaveCount(0);
-    await expect(chip).toHaveText("");
+    await expect(chip).toHaveText("1×");
     await expect(zoomButton(page, /^Zoom out$/)).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -1224,7 +1224,7 @@ test.describe("the compare frame's zoom", () => {
     expect(scales[0]).toBeCloseTo(Math.SQRT2, 2);
     expect(scales[1]).toBeCloseTo(2, 2);
     expect(scales[3]).toBeCloseTo(4, 2);
-    // Zoomed, the third button shows the level, and the chip is still within 100 px.
+    // Zoomed, the level is a button, and the chip is still within 100 px.
     const reset = zoomButton(page, /^Show the whole frame, zoom now 4×$/);
     await expect(reset).toHaveText("4×");
     expect((await chip.boundingBox())!.width).toBeLessThanOrEqual(100);
@@ -1241,12 +1241,45 @@ test.describe("the compare frame's zoom", () => {
     await page.keyboard.press("Enter");
     expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
     await expect(zoomButton(page, /^Show the whole frame/)).toHaveCount(0);
-    await expect(chip).toHaveText("");
+    await expect(chip).toHaveText("1×");
     await expect(zoomIn).toBeFocused();
     await expect(zoomButton(page, /^Zoom out$/)).toHaveAttribute(
       "aria-disabled",
       "true",
     );
+  });
+
+  test("keeps the chip and both buttons where they are at every zoom", async ({
+    page,
+  }) => {
+    await openCompare(page);
+    const chip = zoomChip(page);
+    const boxes = async () => ({
+      chip: (await chip.boundingBox())!,
+      out: (await zoomButton(page, /^Zoom out$/).boundingBox())!,
+      zoomIn: (await zoomButton(page, /^Zoom in$/).boundingBox())!,
+    });
+    const rest = await boxes();
+    const same = (a: { x: number; width: number }, b: typeof a) => {
+      expect(a.x).toBeCloseTo(b.x, 0);
+      expect(a.width).toBeCloseTo(b.width, 0);
+    };
+    // A press on a button must not move it, nor the chip: the level at the right comes and goes
+    // and changes its text, from 1x to 1.4x to 2x, without a pixel of the chip changing.
+    for (let step = 0; step < 4; step++) {
+      await zoomButton(page, /^Zoom in$/).click();
+      await settledView(page);
+      const now = await boxes();
+      same(now.chip, rest.chip);
+      same(now.out, rest.out);
+      same(now.zoomIn, rest.zoomIn);
+    }
+    await zoomButton(page, /^Show the whole frame/).click();
+    await settledView(page);
+    const back = await boxes();
+    same(back.chip, rest.chip);
+    same(back.out, rest.out);
+    same(back.zoomIn, rest.zoomIn);
   });
 
   test("rests quiet and is whole on hover and focus, with a ring on the small button", async ({
@@ -1677,7 +1710,7 @@ test.describe("the compare frame's zoom", () => {
       /street-allinfocus\.mp4$/,
     );
     expect(await settledView(page)).toMatchObject({ scale: 1, x: 0, y: 0 });
-    await expect(zoomChip(page)).toHaveText("");
+    await expect(zoomChip(page)).toHaveText("1×");
     await expect(compareFrame(page)).toHaveCSS("cursor", "ew-resize");
   });
 
@@ -1702,7 +1735,7 @@ test.describe("the compare frame's zoom", () => {
       x: 0,
       y: 0,
     });
-    await expect(zoomChip(page)).toHaveText("");
+    await expect(zoomChip(page)).toHaveText("1×");
     // Zoomed in there, it is taken back on the way out too.
     await zoomButton(page, /^Zoom in$/).click();
     expect((await settledView(page)).scale).toBeCloseTo(Math.SQRT2, 2);

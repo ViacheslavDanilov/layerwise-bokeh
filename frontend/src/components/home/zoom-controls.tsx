@@ -9,6 +9,13 @@ const HINT =
   "Zoom: Ctrl or Cmd with the wheel, or a pinch, zooms about the pointer; a double click or double tap zooms in or back. Zoomed in, drag the picture to move it, or drag the divider to move that. The + and - keys zoom and 0 shows the whole frame; with a zoom button focused, the arrow keys move the picture.";
 
 /**
+ * The level at the right of the chip, a button when zoomed and plain text at the whole frame.
+ * One width for both and for every label ("1×" to "2.8×"), so nothing in the chip moves.
+ */
+const LEVEL =
+  "text-primary-foreground/80 inline-flex h-7 w-[2.375rem] items-center justify-center rounded-full text-[11px] font-medium tabular-nums transition-colors duration-150 select-none motion-reduce:transition-none";
+
+/**
  * A small round button of the zoom chip, 28 px to look at. On a coarse pointer it has a 44 px
  * target, made by an invisible box centered on it, which the chip's wider gap keeps clear of
  * the next button's; a mouse has the 28 px it sees. A button at its limit is `aria-disabled`,
@@ -55,9 +62,11 @@ function ZoomButton({
 
 /**
  * The zoom of the compare frame, kept small and quiet: a dark translucent chip of round icon
- * buttons in the frame's bottom right corner, a zoom out and a zoom in. Zoomed in, a third
- * button is added that shows the zoom in small muted text and takes the frame back to the
- * whole one; at the whole frame it is not there, so no stop in the keyboard order is dead.
+ * buttons in the frame's bottom right corner, a zoom out and a zoom in, and a level at the
+ * right in small muted text. The level has one fixed width, so the chip and its two buttons
+ * stay where they are at every zoom: a press never moves the button under the pointer. Zoomed
+ * in, the level is a button that takes the frame back to the whole one; at the whole frame it
+ * is plain text, so no stop in the keyboard order is dead.
  * The chip rests at 60 percent and is whole while the pointer is over the frame or the focus is
  * in it. A press on it is its own, not the divider's or a pan's.
  *
@@ -126,11 +135,18 @@ export function ZoomControls({
           onBlur={() => {
             resetFocused.current = false;
           }}
-          className="text-primary-foreground/80 relative inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[11px] font-medium tabular-nums transition-colors duration-150 select-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-hidden motion-reduce:transition-none pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']"
+          className={cn(
+            LEVEL,
+            "relative hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-hidden pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']",
+          )}
         >
           {label}
         </button>
-      ) : null}
+      ) : (
+        <span aria-hidden className={cn(LEVEL, "text-primary-foreground/60")}>
+          {label}
+        </span>
+      )}
     </div>
   );
 }

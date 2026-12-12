@@ -429,9 +429,11 @@ the control bar, so it covers neither the labels nor the bar. It is fully rounde
 55 percent over a light blur so it reads on a bright and on a dark frame, with 2px of padding and
 no border or shadow. It holds round buttons 28px across with white 14px icons, zoom out and zoom
 in, and it is quiet: it rests at 60 percent opacity and is whole while the pointer is over the
-frame or focus is inside it. Only once the frame is zoomed does a third button appear at the
-right, showing the level in 11px Geist at 80 percent white ("2.8×", never "1×"), and it takes
-the frame back to the whole. At 1× it is not rendered, so the keyboard has no dead stop. A button
+frame or focus is inside it. A level sits at the right in 11px Geist, in a slot of one fixed
+width (38px), so the chip and its two buttons never move or change size as the zoom changes: a
+press on a button never shifts it from under the pointer. Zoomed, the level is a button, 80
+percent white, that takes the frame back to the whole ("2.8×"). At 1× it is plain text at 60
+percent white, not a button, so the keyboard has no dead stop. A button
 at its limit is `aria-disabled` at 40 percent, not `disabled`, so the focus stays where it was,
 and when the reset button goes the focus it had moves to zoom in. The group is `role="group"`
 named "Zoom", each button has an `aria-label` ("Zoom out", "Zoom in", "Show the whole frame,

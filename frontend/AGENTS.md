@@ -188,7 +188,7 @@ not its title card, so the Play button does not sit on the title.
   Safari's gesture events, and `onKeyDown`: `+`, `-`, `0` anywhere in the frame, the arrows
   only from a zoom button while zoomed, so the divider's and the seek's arrows are not taken.
   `ZoomControls` is the chip: its buttons are 28px with a 44px target on a coarse pointer only,
-  and the reset button is rendered only while zoomed. `useDivider` gives `useZoom` a `cancel`
+  and the level at its right has one fixed width: a button that resets while zoomed, plain text at 1×, so the chip never changes size. `useDivider` gives `useZoom` a `cancel`
   for a drag a second finger turns into a pinch.
 - `video-controls.tsx`: the bar of the compare video, drawn like a native player's (a dark
   scrim, white icons), and the keys and hooks it uses. Nothing else draws a bar.
