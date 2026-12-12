@@ -29,8 +29,6 @@ export type ZoomItem = {
   src: string;
   alt: string;
   caption?: string;
-  /** The small file the page already shows, put up while the large one arrives. */
-  preview?: string;
   /** The size of the file at `src`, in pixels. */
   width: number;
   height: number;
@@ -583,36 +581,20 @@ function StageImage({
   pixelated: boolean;
   onLoaded: () => void;
 }) {
-  const [loaded, setLoaded] = useState(false);
   return (
-    <>
-      {item.preview && !loaded ? (
-        // eslint-disable-next-line @next/next/no-img-element -- the page's own small file
-        <img
-          src={item.preview}
-          alt=""
-          draggable={false}
-          className="absolute inset-0 size-full"
-        />
-      ) : null}
-      {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
-      <img
-        src={item.src}
-        alt={item.alt}
-        width={item.width}
-        height={item.height}
-        draggable={false}
-        onLoad={() => {
-          setLoaded(true);
-          onLoaded();
-        }}
-        className={cn(
-          "absolute inset-0 size-full",
-          item.preview && !loaded && "opacity-0",
-          pixelated && "[image-rendering:pixelated]",
-        )}
-      />
-    </>
+    // eslint-disable-next-line @next/next/no-img-element -- already sized WebP
+    <img
+      src={item.src}
+      alt={item.alt}
+      width={item.width}
+      height={item.height}
+      draggable={false}
+      onLoad={onLoaded}
+      className={cn(
+        "absolute inset-0 size-full",
+        pixelated && "[image-rendering:pixelated]",
+      )}
+    />
   );
 }
 
@@ -745,8 +727,6 @@ type ZoomableProps = {
   src: string;
   alt: string;
   caption?: string;
-  /** The small file the child shows, put up in the viewer until `src` arrives. */
-  preview?: string;
   /** The size of `src`, in pixels. */
   width: number;
   height: number;
@@ -765,14 +745,13 @@ export function Zoomable({
   src,
   alt,
   caption,
-  preview,
   width,
   height,
   className,
   children,
 }: ZoomableProps) {
   const { ref, enabled, open } = useZoom(group, [
-    { src, alt, caption, preview, width, height },
+    { src, alt, caption, width, height },
   ]);
   if (!enabled) return <>{children}</>;
   return (

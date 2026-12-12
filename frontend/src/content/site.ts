@@ -173,7 +173,7 @@ export const STREAMS_INTRO =
  * They are frame 60 of the night scene (see COMPARE_CLIPS) rendered at `--size 2048` on a copy
  * of the library in which the scene's two foregrounds and its background are doubled, with
  * `--flow forward --occlusion forward` added, at layerwise-bokeh 5c8a3e0. The colors are the
- * demo's: disparity and alpha in spectral_r, flow by hue and saturation at the sequence's fastest
+ * demo's: disparity in spectral_r, alpha in Set1 (one color per object), flow by hue and saturation at the sequence's fastest
  * valid motion, occlusion white on black. Encoded with PIL, WebP at quality 90, and lossless for
  * the two flat masks, alpha and occlusion (8 KB each). Scaled to 1024 pixels they match the
  * earlier 1024-pixel renders at 36 to 45 dB PSNR (occlusion 27 dB, which is its binary edge).

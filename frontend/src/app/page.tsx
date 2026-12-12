@@ -369,7 +369,7 @@ function Streams() {
                 width={STREAMS_IMAGE.width}
                 height={STREAMS_IMAGE.height}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- a WebP file served as it is */}
                 <img
                   src={`/media/${stream.id}.webp`}
                   alt=""

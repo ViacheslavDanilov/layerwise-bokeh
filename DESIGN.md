@@ -486,8 +486,9 @@ show through, and the page behind it does not scroll.
   bottom, centered. Previous and next buttons float at the sides.
 - The picture opens fitted. Zoom is relative to the fitted picture, in steps of 2 up to 16.
   The wheel and a pinch zoom about the pointer, drag pans, and a double click or double tap
-  toggles between the fitted picture and 3 times. At 3 times and above the picture is drawn
-  with hard pixels, so a person can see what a pixel holds. Zoom and pan stay when the visitor
+  toggles between the fitted picture and the picture's own pixels, or 3 times if that is more
+  (a 2048-pixel stream is 3 to 6 times its fitted size on most screens). At 3 times and above
+  the picture is drawn with hard pixels, so a person can see what a pixel holds. Zoom and pan stay when the visitor
   pages to the next picture.
 - Left and Right page, `+`, `-` and `0` zoom and fit, Escape closes. A swipe pages a picture
   that is fitted, and a tap beside the picture closes the viewer. The first and last pictures
@@ -496,9 +497,9 @@ show through, and the page behind it does not scroll.
 - Focus goes to Close when the viewer opens, Tab and Shift Tab stay inside it, and focus
   returns to the thumbnail that opened it when it closes. A group's pictures page in document
   order, and the position and caption are announced as the picture changes.
-- A group is the stream grid or the Pipeline figures visible when the viewer opens. A stream
-  shows its thumbnail while the large file loads, a Pipeline figure opens the same file the
-  page shows, and the neighbors are fetched in advance.
+- A group is the stream grid or the Pipeline figures visible when the viewer opens. Every picture opens
+  the same file the page shows, so nothing is fetched when the viewer opens, and the neighbors
+  are fetched in advance.
 
 ### Tables
 
