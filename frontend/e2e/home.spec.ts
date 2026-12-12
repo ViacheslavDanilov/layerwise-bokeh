@@ -2083,14 +2083,16 @@ test("opens each section that explains something with text, never with a picture
   page,
 }) => {
   await page.goto("/");
-  // Results opens on a subheading and its table, and Dataset on its four numbers: data, not
-  // a picture. Every other section's first block is text.
+  // Dataset opens on its four numbers: data, not a picture. Every other section's first
+  // block is text.
   for (const name of [
     "Abstract",
     "Pipeline",
     "Layer-wise bokeh",
     "Streams",
     "Compare",
+    "Results",
+    "Cite",
   ]) {
     const region = page.getByRole("region", { name, exact: true });
     // The first of the section's paragraphs, pictures and videos, in page order, is a paragraph.

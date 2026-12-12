@@ -115,11 +115,11 @@ export const PIPELINE = {
     alt: "The LayerWise pipeline in two stages, drawn with frames of one generated night scene. Stage A runs once, offline, for every image. A foreground, a woman with white hair and an alpha matte from MAGICK, and a background, a photograph of fireworks over a lake from BG-20K, go through a depth estimator, Depth Anything V2 by default. Each comes out with a disparity map, the foreground's refined with its matte, and the image, the matte and the disparity of each asset form the asset library. Stage B composes a new sequence per seed from the library. Three layers stand in depth on a disparity axis that runs from far to near: the background, the woman and a lantern, with the woman's and the lantern's trajectories drawn on their layers and the focus disparity marked at the woman. Compositing the layers gives the all-in-focus frame. The layered renderer blurs each layer by its distance from the focus and gives the bokeh frame. The disparity, alpha, optical flow and occlusion streams are computed from the same mattes. A sequence is written to disk, such as the fixed set, or made on the fly: the sequence stream, with bokeh in its CPU workers or on the training GPU.",
   },
   stageA:
-    "Stage A builds the asset library once, offline. A depth estimator, Depth Anything V2 by default, gives every image a disparity map, and each foreground's matte refines it at the object's edge.",
+    "The diagram below follows one night scene through LayerWise's two stages. Stage A does the costly work once, offline. A depth estimator, Depth Anything V2 by default, gives each foreground and each background photograph a disparity map, which says how near each pixel is. A foreground's alpha matte refines its map at soft edges such as hair, where the estimate is unreliable. The images with their maps form the asset library.",
   stageB:
-    "Stage B composes sequences from the library. Objects move by homographies with disparity tied to their scale on screen, and can change order. It writes the sequence to disk or runs on the fly in a data loader, a new sequence per seed.",
+    "Stage B skips depth estimation, so it is cheap enough to compose a new sequence from the library for every seed. It draws one to five objects and a background. Each object moves across the frame and in depth, growing as it comes nearer, and can pass in front of or behind the others without colliding. Stage B writes sequences to disk or runs on the fly in a training loop.",
   layers:
-    "The renderer blurs each layer on its own: the blur radius is the strength times the distance of the layer's disparity from the focus. It then composites the layers from far to near. A blurred layer in front thins out at its edges, so the layers behind it show through, which blurring the finished frame cannot do.",
+    "Blurring a finished frame by its disparity fails at object edges: a blurred background bleeds over a sharp object in front, and a blurred object in front cannot show what it hides. LayerWise instead blurs each layer on its own, every pixel by the strength times the distance of its disparity from the focus, and composites the layers from far to near. A blurred layer in front then thins out at its edges, so the layers behind it show through.",
 };
 
 /**
@@ -161,7 +161,7 @@ export const LAYERS = {
 
 /** The line above the gallery. */
 export const STREAMS_INTRO =
-  "One frame of a generated sequence in each of its streams. All of them are computed from the same mattes. Open one to look closer and to page through the rest.";
+  "Besides its all-in-focus frames, a sequence holds the disparity, alpha masks, optical flow, occlusion masks and bokeh of every frame, all computed from the same mattes. Below is one frame in each stream. Open one to enlarge it and to page through the rest.";
 
 /**
  * The streams of one sequence, in the order the gallery shows them. Files: public/media/<id>.webp,
@@ -205,7 +205,7 @@ export const STREAMS = [
 
 /** The line above the compare clip. */
 export const COMPARE_INTRO =
-  "Drag the divider, or focus it and use the arrow keys, to see the same frame sharp and with bokeh. Pause the clip to compare one frame, and choose another sequence or a bokeh strength below.";
+  "Each sequence is shown sharp on one side of the divider and with bokeh on the other. Where an object in front of the focus is blurred, look at its edge: it thins out and shows what lies behind it. Drag the divider, or focus it and use the arrow keys. Pause the clip to compare one frame, and choose another sequence or a bokeh strength below.";
 
 /** Names the divider's handle on the compare clip. */
 export const COMPARE_HANDLE_LABEL = "Compare sharp and bokeh, video";
@@ -358,6 +358,13 @@ export const COMPARE_CLIPS = [
 ] as const;
 
 /**
+ * The lead-in of Results, before its first table. Source: cvpr/sec/5_experiments.tex and
+ * results/comparison-balanced.csv (120 sequences, four published renderers).
+ */
+export const RESULTS_INTRO =
+  "We compare our layered renderer with four published ones on 120 sequences, scoring each by its PSNR against a ray tracer, which follows light rays through the layers. The reference is MPIB's ray tracer, modified to composite in display values (stored pixel values) as ours does. Near object edges, our renderer is on average the closest to it. Against the ray tracer as published, which composites in linear light, it ranks third of four.";
+
+/**
  * PSNR in dB against the display-value ray tracer, MPIB's ray tracer on our layers, on 120
  * sequences of 24 frames at 1024 by 1024 pixels. Source: results/comparison-balanced.csv and
  * the table in cvpr/sec/5_experiments.tex.
@@ -384,9 +391,9 @@ export const COMPARISON = {
   caption:
     "PSNR in dB against the display-value ray tracer, higher is better. The edge band is the 16 pixels around every object's edge.",
   caveats: [
-    "The lead comes from the 65 sequences with only one object, in focus, where our renderer and the ray tracer agree on occlusion. In the 55 sequences with two objects, BokehMe is closer than ours in 34. The ray tracer fits one plane of disparity to each layer, so this distance also counts our relief as error.",
-    "Against the linear-light ray tracer, MPIB's as published, our renderer ranks third of four in the edge band, 5.7 dB below Dr.Bokeh. The two ray tracers agree at only 33.3 dB there, so an edge-band score measures how a renderer composites as much as how it blurs.",
-    "The comparison set draws on both splits, because it was built before the split, though no compared method was trained on our data. Any-to-Bokeh renders 1024 by 576 pixels and is stretched vertically.",
+    "Our lead comes from the 65 sequences with only one object, in focus, where our renderer and the ray tracer agree on occlusion. In the 55 sequences with two objects, BokehMe is closer than ours in 34. The ray tracer fits one plane of disparity to each layer, so this distance also counts our relief as error.",
+    "Against the ray tracer as published, our renderer is 5.7 dB below Dr.Bokeh in the edge band. The two ray tracers agree at only 33.3 dB there, so an edge-band score measures how a renderer composites as much as how it blurs.",
+    "The comparison set is not the fixed set: it draws on both splits, because it was built before the split, though no compared method was trained on our data. Any-to-Bokeh renders 1024 by 576 pixels and is stretched vertically.",
   ],
 } as const;
 
@@ -397,6 +404,8 @@ export const COMPARISON = {
  * Source: results/method-speed.csv, figures/speed-table.tex, cvpr/sec/5_experiments.tex.
  */
 export const SPEED = {
+  intro:
+    "Stage B can render bokeh inside a training loop, so speed matters. Among the renderers that take our layers, ours is more than ten times faster at every tested width. The renderers that take the all-in-focus frame are faster than ours only at 512 pixels.",
   widthLabel: "Frame width, pixels",
   widths: [512, 1024, 2048],
   groups: [
@@ -427,10 +436,13 @@ export const SPEED = {
     "Median milliseconds per frame by frame width in pixels, on one RTX 5090 with 32 GB. Any-to-Bokeh renders 1024 by 576 pixels, eight frames per call.",
 } as const;
 
-/** Source: results/fixed-set-stats.json, results/asset-split.csv, cvpr/sec/4_dataset.tex. */
+/**
+ * Source: results/fixed-set-stats.json, results/fixed-set-shards.json, results/asset-split.csv,
+ * results/test-foreground-prompts.json, cvpr/sec/4_dataset.tex and cvpr/supp/6_licenses.tex.
+ */
 export const DATASET = {
   intro:
-    "The asset library and a fixed set of 300 sequences from its test split are public. The foregrounds, the disparity maps and the sequences are for non-commercial use only.",
+    "LayerWise releases an asset library and a fixed set of sequences made from it. The library holds the foregrounds, generated objects with alpha mattes from MAGICK, and the background photographs from BG-20K, each with its disparity map. The fixed set has one bokeh strength and one length, so the library comes with Stage B, our code, which composes new sequences from it with a seed, a strength and a length of your choice.",
   noncommercial: "The dataset is for non-commercial use only.",
   facts: [
     { value: "8,586", label: "foregrounds with alpha mattes" },
@@ -439,10 +451,16 @@ export const DATASET = {
     { value: "24,000", label: "frames in those sequences" },
   ],
   split:
-    "Foregrounds: 7,727 train and 859 test. Backgrounds follow BG-20K's own split, 15,000 train and 5,000 test.",
+    "Every asset is in a train or a test split. The backgrounds follow BG-20K's own split, 15,000 train and 5,000 test. MAGICK has none, so we drew 10% of the foregrounds of each subject for the test split, which leaves 7,727 train and 859 test. The fixed set is made from the test split alone, so a network trained on the train split has seen none of its assets. The split separates images, not prompts: about one in six test foregrounds shares its MAGICK prompt with a train one.",
   streams:
-    "Each sequence has all-in-focus frames, bokeh, disparity, optical flow forward and backward, alpha masks and occlusion masks forward and backward.",
+    "Each sequence has 80 frames of 1024 by 1024 pixels and one to five objects. Its streams are the all-in-focus frames, the bokeh at strength 16, the disparity, the alpha masks, and the optical flow and occlusion masks in both directions. The layers are left out for their size, and the fixed set takes 79 GB. Stage B can write the layers again from the recorded seeds and settings.",
+  release:
+    "The foregrounds, the disparity maps and the sequences are for non-commercial use only. The library and the fixed set are on Hugging Face.",
 } as const;
+
+/** The line above the citation. */
+export const CITATION_INTRO =
+  "If you use the dataset or the code, please cite this entry.";
 
 /** The citation. Edit here when the paper has its own entry. */
 export const CITATION = `@misc{danilov2026layerwise,
