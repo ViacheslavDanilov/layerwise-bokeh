@@ -41,7 +41,8 @@ import { cn } from "@/lib/utils";
 /*
  * Newsreader, the headings' serif, from `@fontsource-variable/newsreader`: the Latin subset with
  * the optical-size axis. `next/font` preloads the file on this page and only here, so the
- * demo never requests it. The headings stay hidden until the face is there, which a preload
+ * demo never draws with it (the router's prefetch of Home from the header links may still fetch it
+ * on `/demo`). The headings stay hidden until the face is there, which a preload
  * makes a few milliseconds, instead of showing in a serif that is then swapped for another;
  * the fallback face is sized to match, so the layout does not move either way.
  */
@@ -174,7 +175,9 @@ function Hero() {
               <span className="sr-only">: </span>
             </span>
             <span className="mx-auto mt-4 block max-w-[26ch] text-[1.375rem] leading-[1.25] font-normal text-balance sm:mt-5 sm:max-w-[30ch] sm:text-[1.75rem]">
-              <NoBreakHyphens text={subtitle} />
+              <NoBreakHyphens
+                text={subtitle.replace("on the Fly", "on\u00a0the\u00a0Fly")}
+              />
             </span>
           </>
         ) : (
@@ -426,7 +429,7 @@ function Results() {
         />
       </div>
       {COMPARISON.caveats.map((text) => (
-        <p key={text} className={cn(COLUMN, BODY, "mt-6 first:mt-8")}>
+        <p key={text} className={cn(COLUMN, BODY, "mt-6")}>
           {text}
         </p>
       ))}
@@ -479,7 +482,7 @@ function Citation() {
   return (
     <Section id="cite" title="Cite">
       <div className={COLUMN}>
-        <p className={cn(BODY, "mb-6")}>{CITATION_INTRO}</p>
+        <p className={cn(TEXT, "mb-6")}>{CITATION_INTRO}</p>
         <CitationBlock text={CITATION} />
       </div>
     </Section>

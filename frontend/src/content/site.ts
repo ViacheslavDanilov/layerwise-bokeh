@@ -399,7 +399,7 @@ export const COMPARISON = {
     },
   ],
   caption:
-    "PSNR in dB against the display-value ray tracer, higher is better. The edge band is the 16 pixels around every object's edge.",
+    "PSNR in dB against the display-value ray tracer, higher is better. The edge band is the 16 pixels around every object's edge. BokehMe scatter is BokehMe's classical renderer alone.",
   caveats: [
     "Our lead comes from the 65 sequences with only one object, in focus, where our renderer and the ray tracer agree on occlusion. In the 55 sequences with two objects, BokehMe is closer than ours in 34. The ray tracer fits one plane of disparity to each layer, so this distance also counts our relief as error.",
     "Against the ray tracer as published, our renderer is 5.7 dB below Dr.Bokeh in the edge band. The two ray tracers agree at only 33.3 dB there, so an edge-band score measures how a renderer composites as much as how it blurs.",
@@ -441,7 +441,7 @@ export const SPEED = {
     },
   ],
   caption:
-    "Median milliseconds per frame by frame width in pixels, on one RTX 5090 with 32 GB. Any-to-Bokeh renders 1024 by 576 pixels, eight frames per call.",
+    "Median milliseconds per frame by frame width in pixels, on one RTX 5090 with 32 GB. Any-to-Bokeh renders 1024 by 576 pixels, eight frames per call. BokehMe scatter is BokehMe's classical renderer alone.",
 } as const;
 
 /**
@@ -473,8 +473,9 @@ export const CITATION_INTRO =
 
 /** The citation. Edit here when the paper has its own entry. */
 export const CITATION = `@misc{danilov2026layerwise,
-  title  = {LayerWise: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
-  author = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
-  year   = {2026},
-  url    = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
+  title        = {{LayerWise}: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
+  author       = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
+  year         = {2026},
+  howpublished = {\\url{https://github.com/ViacheslavDanilov/layerwise-bokeh}},
+  url          = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
 }`;
