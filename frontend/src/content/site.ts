@@ -476,6 +476,5 @@ export const CITATION = `@misc{danilov2026layerwise,
   title        = {{LayerWise}: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
   author       = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
   year         = {2026},
-  howpublished = {\\url{https://github.com/ViacheslavDanilov/layerwise-bokeh}},
-  url          = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
+  howpublished = {\\url{https://github.com/ViacheslavDanilov/layerwise-bokeh}}
 }`;

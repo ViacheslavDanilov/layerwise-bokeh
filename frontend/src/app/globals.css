@@ -20,8 +20,8 @@
   --popover: #ffffff;
   --popover-foreground: #171717;
 
-  /* The filled Obsidian surfaces: the primary button, the action circles, the chosen tab and the
-     zoom chip. */
+  /* The filled Obsidian surfaces: the primary button, the action circles, the chosen tab, the
+     zoom chip and the demo slider's filled range. */
   --primary: #171717;
   --primary-foreground: #ffffff;
 
