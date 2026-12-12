@@ -429,9 +429,11 @@ the control bar, so it covers neither the labels nor the bar. It is fully rounde
 55 percent over a light blur so it reads on a bright and on a dark frame, with 2px of padding and
 no border or shadow. It holds round buttons 28px across with white 14px icons, zoom out and zoom
 in, and it is quiet: it rests at 60 percent opacity and is whole while the pointer is over the
-frame or focus is inside it. Only once the frame is zoomed does a third button appear at the
-right, showing the level in 11px Geist at 80 percent white ("2.8×", never "1×"), and it takes
-the frame back to the whole. At 1× it is not rendered, so the keyboard has no dead stop. A button
+frame or focus is inside it. A level sits at the right in 11px Geist, in a slot of one fixed
+width (38px), so the chip and its two buttons never move or change size as the zoom changes: a
+press on a button never shifts it from under the pointer. Zoomed, the level is a button that
+takes the frame back to the whole ("2.8×"). At 1× it is plain text, not a button, so the
+keyboard has no dead stop. Both are 80 percent white. A button
 at its limit is `aria-disabled` at 40 percent, not `disabled`, so the focus stays where it was,
 and when the reset button goes the focus it had moves to zoom in. The group is `role="group"`
 named "Zoom", each button has an `aria-label` ("Zoom out", "Zoom in", "Show the whole frame,
@@ -442,8 +444,8 @@ colors draw an outline for it and a border for the chip, and the chip is whole t
 
 The 44px touch target is by hit area, not by looks. On a coarse pointer an invisible 44px box
 is centered on each 28px button and the gap widens to 16px so no two targets overlap; the chip
-is then 76px wide at 1× and at most 132px when zoomed. With a mouse the target is the button
-itself and the chip is at most 100px wide.
+is then 130px wide at every zoom. With a mouse the target is the button
+itself and the chip is 98px wide.
 
 - **Mouse.** Ctrl or Cmd with the wheel zooms about the pointer, and so does a trackpad's
   pinch, which the browser reports as that wheel (Safari's own gesture events are handled the
