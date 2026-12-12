@@ -293,7 +293,6 @@ test.describe("the footer", () => {
     "Compare",
     "Results",
     "Dataset",
-    "Cite",
   ];
   /** The big name: the footer's second copy of it, the one a screen reader never reaches. */
   const wordmark = (page: Page) =>
@@ -312,6 +311,48 @@ test.describe("the footer", () => {
     await expect(
       page.getByRole("contentinfo").getByRole("heading"),
     ).toHaveCount(0);
+  });
+
+  test("keeps the copyright line level with the last link on a desktop and under the columns on a phone", async ({
+    browser,
+    baseURL,
+  }) => {
+    for (const [width, level] of [
+      [1440, true],
+      [768, true],
+      [390, false],
+    ] as const) {
+      const context = await browser.newContext({
+        baseURL,
+        viewport: { width, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto("/");
+        const footer = page.getByRole("contentinfo");
+        const line = (await footer
+          .getByText(`© 2026 ${NAME}`, { exact: true })
+          .boundingBox())!;
+        const links = await footer.getByRole("navigation").boundingBox();
+        const last = (await footer
+          .getByRole("list", { name: "Project", exact: true })
+          .getByRole("link")
+          .last()
+          .boundingBox())!;
+        if (level) {
+          // Within the last link's own row, and in the left half.
+          expect(line.y + line.height).toBeLessThanOrEqual(
+            last.y + last.height + 1,
+          );
+          expect(line.y).toBeGreaterThanOrEqual(last.y - 1);
+          expect(line.x + line.width).toBeLessThan(links!.x);
+        } else {
+          expect(line.y).toBeGreaterThanOrEqual(links!.y + links!.height);
+        }
+      } finally {
+        await context.close();
+      }
+    }
   });
 
   test("has one navigation labeled Footer at every width, none of them a duplicate", async ({

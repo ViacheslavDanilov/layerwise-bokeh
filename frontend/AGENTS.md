@@ -131,7 +131,7 @@ out. Giving it a URL turns it into a normal button and a normal footer link with
 
 The hero contains the title, authors, affiliations, and link buttons. The Abstract follows
 directly below and includes the film. The footer (`Footer` in `src/app/page.tsx`, drawn by
-`WordmarkFooter`) holds the name with the title's subtitle, a Project column that jumps to six
+`WordmarkFooter`) holds the name with the title's subtitle, a Project column that jumps to five
 sections by `#id`, a Resources column of the hero's links, the copyright line and the name again,
 large and faded, as decoration. The affiliations stay in the hero and the license sentence in the
 Dataset section: `DATASET.noncommercial` is that sentence, and `DATASET.release`, the section's

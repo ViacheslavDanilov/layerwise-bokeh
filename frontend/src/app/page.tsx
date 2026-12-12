@@ -514,7 +514,6 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Compare", href: "#compare" },
       { label: "Results", href: "#results" },
       { label: "Dataset", href: "#dataset" },
-      { label: "Cite", href: "#cite" },
     ],
   },
   { title: "Resources", links: LINKS },
