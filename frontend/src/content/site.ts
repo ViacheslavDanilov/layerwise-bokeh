@@ -375,7 +375,7 @@ export const COMPARISON = {
     {
       input: "Input: our layers",
       rows: [
-        { method: "LayerWise (ours)", values: [45.8, 39.1], ours: true },
+        { method: "LayerWise", values: [45.8, 39.1], ours: true },
         { method: "Dr.Bokeh", values: [39.5, 31.2], ours: false },
       ],
     },
@@ -412,7 +412,7 @@ export const SPEED = {
     {
       input: "On a GPU, our layers",
       rows: [
-        { method: "LayerWise (ours)", values: [3.7, 4.9, 11.7], ours: true },
+        { method: "LayerWise", values: [3.7, 4.9, 11.7], ours: true },
         { method: "MPIB's ray tracer", values: [114, 373, 1400], ours: false },
         { method: "Dr.Bokeh", values: [492, 2130, 8450], ours: false },
       ],
@@ -428,7 +428,7 @@ export const SPEED = {
     {
       input: "On a CPU, 8 threads",
       rows: [
-        { method: "LayerWise (ours)", values: [20.8, 118, 939], ours: true },
+        { method: "LayerWise", values: [20.8, 118, 939], ours: true },
       ],
     },
   ],
