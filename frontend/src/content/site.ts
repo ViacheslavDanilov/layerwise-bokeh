@@ -427,9 +427,7 @@ export const SPEED = {
     },
     {
       input: "On a CPU, 8 threads",
-      rows: [
-        { method: "LayerWise", values: [20.8, 118, 939], ours: true },
-      ],
+      rows: [{ method: "LayerWise", values: [20.8, 118, 939], ours: true }],
     },
   ],
   caption:
@@ -443,7 +441,8 @@ export const SPEED = {
 export const DATASET = {
   intro:
     "LayerWise releases an asset library and a fixed set of sequences made from it. The library holds the foregrounds, generated objects with alpha mattes from MAGICK, and the background photographs from BG-20K, each with its disparity map. The fixed set has one bokeh strength and one length, so the library comes with Stage B, our code, which composes new sequences from it with a seed, a strength and a length of your choice.",
-  noncommercial: "The released assets and sequences are for non-commercial use only.",
+  noncommercial:
+    "The released assets and sequences are for non-commercial use only.",
   facts: [
     { value: "8,586", label: "foregrounds with alpha mattes" },
     { value: "20,000", label: "background photographs" },
