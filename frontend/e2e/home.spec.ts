@@ -2134,6 +2134,21 @@ test("fits each figure to a phone's width and opens it to zoom, with no sideways
   await expect(
     page.getByRole("region", { name: /Pipeline diagram/ }),
   ).toHaveCount(0);
+  // The viewer is the way to read the diagram's labels on a phone, so it must show the picture
+  // about as wide as the page does, not squeezed by a long caption.
+  const diagram = page.getByRole("button", {
+    name: /^Open full size: .*Stage A/,
+  });
+  await diagram.scrollIntoViewIfNeeded();
+  const onPage = (await diagram.locator("img").boundingBox())!.width;
+  await diagram.click();
+  const stage = page.locator("[data-viewer-image]");
+  await expect(stage).toBeVisible();
+  const inViewer = (await stage.boundingBox())!;
+  expect(inViewer.width).toBeGreaterThanOrEqual(onPage - 20);
+  expect(inViewer.height).toBeGreaterThan(300);
+  await page.keyboard.press("Escape");
+  await expect(stage).toBeHidden();
   // A phone is told how to read the small labels, a wide screen is not.
   await expect(
     page.getByText("Tap a figure to open it and zoom in."),

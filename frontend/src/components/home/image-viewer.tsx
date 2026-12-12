@@ -563,7 +563,7 @@ function Stage({
         ) : null}
       </div>
 
-      <footer className="text-background/85 flex min-h-[4.5rem] items-center justify-center px-6 py-3 text-center text-sm text-pretty">
+      <footer className="text-background/85 flex max-h-[25dvh] min-h-[4.5rem] items-center justify-center overflow-y-auto px-6 py-3 text-center text-sm text-pretty">
         <p>{caption}</p>
         <p role="status" className="sr-only">
           {multiple ? `Picture ${index + 1} of ${items.length}. ` : ""}
@@ -783,7 +783,7 @@ export function Zoomable({
       aria-label={`Open full size: ${alt}`}
       onClick={open}
       className={cn(
-        "group/zoom focus-visible:ring-ring relative block w-full cursor-zoom-in rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none",
+        "group/zoom focus-visible:ring-ring relative block w-full cursor-zoom-in rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-hidden",
         className,
       )}
     >

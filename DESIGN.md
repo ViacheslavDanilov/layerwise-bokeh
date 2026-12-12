@@ -275,7 +275,9 @@ or a video has a Hairline border and a 6px radius; the pipeline diagram draws it
 and has neither. The diagram is an SVG file shown as an image that fits the column at every
 width, a phone's included: a figure never scrolls sideways. Its small labels are read in the
 picture viewer, which a tap opens and a pinch zooms; below 768px a line under the figure says
-so ("Tap a figure to open it and zoom in.").
+so ("Tap a figure to open it and zoom in."). The viewer's caption under the picture is short for the Pipeline diagram (its
+long description stays the image's alt text) and never takes more than a quarter of the screen's
+height, so a phone's picture keeps its room.
 
 A stream is a thumbnail of a larger file: `<id>.webp` is 640 pixels
 wide for the page and `<id>-full.webp` is 1024 pixels at quality 92 for the picture viewer. The

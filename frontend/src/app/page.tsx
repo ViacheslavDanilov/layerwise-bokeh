@@ -313,6 +313,7 @@ function HowItWorks() {
           group="figures"
           src={diagram.src}
           alt={diagram.alt}
+          caption={diagram.caption}
           width={diagram.width}
           height={diagram.height}
         >
