@@ -24,9 +24,12 @@ demo extension. Color in the depth, alpha, and flow legends represents data.
 
 The site uses two families and no more: Geist Sans carries all text, identifiers, counters and
 metadata, and Newsreader carries the project page's title, subtitle, section names and dataset
-numbers. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`
-so the text waits for the file instead of showing in a stand-in and rewrapping, and exposes its
-font variable.
+numbers. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`,
+so the text is not shown in a stand-in that then changes shape, and exposes its font variable.
+When the file is there at the first layout, as it is on a reload with a cached file, the page
+has one layout. On a slow cold load the invisible text is still laid out with the fallback's
+glyph widths, so the paragraphs rewrap once when the file arrives and the sections below move
+by up to a few dozen pixels, below the first screen.
 
 ### Geist Sans
 

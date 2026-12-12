@@ -7,9 +7,10 @@ import "./globals.css";
 // Geist Sans, per DESIGN.md. The `geist` package is Vercel's own and
 // ships the fonts only, and there is no public Vercel component library, so the look
 // comes from the tokens in globals.css rather than from anything installed. The package's own
-// `GeistSans` is this same file with `display: swap`, and the page then rewrapped when the face
-// arrived over the stand-in's different glyph widths, moving every section below the text; here
-// the text waits for the preloaded file instead.
+// `GeistSans` is this same file with `display: swap`, which shows a stand-in and then changes
+// it; here the text waits for the preloaded file instead. The invisible text is still laid out
+// with the fallback's glyph widths, so a file that arrives late rewraps the paragraphs once and
+// moves the sections below them; when it is there at the first layout the page does not move.
 const geistSans = localFont({
   src: "../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2",
   variable: "--font-geist-sans",
