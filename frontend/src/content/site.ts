@@ -205,7 +205,7 @@ export const STREAMS = [
 
 /** The line above the compare clip. */
 export const COMPARE_INTRO =
-  "Each sequence is shown sharp on one side of the divider and with bokeh on the other. Where an object in front of the focus is blurred, look at its edge: it thins out and shows what lies behind it. Drag the divider, or focus it and use the arrow keys. Pause the clip to compare one frame, and choose another sequence or a bokeh strength below.";
+  "Each sequence is shown sharp on one side of the divider and with bokeh on the other. In Fireworks, watch the lantern pass in front of the woman: its blurred edge thins out and shows her behind it. Drag the divider, or focus it and use the arrow keys. Pause the clip to compare one frame, and choose another sequence or a bokeh strength below.";
 
 /** Names the divider's handle on the compare clip. */
 export const COMPARE_HANDLE_LABEL = "Compare sharp and bokeh, video";
@@ -362,7 +362,7 @@ export const COMPARE_CLIPS = [
  * results/comparison-balanced.csv (120 sequences, four published renderers).
  */
 export const RESULTS_INTRO =
-  "We compare our layered renderer with four published ones on 120 sequences, scoring each by its PSNR against a ray tracer, which follows light rays through the layers. The reference is MPIB's ray tracer, modified to composite in display values (stored pixel values) as ours does. Near object edges, our renderer is on average the closest to it. Against the ray tracer as published, which composites in linear light, it ranks third of four.";
+  "We compare our layered renderer with published ones on 120 sequences, scoring each by its PSNR against MPIB's ray tracer, which follows light rays through the layers. We modified that reference to composite in display values (stored pixel values), as ours does. Near object edges, our renderer is on average the closest to it. Against the ray tracer as published, which composites in linear light, it ranks third in the edge band, behind Dr.Bokeh and BokehMe.";
 
 /**
  * PSNR in dB against the display-value ray tracer, MPIB's ray tracer on our layers, on 120
@@ -405,7 +405,7 @@ export const COMPARISON = {
  */
 export const SPEED = {
   intro:
-    "Stage B can render bokeh inside a training loop, so speed matters. Among the renderers that take our layers, ours is more than ten times faster at every tested width. The renderers that take the all-in-focus frame are faster than ours only at 512 pixels.",
+    "Stage B can render bokeh inside a training loop, so speed matters. Among the renderers that take our layers, ours is more than ten times faster on a GPU at every tested width. BokehMe, which takes the all-in-focus frame, is faster only at 512 pixels.",
   widthLabel: "Frame width, pixels",
   widths: [512, 1024, 2048],
   groups: [

@@ -2095,9 +2095,11 @@ test("opens each section that explains something with text, never with a picture
     "Cite",
   ]) {
     const region = page.getByRole("region", { name, exact: true });
-    // The first of the section's paragraphs, pictures and videos, in page order, is a paragraph.
+    // The first of the section's paragraphs, pictures, videos, subheadings and tables, in page order, is a paragraph.
     const first = await region.evaluate(
-      (section) => section.querySelector("p, img, video, figure, svg")?.tagName,
+      (section) =>
+        section.querySelector("p, img, video, figure, svg, h3, table, pre")
+          ?.tagName,
     );
     expect(first, name).toBe("P");
   }

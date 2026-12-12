@@ -218,7 +218,7 @@ exposes it as `--font-display`, which makes the `font-display` utility.
 - Each section's `h2` is 32px, 40px from 640px up, centered, with tracking of `-0.01em`.
 - A subsection's `h3` (Image quality and Speed, in Results) is 28px, 32px from 640px up,
   centered, with tracking of `-0.01em`, 24px of space under it and 64px above it, 80px from
-  640px up, unless it opens its section.
+  640px up, unless it follows the section's lead-in directly, as Image quality does.
 - The four dataset numbers are serif at 44 to 60px.
 - Everything else stays Geist: body text, captions, buttons, tables and the BibTeX. A serif
   heading is regular weight, never bold.

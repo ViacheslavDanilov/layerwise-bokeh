@@ -67,7 +67,7 @@ const WIDE = "mx-auto w-full max-w-[68rem] px-6";
 const COLUMN = "mx-auto max-w-[42rem]";
 const TEXT = "text-[1.0625rem] leading-[1.7]";
 /** Body text is justified and hyphenated, as on the author's personal site. */
-const BODY = cn(TEXT, "text-justify hyphens-auto");
+const BODY = cn(TEXT, "text-justify text-pretty hyphens-auto");
 
 function Section({
   id,
@@ -95,7 +95,7 @@ function Section({
 
 /**
  * A subsection title inside a section: the display face, a step below the section's own.
- * `first` leaves out the space above, for the one that opens the section.
+ * `first` leaves out the space above, for the one that follows the section's lead-in directly.
  */
 function Subheading({
   first,
