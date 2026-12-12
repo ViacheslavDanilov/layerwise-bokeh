@@ -30,7 +30,6 @@ import {
   RESULTS_INTRO,
   SPEED,
   STREAMS,
-  STREAMS_FULL,
   STREAMS_IMAGE,
   STREAMS_INTRO,
   SUMMARY,
@@ -364,14 +363,13 @@ function Streams() {
             <figure>
               <Zoomable
                 group="streams"
-                src={`/media/${stream.id}-full.webp`}
-                preview={`/media/${stream.id}.webp`}
+                src={`/media/${stream.id}.webp`}
                 alt={`${stream.label} stream of the example frame`}
                 caption={`${stream.label}. ${stream.text}`}
-                width={STREAMS_FULL.width}
-                height={STREAMS_FULL.height}
+                width={STREAMS_IMAGE.width}
+                height={STREAMS_IMAGE.height}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- a WebP file served as it is */}
                 <img
                   src={`/media/${stream.id}.webp`}
                   alt=""

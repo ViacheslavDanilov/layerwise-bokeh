@@ -166,15 +166,23 @@ export const STREAMS_INTRO =
   "Besides its all-in-focus frames, a sequence holds the disparity, alpha masks, optical flow, occlusion masks and bokeh of every frame, all computed from the same mattes. Below is one frame in each stream. Open one to enlarge it and to page through the rest.";
 
 /**
- * The streams of one sequence, in the order the gallery shows them. Files: public/media/<id>.webp,
- * 640 by 640, which the page shows, and <id>-full.webp, 1024 by 1024, which the viewer opens.
+ * The streams of one sequence, in the order the gallery shows them. Each is one file,
+ * public/media/<id>.webp, 2048 by 2048, which the page shows and the viewer opens, so it matches
+ * the 2048-pixel clips of Compare. The id is the stream's name with its words joined by hyphens.
+ *
+ * They are frame 60 of the night scene (see COMPARE_CLIPS) rendered at `--size 2048` on a copy
+ * of the library in which the scene's two foregrounds and its background are doubled, with
+ * `--flow forward --occlusion forward` added, at layerwise-bokeh 5c8a3e0. The colors are the
+ * demo's: disparity in spectral_r, alpha in Set1 (one color per object), flow by hue and saturation at the sequence's fastest
+ * valid motion, occlusion white on black. Encoded with PIL, WebP at quality 90, and lossless for
+ * the two flat masks, alpha and occlusion (8 KB each). Scaled to 1024 pixels they match the
+ * earlier 1024-pixel renders at 36 to 45 dB PSNR (occlusion 27 dB, which is its binary edge).
  */
-export const STREAMS_IMAGE = { width: 640, height: 640 } as const;
-export const STREAMS_FULL = { width: 1024, height: 1024 } as const;
+export const STREAMS_IMAGE = { width: 2048, height: 2048 } as const;
 
 export const STREAMS = [
   {
-    id: "allinfocus",
+    id: "all-in-focus",
     label: "All in focus",
     text: "The composed frame, sharp everywhere.",
   },
@@ -194,7 +202,7 @@ export const STREAMS = [
     text: "A soft mask for every object, including the part another object hides.",
   },
   {
-    id: "flow",
+    id: "optical-flow",
     label: "Optical flow",
     text: "Hue gives the direction of motion and saturation the speed.",
   },
@@ -255,7 +263,7 @@ function bokehByStrength(id: string) {
  * data/library_demo/da2-large --count 1 --frames 80 --size 1024 --seed 245 --n-objects-min 2
  * --n-objects-max 2 --bokeh --bokeh-strength 16`. Its compare clips
  * are all 80 frames of all_in_focus and bokeh, and the streams are its frame 60 in the colors
- * the demo gives them, unscaled at 1024 by 1024 pixels.
+ * the demo gives them, at 2048 by 2048 pixels.
  *
  * The street, the canopy and the skyline are seeds 451, 345 and 492 of the full da2-large
  * library, like the blossom: a woman with a camera above a tram on a steep black-and-white

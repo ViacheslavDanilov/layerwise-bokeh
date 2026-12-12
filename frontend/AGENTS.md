@@ -148,14 +148,15 @@ The photos and comparison videos are real frames and clips from the pipeline. Th
 and first compare clip come from the paper's night scene. The second to fifth compare clips,
 the street, the canopy, the skyline and the blossom, are sequences of the full da2-large library.
 The `COMPARE_CLIPS` comment in `site.ts` has the
-generating commands. A stream is two files,
-`<id>.webp` at 640 pixels for the page and `<id>-full.webp` at 1024 pixels for the picture viewer. The film's poster is a frame of the app,
+generating commands. A stream is one file,
+`<id>.webp` at 2048 pixels (`all-in-focus`, `bokeh`, `disparity`, `alpha`, `optical-flow`,
+`occlusion`), which the page shows and the picture viewer opens. The film's poster is a frame of the app,
 not its title card, so the Play button does not sit on the title.
 
 `src/components/home/` holds the page's own pieces, none of which the demo imports:
 
 - `image-viewer.tsx`: `ViewerProvider` wraps the page and owns the one modal `dialog`.
-  `Zoomable` (`group`, `src`, `alt`, `caption`, `width`, `height`, optional `preview`) turns a
+  `Zoomable` (`group`, `src`, `alt`, `caption`, `width`, `height`) turns a
   picture into a button that opens it, and pictures with the same `group` page together in
   document order. Pictures inside closed `details` stay out of that order when the viewer opens.
   Give `width` and `height` so the viewer can fit the picture before the file arrives.
