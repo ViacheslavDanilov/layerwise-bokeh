@@ -340,7 +340,7 @@ function LayerwiseBokeh() {
       <p className={cn(COLUMN, BODY)}>{PIPELINE.layers}</p>
       <CaptionedPipelineFigure image={CONCEPT} className="max-w-[45rem]" />
       <details className="group mx-auto mt-8">
-        <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+        <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-hidden motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           The same on real frames
           <ChevronDown
             aria-hidden
@@ -494,7 +494,7 @@ function Footer() {
         {DATASET.noncommercial}{" "}
         <Link
           href="/demo"
-          className="text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+          className="text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-hidden"
         >
           Try the demo
         </Link>

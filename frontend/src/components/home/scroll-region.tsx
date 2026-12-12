@@ -20,7 +20,7 @@ export function ScrollRegion({
       aria-label={label}
       tabIndex={0}
       className={cn(
-        "focus-visible:ring-ring overflow-x-auto focus-visible:ring-2 focus-visible:outline-none",
+        "focus-visible:ring-ring overflow-x-auto focus-visible:ring-2 focus-visible:outline-hidden",
         className,
       )}
     >

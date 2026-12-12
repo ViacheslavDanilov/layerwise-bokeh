@@ -318,6 +318,8 @@ export function useZoom(
   function route(divider: Pointers): Pointers {
     return {
       onPointerDown(event) {
+        // Only the primary mouse button presses: two right clicks are not a double click.
+        if (event.pointerType === "mouse" && event.button !== 0) return;
         pointers.current.set(event.pointerId, {
           x: event.clientX,
           y: event.clientY,
@@ -376,6 +378,7 @@ export function useZoom(
         divider.onPointerMove(event);
       },
       onPointerUp(event) {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
         const double = endPress(event);
         const g = gesture.current;
         pointers.current.delete(event.pointerId);

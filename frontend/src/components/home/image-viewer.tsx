@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
   useCallback,
@@ -97,7 +96,7 @@ function zoomLabel(zoom: number) {
 
 /** An icon button on the viewer's dark stage: Paper White ink, a ring that shows on Obsidian. */
 const STAGE_BUTTON =
-  "text-background/90 hover:bg-background/15 focus-visible:ring-background relative inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-[background-color,scale] duration-150 select-none active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:active:scale-100 motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']";
+  "text-background/90 hover:bg-background/15 focus-visible:ring-background relative inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-[background-color,scale] duration-150 select-none active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:active:scale-100 motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']";
 
 /**
  * The stage inside the dialog: a header with the counter and the zoom, the picture between
@@ -373,7 +372,7 @@ function Stage({
     }
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function onKeyDown(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const center = { x: 0, y: 0 };
     const { shown } = latest.current;
@@ -399,15 +398,14 @@ function Stage({
         // The page behind the dialog is inert, but the browser would hand the key to its own
         // chrome; keep it in the dialog.
         const controls = [
-          ...event.currentTarget.querySelectorAll<HTMLElement>("button"),
+          ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+            "button",
+          ),
         ];
         const first = controls[0];
         const last = controls[controls.length - 1];
         const active = document.activeElement;
-        if (
-          event.shiftKey &&
-          (active === first || !controls.includes(active as HTMLElement))
-        ) {
+        if (event.shiftKey && active === first) {
           last.focus();
         } else if (!event.shiftKey && active === last) {
           first.focus();
@@ -422,13 +420,28 @@ function Stage({
     event.preventDefault();
   }
 
+  // The keys go to the dialog, not to this tree: a click on the bar, the caption or the picture
+  // leaves focus on the dialog itself, which is above it.
+  const keys = useRef(onKeyDown);
+  useEffect(() => {
+    keys.current = onKeyDown;
+  });
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const dialog = root.current?.closest("dialog");
+    if (!dialog) return;
+    const listener = (event: KeyboardEvent) => keys.current(event);
+    dialog.addEventListener("keydown", listener);
+    return () => dialog.removeEventListener("keydown", listener);
+  }, []);
+
   const label = zoomLabel(shown.zoom);
   const scale = fit * shown.zoom;
   const multiple = items.length > 1;
   const caption = item.caption ?? item.alt;
 
   return (
-    <div className="contents" onKeyDown={onKeyDown}>
+    <div ref={root} className="contents">
       <header className="flex h-14 items-center justify-between gap-3 px-3 sm:px-4">
         <span aria-hidden className="text-background/70 text-xs tabular-nums">
           {multiple ? `${index + 1} / ${items.length}` : null}

@@ -42,7 +42,7 @@ function BarButton({
       title={label}
       onClick={onClick}
       className={cn(
-        "hover:bg-white/15 relative inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-white transition-[background-color,scale] duration-150 select-none focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-[0.97] motion-reduce:transition-none",
+        "hover:bg-white/15 relative inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-white transition-[background-color,scale] duration-150 select-none focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-hidden active:scale-[0.97] motion-reduce:transition-none",
         // 44 px to touch, 36 px to look at.
         "after:absolute after:-inset-1 after:content-['']",
         className,

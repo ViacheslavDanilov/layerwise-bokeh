@@ -81,6 +81,8 @@ export function useDivider() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // Alt or Cmd with an arrow is the browser's Back and Forward.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const step = event.shiftKey ? LARGE_STEP : STEP;
     let next: number;
     switch (event.key) {
@@ -196,7 +198,7 @@ export function Divider({
         aria-valuenow={value}
         aria-valuetext={`Sharp ${value} percent, bokeh ${100 - value} percent`}
         onKeyDown={onKeyDown}
-        className="group absolute top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center outline-none"
+        className="group absolute top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center focus-visible:outline-hidden"
         style={{
           left: `clamp(${HANDLE_INSET}, ${position}%, calc(100% - ${HANDLE_INSET}))`,
         }}
