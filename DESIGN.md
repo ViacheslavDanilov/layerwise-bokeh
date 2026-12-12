@@ -23,8 +23,8 @@ demo extension. Color in the depth, alpha, and flow legends represents data.
 ## Tokens: Typography
 
 The site uses two families and no more: Geist Sans carries all text, identifiers, counters and
-metadata, and Newsreader carries the project page's title, subtitle, section names and dataset
-numbers. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`,
+metadata, and Newsreader carries the project page's title, subtitle, section names, dataset
+numbers and the footer's name. `layout.tsx` loads Geist Sans with `next/font/local`, preloaded and with `font-display: block`,
 so the text is not shown in a stand-in that then changes shape, and exposes its font variable.
 When the file is there at the first layout, as it is on a reload with a cached file, the page
 has one layout. On a slow cold load the invisible text is still laid out with the fallback's
@@ -225,6 +225,9 @@ exposes it as `--font-display`, which makes the `font-display` utility.
   centered, with tracking of `-0.01em`, 24px of space under it and 64px above it, 80px from
   640px up, unless it follows the section's lead-in directly, as Image quality does.
 - The four dataset numbers are serif at 44 to 60px.
+- The footer's name, LayerWise, is serif at 24px, regular weight, and not a heading. The same
+  name is set again at the foot of the page, as wide as the container, as decoration (see
+  **Footer**).
 - Everything else stays Geist: body text, captions, buttons, tables and the BibTeX. A serif
   heading is regular weight, never bold.
 
@@ -245,13 +248,60 @@ exposes it as `--font-display`, which makes the `font-display` utility.
   40px of vertical padding, or 56px from 640px up. An affiliation is printed as its name, then
   its city and country, such as "Huawei (Nice, France)".
 - The page runs in this order: the hero, Abstract (with the film), Pipeline, Layer-wise bokeh,
-  Streams, Compare, Results, Dataset, Cite.
+  Streams, Compare, Results, Dataset, Cite, and the footer.
 
 ### Links
 
 An external link, the hero's Paper button once it has an address and its Code and Dataset
-buttons, opens in a new tab with `rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new
-tab)" in its name. The Demo button is an internal link and stays in the same tab.
+buttons, and the footer's links of the same names, opens in a new tab with
+`rel="noopener noreferrer"`, and carries a visually hidden "(opens in a new tab)" in its name.
+The Demo button and the footer's Demo are internal links and stay in the same tab, as do the
+footer's `#` links to the sections.
+
+### Footer
+
+The footer closes the page at `/`; the demo has none. It is the last block of the page's
+rhythm: it opens with a Hairline across the 68rem container, as each section does, so its edges
+are the sections' edges, and it has no card, no fill and no motion. The Hairline has 48px of
+space under it, 64px from 640px up.
+
+- **Name and line.** The name, LayerWise, in Newsreader at 24px, regular weight and not a
+  heading, with the title's subtitle under it in 14px Stone, the page's own words and not a new
+  claim, in two balanced lines about 20rem wide. From 768px up it holds the left five of twelve
+  columns and the links the right six; below that it sits above the links.
+- **Link columns.** Two, side by side at every width, each with its title in Geist at 14px,
+  medium weight, Obsidian, and its links under it in 14px Stone, which turn Obsidian and gain an
+  underline on hover. **Project** jumps to Pipeline, Streams, Compare, Results, Dataset and Cite
+  by `#id`, in the same tab (the Abstract and the layer-wise bokeh explanation are left out; each
+  `Section` carries its id on the `section` itself). **Resources** is the hero's links, Demo,
+  Paper, Code and Dataset, in its order and with its targets, external ones in a new tab with the
+  hidden "(opens in a new tab)". Dataset is in both: the first goes to the section, the second
+  to Hugging Face. A link with no address, Paper until the paper has one, is Stone with the hero's
+  "Soon" tag, `role="link"` and `aria-disabled="true"`, described by a hidden "Coming soon" as
+  the hero's button is, with no address and not in the tab order; giving it an address in `site.ts` makes it a normal link
+  with no other edit.
+- **Phones.** The columns stay plain and side by side down to 360px: ten short links fit in two
+  columns. Folding each into a disclosure with a plus was tried: it saves about 110px, puts every
+  link behind a tap, hides the "Soon" entry, and an opened column is a tinted block, which the
+  page's no-fill rule does not have. Where the pointer is coarse a link is 44px tall and as wide as its column, and a mouse
+  gets 32px.
+- **Copyright line.** "© 2026 LayerWise" in 14px Stone under the columns, with tabular figures.
+  The footer has no status line, no email and no credit link.
+- **The big name.** LayerWise again, in Newsreader at regular weight with the optical-size axis
+  on automatic, the hero's cut, at -0.03em tracking and line height 1. Its size is set from the
+  container's width in container query units, so the word's ink meets both edges of the content
+  at every width from 360 to 1920px (1040px wide from 1088px up); `WORDMARK_EM` in
+  `wordmark-footer.tsx` is the word's ink width in em and needs measuring again for another name,
+  weight or tracking. A gradient of Obsidian at 22% at the top fading to nothing at 95% of the
+  height is drawn through the letters with `background-clip: text`, so on the canvas the capitals
+  read as light gray and the baseline almost vanishes. It is decoration: `aria-hidden`, no pointer events,
+  not selectable, never animated. In forced colors it is hidden, because a clipped gradient there
+  draws as a solid block or not at all. The page ends under it.
+- **Not in the footer.** The affiliations are in the hero and the license sentence is in the
+  Dataset section (`DATASET.noncommercial`, which `DATASET.release` starts with), so the footer
+  repeats neither.
+- **Focus.** A link takes the 2px Obsidian ring the other Home controls use and
+  `focus-visible:outline-hidden`, so forced colors draw an outline.
 
 ### Justified text
 
@@ -521,5 +571,5 @@ named box.
 Keep interface text and surfaces on the monochrome scale.
 Reserve color for data legends and the demo's error treatment.
 Use Geist Sans for all reading, identifiers and counters. Use the serif, Newsreader, only for
-the project page's headings and numbers.
+the project page's headings, numbers and the footer's name.
 Keep borders thin, corners compact, and keyboard focus visible.

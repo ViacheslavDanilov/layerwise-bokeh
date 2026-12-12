@@ -1,6 +1,5 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import localFont from "next/font/local";
 import { CitationBlock } from "@/components/home/citation-block";
 import { ICONS } from "@/components/site-icons";
@@ -8,6 +7,10 @@ import { CompareClips } from "@/components/home/compare-clips";
 import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { ResultsTable } from "@/components/home/results-table";
 import { VideoPlayer } from "@/components/home/video-player";
+import {
+  type FooterColumn,
+  WordmarkFooter,
+} from "@/components/home/wordmark-footer";
 import { ActionLink, ActionSoon } from "@/components/ui/action-button";
 import {
   ABSTRACT,
@@ -78,7 +81,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={`${id}-title`} className={WIDE}>
+    <section id={id} aria-labelledby={`${id}-title`} className={WIDE}>
       <div className="border-border border-t py-16 sm:py-24">
         <h2
           id={`${id}-title`}
@@ -489,20 +492,46 @@ function Citation() {
   );
 }
 
+/** The footer sets the title's name and the rest of it under it, as the hero does. */
+const [FOOTER_NAME, ...FOOTER_REST] = TITLE.split(": ");
+const FOOTER_TAGLINE = FOOTER_REST.join(": ");
+
+/** The year of the first version, as in the citation. */
+const FOOTER_YEAR = 2026;
+
+/**
+ * What the footer lists, in two columns. The first jumps to the page's sections, in the page's
+ * order, with the Abstract and the layer-wise bokeh explanation left out. The second is the
+ * hero's links, in its order and with its addresses: Paper stays a "Soon" entry while `LINKS`
+ * gives it no address, and gets a normal link with no other edit once it does.
+ */
+const FOOTER_COLUMNS: FooterColumn[] = [
+  {
+    title: "Project",
+    links: [
+      { label: "Pipeline", href: "#pipeline" },
+      { label: "Streams", href: "#streams" },
+      { label: "Compare", href: "#compare" },
+      { label: "Results", href: "#results" },
+      { label: "Dataset", href: "#dataset" },
+      { label: "Cite", href: "#cite" },
+    ],
+  },
+  { title: "Resources", links: LINKS },
+];
+
 function Footer() {
   return (
-    <footer className="border-border border-t">
-      <p className="text-muted-foreground mx-auto max-w-[68rem] px-6 py-8 text-center text-sm text-balance">
-        {AFFILIATIONS.map((a) => `${a.name} (${a.place})`).join("; ")}.{" "}
-        {DATASET.noncommercial}{" "}
-        <Link
-          href="/demo"
-          className="text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-hidden"
-        >
-          Try the demo
-        </Link>
-      </p>
-    </footer>
+    <WordmarkFooter
+      name={FOOTER_NAME}
+      year={FOOTER_YEAR}
+      description={
+        <NoBreakHyphens
+          text={FOOTER_TAGLINE.replace("on the Fly", "on\u00a0the\u00a0Fly")}
+        />
+      }
+      columns={FOOTER_COLUMNS}
+    />
   );
 }
 
