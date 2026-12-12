@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
  * from that circle to the whole inside.
  */
 const ROOT =
-  "group/action relative inline-flex h-11 cursor-pointer shrink-0 items-center overflow-hidden rounded-full border pr-5 pl-[3.25rem] text-sm font-medium whitespace-nowrap outline-none select-none transition-colors duration-300 focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80 motion-reduce:transition-none";
+  "group/action relative inline-flex h-11 cursor-pointer shrink-0 items-center overflow-hidden rounded-full border pr-5 pl-[3.25rem] text-sm font-medium whitespace-nowrap focus-visible:outline-hidden select-none transition-colors duration-300 focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80 motion-reduce:transition-none";
 
 const FILL =
   "absolute inset-0 rounded-full transition-[clip-path] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] [clip-path:inset(3px_calc(100%_-_39px)_3px_3px_round_9999px)] group-hover/action:[clip-path:inset(0_0_0_0_round_9999px)] group-focus-visible/action:[clip-path:inset(0_0_0_0_round_9999px)] motion-reduce:transition-none";

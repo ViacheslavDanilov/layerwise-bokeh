@@ -42,7 +42,7 @@ export function SiteNav() {
               className={cn(
                 "focus-visible:outline-ring relative inline-flex min-h-9 pointer-coarse:min-h-11 items-center justify-center rounded-full px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none sm:px-4",
                 current
-                  ? "text-foreground"
+                  ? "text-foreground forced-colors:text-[HighlightText]"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -52,12 +52,21 @@ export function SiteNav() {
                   aria-hidden
                   layoutId="site-nav-current"
                   transition={spring}
-                  className="bg-muted absolute inset-0 rounded-full"
+                  className="bg-muted absolute inset-0 rounded-full forced-colors:bg-[Highlight]"
                 />
               ) : null}
               <span className="relative inline-flex items-center gap-1 sm:gap-1.5">
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="max-[359px]:sr-only">{label}</span>
+                <span
+                  className={cn(
+                    "max-[359px]:sr-only",
+                    // Forced colors draw a backplate behind text, which would hide it on the pill.
+                    current &&
+                      "forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none",
+                  )}
+                >
+                  {label}
+                </span>
               </span>
             </Link>
           );

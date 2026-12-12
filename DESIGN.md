@@ -71,7 +71,12 @@ outer ring in the canvas color. Depth comes from tonal contrast and borders.
 ### Filled Black Button
 
 The Generate action uses an Obsidian fill with white text and a 6px radius.
-Disabled controls reduce opacity. Keyboard focus remains visible through the focus ring.
+Disabled controls reduce opacity. Keyboard focus remains visible through the focus ring. In forced colors the ring is gone, so a
+control that hides the browser's outline (the Home controls and the demo's legends) uses
+`focus-visible:outline-hidden`, which draws one there, never `outline-none`; the shadcn controls
+mark focus with their border, which forced colors keep. The chosen tab and the current page link
+are filled with the system highlight, and their label is drawn in its text color with forced
+color adjustment off, since forced colors would put a backplate behind it.
 
 ### Outline and Ghost Buttons
 
@@ -490,7 +495,8 @@ show through, and the page behind it does not scroll.
   (a 2048-pixel stream is 3 to 6 times its fitted size on most screens). At 3 times and above
   the picture is drawn with hard pixels, so a person can see what a pixel holds. Zoom and pan stay when the visitor
   pages to the next picture.
-- Left and Right page, `+`, `-` and `0` zoom and fit, Escape closes. A swipe pages a picture
+- Left and Right page, `+`, `-` and `0` zoom and fit, Escape closes, wherever in the dialog the
+  last click landed (the keys are handled on the dialog). A swipe pages a picture
   that is fitted, and a tap beside the picture closes the viewer. The first and last pictures
   do not wrap: the button at an end is dimmed and carries `aria-disabled` instead of
   `disabled`, so keyboard focus does not jump away from it.

@@ -975,6 +975,11 @@ test("moves the before and after divider with the keyboard", async ({
   await expect(slider).toHaveAttribute("aria-orientation", "horizontal");
   await expect(slider).toHaveAttribute("aria-valuenow", "50");
 
+  // Alt or Cmd with an arrow is the browser's Back and Forward, not the divider's.
+  await slider.press("Alt+ArrowRight");
+  await slider.press("Meta+ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuenow", "50");
+
   await slider.press("ArrowRight");
   await expect(slider).toHaveAttribute("aria-valuenow", "52");
   await slider.press("Shift+ArrowLeft");
@@ -1325,6 +1330,65 @@ test.describe("the compare frame's zoom", () => {
     await expect(zoomIn).toHaveCSS("outline-width", "2px");
   });
 
+  test("shows focus on every Home control in forced colors, and which choice is made", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/");
+    // The keyboard was the last input, so a focused control shows its focus ring.
+    await page.keyboard.press("Tab");
+    const controls = [
+      "summary",
+      '.overflow-x-auto[tabindex="0"]',
+      '[class*="group/action"]',
+      '[role="radio"][aria-checked="true"]',
+      '[role="slider"]',
+    ];
+    for (const selector of controls) {
+      const control = page.locator(selector).first();
+      await control.scrollIntoViewIfNeeded();
+      await control.focus();
+      await expect(control, selector).not.toHaveCSS("outline-style", "none");
+      await expect(control, selector).not.toHaveCSS("outline-width", "0px");
+    }
+    // The chosen sequence is drawn in the system's highlight color, the others are not.
+    const highlight = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "Highlight";
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+    const chosen = page
+      .locator(
+        '[role="radiogroup"][aria-label="Sequence"] [role="radio"][aria-checked="true"] > span[aria-hidden]',
+      )
+      .first();
+    await expect(chosen).toHaveCSS("background-color", highlight);
+    // Its label is drawn in HighlightText with no backplate, which would hide it on the pill.
+    const label = page
+      .locator(
+        '[role="radiogroup"][aria-label="Sequence"] [role="radio"][aria-checked="true"] > span:not([aria-hidden])',
+      )
+      .first();
+    await expect(label).toHaveCSS("forced-color-adjust", "none");
+    const highlightText = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.color = "HighlightText";
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    await expect(label).toHaveCSS("color", highlightText);
+    const current = page
+      .locator('nav a[aria-current="page"] span:not([aria-hidden])')
+      .last();
+    await expect(current).toHaveCSS("forced-color-adjust", "none");
+  });
+
   test("announces the zoom once it has settled", async ({ page }) => {
     const frame = await openCompare(page);
     const status = frame.locator("[aria-live=polite]");
@@ -1579,6 +1643,21 @@ test.describe("the compare frame's zoom", () => {
     await zoomButton(page, /^Zoom in$/).focus();
     await page.keyboard.press("ArrowRight");
     expect(await settledView(page)).toMatchObject({ scale: 1 });
+  });
+
+  test("leaves the zoom alone for two clicks of the other mouse buttons", async ({
+    page,
+  }) => {
+    const frame = await openCompare(page);
+    const inside = await frameInside(frame);
+    const x = inside.x + inside.width * 0.35;
+    const y = inside.y + inside.height * 0.4;
+    for (const button of ["right", "middle"] as const) {
+      await page.mouse.click(x, y, { button });
+      await page.mouse.click(x, y, { button });
+      await page.waitForTimeout(500);
+      await expect(zoomChip(page)).toContainText("1×");
+    }
   });
 
   test("goes between the whole frame and 2.5x with a double click, about the point", async ({
@@ -2462,6 +2541,45 @@ test("opens a stream full size, zooms and pages, and closes back onto its pictur
   await expect(thumbnail).toBeFocused();
   await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+});
+
+test("keeps the viewer's keys working after a click on its bar, caption or picture", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const thumbnail = page.getByRole("button", {
+    name: /Open full size: All in focus/,
+  });
+  await thumbnail.scrollIntoViewIfNeeded();
+  await thumbnail.click();
+  const viewer = page.getByRole("dialog", { name: "Picture viewer" });
+  await expect(viewer.getByText("1 / 6")).toBeVisible();
+
+  // A click that lands on no control leaves the focus on the dialog, and the keys still work.
+  await viewer.locator("footer").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByText("2 / 6")).toBeVisible();
+  await page.mouse.click(720, 30);
+  // Shift+Tab from there stays in the dialog, and the keys still work.
+  await page.keyboard.press("Shift+Tab");
+  expect(
+    await page.evaluate(() => document.activeElement?.closest("dialog")),
+  ).not.toBeNull();
+  await viewer.locator("footer").click();
+  await page.keyboard.press("+");
+  await expect(
+    viewer.getByRole("button", { name: /^Zoom \d/ }).first(),
+  ).not.toHaveText("1×");
+  await page.keyboard.press("0");
+
+  // From the picture, Shift+Tab goes to the control before it, not around to the last one.
+  await page.mouse.click(720, 450);
+  await page.keyboard.press("Shift+Tab");
+  const active = await page.evaluate(
+    () => document.activeElement?.getAttribute("aria-label") ?? "",
+  );
+  expect(active).not.toBe("Next picture");
 });
 
 test("closes the viewer with its Close button and on a click beside the picture", async ({

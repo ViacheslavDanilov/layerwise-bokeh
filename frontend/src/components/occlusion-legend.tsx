@@ -71,7 +71,7 @@ export function OcclusionLegend({ backward }: { backward: boolean }) {
         <TooltipTrigger asChild>
           <button
             type="button"
-            className="text-muted-foreground focus-visible:ring-ring/50 flex min-h-7 min-w-0 cursor-help items-start rounded-md text-left text-xs outline-none focus-visible:ring-3"
+            className="text-muted-foreground focus-visible:ring-ring/50 flex min-h-7 min-w-0 cursor-help items-start rounded-md text-left text-xs focus-visible:outline-hidden focus-visible:ring-3"
           >
             {/* The height of the controls beside it, and level with their tops however
                 many lines the caption takes. */}
