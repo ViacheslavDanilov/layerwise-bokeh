@@ -2096,20 +2096,67 @@ test.describe("the compare frame's zoom by touch", () => {
   });
 });
 
-test("describes the diagram and scrolls it in its own box on a phone", async ({
+test("fits each figure to a phone's width and opens it to zoom, with no sideways scroll", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
-  const region = page.getByRole("region", { name: /Pipeline diagram/ });
-  await expect(region).toHaveAttribute("tabindex", "0");
-  await expect(
-    region.getByRole("button", { name: /Open full size: .*Stage A/ }),
-  ).toBeVisible();
-  const scrolls = await region.evaluate(
-    (el) => el.scrollWidth > el.clientWidth,
+  // The Pipeline diagram and the concept figure are always on the page, and the real-frame
+  // figure sits in a closed appendix.
+  const figures = page.getByRole("button", { name: /^Open full size: / });
+  await expect(figures.first()).toBeVisible();
+  for (const figure of await figures.all()) {
+    const image = figure.locator("img");
+    const name = await figure.getAttribute("aria-label");
+    if (!(await image.isVisible())) continue;
+    await figure.scrollIntoViewIfNeeded();
+    const box = (await image.boundingBox())!;
+    // The 24 px of padding at each side leave 312 px of a 360 px screen (less a scrollbar).
+    expect(box.x, name!).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, name!).toBeLessThanOrEqual(360 + 1);
+    expect(box.width, name!).toBeGreaterThan(250);
+    // Nothing around the figure scrolls sideways.
+    const scrolls = await figure.evaluate((el) => {
+      for (let n: Element | null = el; n; n = n.parentElement) {
+        if (
+          n.scrollWidth > n.clientWidth &&
+          getComputedStyle(n).overflowX !== "visible"
+        )
+          return true;
+      }
+      return false;
+    });
+    expect(scrolls, name!).toBe(false);
+  }
+  await expect(page.getByText(/Scroll sideways to see the whole/)).toHaveCount(
+    0,
   );
-  expect(scrolls).toBe(true);
+  await expect(
+    page.getByRole("region", { name: /Pipeline diagram/ }),
+  ).toHaveCount(0);
+  // The viewer is the way to read the diagram's labels on a phone, so it must show the picture
+  // about as wide as the page does, not squeezed by a long caption.
+  const diagram = page.getByRole("button", {
+    name: /^Open full size: .*Stage A/,
+  });
+  await diagram.scrollIntoViewIfNeeded();
+  const onPage = (await diagram.locator("img").boundingBox())!.width;
+  await diagram.click();
+  const stage = page.locator("[data-viewer-image]");
+  await expect(stage).toBeVisible();
+  const inViewer = (await stage.boundingBox())!;
+  expect(inViewer.width).toBeGreaterThanOrEqual(onPage - 20);
+  expect(inViewer.height).toBeGreaterThan(300);
+  await page.keyboard.press("Escape");
+  await expect(stage).toBeHidden();
+  // A phone is told how to read the small labels, a wide screen is not.
+  await expect(
+    page.getByText("Tap a figure to open it and zoom in."),
+  ).toHaveCount(3);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(
+    page.getByText("Tap a figure to open it and zoom in.").first(),
+  ).toBeHidden();
 });
 
 test("opens each section that explains something with text, never with a picture or a video", async ({

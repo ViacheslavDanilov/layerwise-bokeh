@@ -218,8 +218,8 @@ The Pipeline section starts with the Stage A and Stage B paragraphs in the one t
 section of its own (an `h2`, the sections' level), because Pipeline has no subsection to pair
 it with; its paragraph introduces `layered-bokeh.svg` (960 by 600, capped at 45rem).
 The "The same on real frames" disclosure starts closed and holds `layers.svg` (960 by 544,
-capped at 56rem). Both bokeh figures have captions. Each figure is centered, keeps a 45rem
-minimum width inside its scroll box, and belongs to the `figures` viewer group.
+capped at 56rem). Both bokeh figures have captions. Each figure is centered, fits the column at every width (it never scrolls sideways; below 768px
+a tap hint says the viewer opens it for zoom) and belongs to the `figures` viewer group.
 
 `pipeline.svg` and `layers.svg` come from `docs/attachments/project-site/`. `figure_media.py`
 renders the frames and blurs the layers with the repository's renderer, and `build_figures.py`

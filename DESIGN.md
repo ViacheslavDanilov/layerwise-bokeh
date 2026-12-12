@@ -272,9 +272,12 @@ never ease, so the picture stays under the pointer.
 Images are plain `img` elements with their width and height, so the box is reserved before the
 file arrives and the page does not shift. Figure images load lazily. A photo
 or a video has a Hairline border and a 6px radius; the pipeline diagram draws its own panels
-and has neither. The diagram is an SVG file shown as an image
-inside a box that scrolls sideways on a narrow screen. The box is focusable and named, and the
-image has a minimum width so its labels stay readable.
+and has neither. The diagram is an SVG file shown as an image that fits the column at every
+width, a phone's included: a figure never scrolls sideways. Its small labels are read in the
+picture viewer, which a tap opens and a pinch zooms; below 768px a line under the figure says
+so ("Tap a figure to open it and zoom in."). The viewer's caption under the picture is short for the Pipeline diagram (its
+long description stays the image's alt text) and never takes more than a quarter of the screen's
+height, so a phone's picture keeps its room.
 
 A stream is a thumbnail of a larger file: `<id>.webp` is 640 pixels
 wide for the page and `<id>-full.webp` is 1024 pixels at quality 92 for the picture viewer. The
@@ -296,10 +299,8 @@ pair it with: it holds a paragraph and the captioned concept figure (`layered-bo
 real-frame example (`layers.svg`, 56rem) sits in a collapsed appendix labeled "The same on
 real frames". Its summary is small and muted, with a chevron that turns when opened.
 
-Each image is centered, with a 45rem minimum width inside its own scroll box. All three belong
-to the same picture viewer group, and the real-frame figure joins its paging order when the
-appendix is open. The scroll box clips anything drawn outside it, so a figure's focus ring is
-an outline inside its edge.
+Each image is centered and fits the column. All three belong to the same picture viewer group,
+and the real-frame figure joins its paging order when the appendix is open.
 
 The concept figure comes from `docs/diagrams/layered-bokeh.svg`. It shows three whole layers
 in far-to-near order and how a sharp edge shows through a blurred object in front. The site

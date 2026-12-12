@@ -7,7 +7,6 @@ import { ICONS } from "@/components/site-icons";
 import { CompareClips } from "@/components/home/compare-clips";
 import { Zoomable, ViewerProvider } from "@/components/home/image-viewer";
 import { ResultsTable } from "@/components/home/results-table";
-import { ScrollRegion } from "@/components/home/scroll-region";
 import { VideoPlayer } from "@/components/home/video-player";
 import { ActionLink, ActionSoon } from "@/components/ui/action-button";
 import {
@@ -248,15 +247,21 @@ function Abstract() {
 }
 
 /**
- * A Pipeline figure fills its scroll box, which clips anything drawn outside it, so its focus
- * ring is an outline drawn inside the edge, on top of the picture.
+ * What a phone is told under a figure: its small labels are read in the viewer, where a pinch
+ * zooms, instead of by scrolling the page sideways.
  */
-const FIGURE_FOCUS =
-  "focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+const FIGURE_HINT = "Tap a figure to open it and zoom in.";
+
+function FigureHint() {
+  return (
+    <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
+      {FIGURE_HINT}
+    </p>
+  );
+}
 
 function CaptionedPipelineFigure({
   image,
-  label,
   className,
 }: {
   image: {
@@ -266,30 +271,23 @@ function CaptionedPipelineFigure({
     width: number;
     height: number;
   };
-  label: string;
   className: string;
 }) {
   return (
     <figure className={cn("mx-auto mt-6 w-full", className)}>
-      <ScrollRegion label={`${label}, scrolls sideways on a narrow screen`}>
-        <div className="min-w-[45rem]">
-          <Zoomable group="figures" className={FIGURE_FOCUS} {...image}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
-            <img
-              src={image.src}
-              alt=""
-              width={image.width}
-              height={image.height}
-              loading="lazy"
-              decoding="async"
-              className="h-auto w-full"
-            />
-          </Zoomable>
-        </div>
-      </ScrollRegion>
-      <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
-        Scroll sideways to see the whole figure.
-      </p>
+      <Zoomable group="figures" {...image}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
+        <img
+          src={image.src}
+          alt=""
+          width={image.width}
+          height={image.height}
+          loading="lazy"
+          decoding="async"
+          className="h-auto w-full"
+        />
+      </Zoomable>
+      <FigureHint />
       <figcaption
         className={cn(
           COLUMN,
@@ -310,36 +308,28 @@ function HowItWorks() {
         <p className={BODY}>{PIPELINE.stageA}</p>
         <p className={BODY}>{PIPELINE.stageB}</p>
       </div>
-      <ScrollRegion
-        label="Pipeline diagram, scrolls sideways on a narrow screen"
-        className="mx-auto w-full max-w-[46rem]"
-      >
-        {/* The box holds the minimum width, so the viewer can wrap the img inside it. */}
-        <div className="min-w-[45rem]">
-          <Zoomable
-            group="figures"
-            className={FIGURE_FOCUS}
+      <div className="mx-auto w-full max-w-[46rem]">
+        <Zoomable
+          group="figures"
+          src={diagram.src}
+          alt={diagram.alt}
+          caption={diagram.caption}
+          width={diagram.width}
+          height={diagram.height}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
+          <img
             src={diagram.src}
-            alt={diagram.alt}
+            alt=""
             width={diagram.width}
             height={diagram.height}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn for the page */}
-            <img
-              src={diagram.src}
-              alt=""
-              width={diagram.width}
-              height={diagram.height}
-              loading="lazy"
-              decoding="async"
-              className="h-auto w-full"
-            />
-          </Zoomable>
-        </div>
-      </ScrollRegion>
-      <p className="text-muted-foreground mt-3 text-center text-xs md:hidden">
-        Scroll sideways to see the whole diagram.
-      </p>
+            loading="lazy"
+            decoding="async"
+            className="h-auto w-full"
+          />
+        </Zoomable>
+        <FigureHint />
+      </div>
     </Section>
   );
 }
@@ -349,11 +339,7 @@ function LayerwiseBokeh() {
   return (
     <Section id="layerwise" title="Layer-wise bokeh">
       <p className={cn(COLUMN, BODY)}>{PIPELINE.layers}</p>
-      <CaptionedPipelineFigure
-        image={CONCEPT}
-        label="Conceptual layered bokeh figure"
-        className="max-w-[45rem]"
-      />
+      <CaptionedPipelineFigure image={CONCEPT} className="max-w-[45rem]" />
       <details className="group mx-auto mt-8">
         <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           The same on real frames
@@ -362,11 +348,7 @@ function LayerwiseBokeh() {
             className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
           />
         </summary>
-        <CaptionedPipelineFigure
-          image={LAYERS}
-          label="Layer-wise bokeh figure"
-          className="max-w-[56rem]"
-        />
+        <CaptionedPipelineFigure image={LAYERS} className="max-w-[56rem]" />
       </details>
     </Section>
   );
