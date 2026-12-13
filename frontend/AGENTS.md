@@ -233,7 +233,7 @@ The Pipeline section starts with the Stage A and Stage B paragraphs in the one t
 46rem). A section's first block is text, never a picture or a video (a test checks it).
 "Layer-wise bokeh" is a
 section of its own (an `h2`, the sections' level), because Pipeline has no subsection to pair
-it with; its paragraph introduces `layered-bokeh.svg` (960 by 600, capped at 45rem).
+it with; its paragraph introduces `layered-bokeh.svg` (960 by 600, capped at 60rem, one unit to one pixel).
 The "The same on real frames" disclosure starts closed and holds `layers.svg` (960 by 544,
 capped at 56rem). Both bokeh figures have captions. Each figure is centered, fits the column at every width (it never scrolls sideways; below 768px
 a tap hint says the viewer opens it for zoom) and belongs to the `figures` viewer group.

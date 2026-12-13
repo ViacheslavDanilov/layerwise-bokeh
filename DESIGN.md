@@ -308,8 +308,9 @@ space under it, 64px from 640px up.
 
 ### Justified text
 
-Body text is justified and hyphenated (`text-justify hyphens-auto`, with `<html lang="en">` so
-the browser has a dictionary), as on the author's personal site: the abstract, the pipeline's
+Body text is justified and hyphenated (`sm:text-justify hyphens-auto`, with `<html lang="en">` so
+the browser has a dictionary), as on the author's personal site, from 640 px up; on a phone the
+column is too narrow, justification opens gaps of three or four spaces, and the text is left aligned: the abstract, the pipeline's
 two stage texts and layer-wise bokeh explanation, the streams, compare and dataset paragraphs,
 the results' lead-ins and notes and the captions under the two bokeh figures. Section titles and one-line
 hints and labels are centered. The stream captions and table captions stay left aligned.
@@ -354,7 +355,7 @@ opens on a picture or a video: its first block is text, as in Abstract, Layer-wi
 Streams, Compare, Results and Cite; Dataset opens on its four numbers. "Layer-wise bokeh" is
 a section of its own, with an `h2` like the others, because the Pipeline has no subsection to
 pair it with: it holds a paragraph and the captioned concept figure (`layered-bokeh.svg`,
-45rem, 720px, centered, with a click-to-zoom viewer for its small labels). The captioned
+60rem, 960px, one unit to one pixel, centered, with a click-to-zoom viewer for its small labels). The captioned
 real-frame example (`layers.svg`, 56rem) sits in a collapsed appendix labeled "The same on
 real frames". Its summary is small and muted, with a chevron that turns when opened.
 

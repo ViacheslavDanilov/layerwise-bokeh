@@ -68,7 +68,7 @@ const WIDE = "mx-auto w-full max-w-[68rem] px-6";
 const COLUMN = "mx-auto max-w-[42rem]";
 const TEXT = "text-[1.0625rem] leading-[1.7]";
 /** Body text is justified and hyphenated, as on the author's personal site. */
-const BODY = cn(TEXT, "text-justify text-pretty hyphens-auto");
+const BODY = cn(TEXT, "text-left text-pretty hyphens-auto sm:text-justify");
 
 function Section({
   id,
@@ -172,7 +172,7 @@ function Hero() {
       <h1 id="title" className="font-display tracking-[-0.01em]">
         {subtitle ? (
           <>
-            <span className="block text-[3.5rem] leading-none sm:text-[5.5rem]">
+            <span className="block text-[min(3.5rem,15vw)] leading-none sm:text-[5.5rem]">
               {name}
               <span className="sr-only">: </span>
             </span>
@@ -295,7 +295,7 @@ function CaptionedPipelineFigure({
       <figcaption
         className={cn(
           COLUMN,
-          "text-muted-foreground mt-4 text-justify text-[0.9375rem] leading-relaxed hyphens-auto",
+          "text-muted-foreground mt-4 text-left text-[0.9375rem] leading-relaxed hyphens-auto sm:text-justify",
         )}
       >
         {image.caption}
@@ -343,9 +343,9 @@ function LayerwiseBokeh() {
   return (
     <Section id="layerwise" title="Layer-wise bokeh">
       <p className={cn(COLUMN, BODY)}>{PIPELINE.layers}</p>
-      <CaptionedPipelineFigure image={CONCEPT} className="max-w-[45rem]" />
+      <CaptionedPipelineFigure image={CONCEPT} className="max-w-[60rem]" />
       <details className="group mx-auto mt-8">
-        <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-hidden motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+        <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] focus-visible:outline-hidden motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           The same on real frames
           <ChevronDown
             aria-hidden
