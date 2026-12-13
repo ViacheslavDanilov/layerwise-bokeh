@@ -95,8 +95,12 @@ export class ApiError extends Error {
   }
 }
 
+/** What a visitor reads when the server is down behind the proxy, which answers for it. */
+const NOT_ANSWERING =
+  "The demo server is not answering. Try again in a minute.";
+
 async function readError(response: Response): Promise<never> {
-  let detail = response.statusText;
+  let detail: string | undefined;
   try {
     const body = await response.json();
     if (typeof body?.detail === "string") {
@@ -106,7 +110,14 @@ async function readError(response: Response): Promise<never> {
       detail = body.detail.map((e: { msg: string }) => e.msg).join("; ");
     }
   } catch {
-    // A response with no JSON body leaves the status text, which is better than nothing.
+    // A response with no JSON body, such as a proxy's Bad Gateway page, has no reason of
+    // the API's own: the status decides below.
+  }
+  if (detail === undefined) {
+    detail =
+      response.status >= 500
+        ? NOT_ANSWERING
+        : response.statusText || `The request failed (${response.status}).`;
   }
   throw new ApiError(detail);
 }
@@ -114,9 +125,7 @@ async function readError(response: Response): Promise<never> {
 /** Turn a failed connection into the one thing the person can act on. */
 function unreachable(cause: unknown): never {
   if (SAME_ORIGIN) {
-    throw new ApiError(
-      "The demo server is not answering. Try again in a minute.",
-    );
+    throw new ApiError(NOT_ANSWERING);
   }
   throw new ApiError(
     `Cannot reach the API at ${BASE}. Start it with "uv run uvicorn layerwise_bokeh.api.main:app" ` +
@@ -208,7 +217,9 @@ async function readGeneration(
     } catch (cause) {
       // The connection dropped mid-generation: the API stopped, or the network did.
       throw new ApiError(
-        `Lost the API at ${BASE} while it generated. (${String(cause)})`,
+        SAME_ORIGIN
+          ? "The connection to the demo server dropped while it generated. Try again."
+          : `Lost the API at ${BASE} while it generated. (${String(cause)})`,
       );
     }
     const { value, done } = chunk;
@@ -340,7 +351,9 @@ export async function saveDownload(url: string): Promise<void> {
     file = await response.blob();
   } catch (cause) {
     throw new ApiError(
-      `Lost the API at ${BASE} while it sent the file. (${String(cause)})`,
+      SAME_ORIGIN
+        ? "The connection to the demo server dropped while it sent the file. Try again."
+        : `Lost the API at ${BASE} while it sent the file. (${String(cause)})`,
     );
   }
   const href = URL.createObjectURL(file);

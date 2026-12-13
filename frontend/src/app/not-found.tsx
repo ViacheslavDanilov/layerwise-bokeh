@@ -1,16 +1,15 @@
-import Link from "next/link";
-
-const LINK =
-  "focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full border border-transparent px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2";
+import { ActionLink } from "@/components/ui/action-button";
+import { ICONS } from "@/components/site-icons";
 
 /**
- * A missing page, in the site's own type and colors, with the two ways back. Next adds
- * `noindex` to a 404 on its own; a plain `not-found` cannot set its own title.
+ * A missing page, in the site's type and colors, with the two ways back as the site's own
+ * action buttons. Next adds `noindex` to a 404 on its own; a plain `not-found` cannot set
+ * its own title.
  */
 export default function NotFound() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
-      <h1 className="font-display text-[2rem] leading-tight tracking-[-0.01em] sm:text-[2.5rem]">
+      <h1 className="text-[2rem] leading-tight tracking-[-0.01em] sm:text-[2.5rem]">
         This page does not exist
       </h1>
       <p className="text-muted-foreground max-w-md text-[1.0625rem] leading-[1.7] text-pretty">
@@ -18,12 +17,12 @@ export default function NotFound() {
         click away.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
-        <Link href="/" className={`${LINK} bg-primary text-primary-foreground`}>
+        <ActionLink href="/" icon={ICONS.project}>
           Project page
-        </Link>
-        <Link href="/demo" className={`${LINK} border-border bg-card`}>
+        </ActionLink>
+        <ActionLink href="/demo" icon={ICONS.demo}>
           Demo
-        </Link>
+        </ActionLink>
       </div>
     </main>
   );

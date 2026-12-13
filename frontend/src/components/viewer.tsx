@@ -759,7 +759,7 @@ export function Viewer({
   if (!sequence) {
     return (
       <div className="border-border bg-card flex flex-1 flex-col items-center justify-center gap-5 rounded-lg border p-12">
-        <div className="w-64">
+        <div className="w-full max-w-64">
           <SpectralScale sweeping={generating} />
         </div>
         {showingProgress ? (
