@@ -62,7 +62,7 @@ export function SlidingTabs<Value extends string | number>({
       <div
         role="radiogroup"
         aria-label={label}
-        className="border-border bg-card grid max-w-full auto-cols-fr grid-flow-col rounded-full border p-0.5"
+        className="border-border bg-card grid w-full max-w-[22rem] auto-cols-fr grid-flow-col rounded-full border p-0.5 sm:w-auto"
       >
         {options.map((option, index) => {
           const chosen = option.value === value;
@@ -79,7 +79,7 @@ export function SlidingTabs<Value extends string | number>({
               onClick={() => onChange(option.value)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "group/tab focus-visible:ring-ring/50 relative inline-flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums focus-visible:outline-hidden transition-colors focus-visible:ring-3 sm:px-5 sm:text-sm motion-reduce:transition-none",
+                "group/tab focus-visible:ring-ring/50 relative inline-flex h-11 min-w-14 cursor-pointer items-center justify-center rounded-full px-2 text-xs font-medium tabular-nums focus-visible:outline-hidden transition-colors focus-visible:ring-3 sm:px-5 sm:text-sm motion-reduce:transition-none",
                 chosen
                   ? "text-primary-foreground delay-100 duration-150 forced-colors:text-[HighlightText]"
                   : "text-muted-foreground duration-100",
