@@ -2585,9 +2585,9 @@ test("keeps the frame when a pane loads another video", async ({ page }) => {
     // Every pane and the counter, from the switch until the new video plays. The pane that
     // loads is left out until its video is decoded: between its metadata arriving and the
     // page's handler putting it on the transport's frame, it has metadata and reads time 0,
-    // and a sample can fall in that gap. The page covers it with the frame it holds in
-    // memory meanwhile, so it is not on screen; a pane dragged to 0 for good would stay in
-    // the samples taken once it is decoded, and so would a counter that jumped.
+    // and a sample can fall in that gap. The pane shows "Preparing video" meanwhile, so the
+    // 0 is not on screen; a pane dragged to 0 for good would stay in the samples taken once
+    // it is decoded, and so would a counter that jumped.
     const seen: number[] = [];
     const watch = async (decoded: boolean) => {
       const shown = await frames();
