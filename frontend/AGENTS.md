@@ -135,7 +135,7 @@ directly below and includes the film. The footer (`Footer` in `src/app/page.tsx`
 sections by `#id`, a Resources column of the hero's links, the copyright line and the name again,
 large and faded, as decoration. The affiliations stay in the hero and the license sentence in the
 Dataset section: `DATASET.noncommercial` is that sentence, and `DATASET.release`, the section's
-last paragraph, starts with it, so the two cannot disagree; the BG-20K backgrounds are not named
+last paragraph, starts with it, so the two cannot disagree; the BG-20k backgrounds are not named
 in it. A `Section` puts its `id` on the `section` element, which is what the footer's `#` links
 reach, so renaming one needs the same edit in `FOOTER_COLUMNS`. `DESIGN.md`, **Footer**, says how
 it looks. `SUMMARY` supplies the Home metadata description and the JSON-LD dataset description.
