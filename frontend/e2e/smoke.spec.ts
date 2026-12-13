@@ -593,7 +593,7 @@ test("sends the bokeh strength and names the sequence by it", async ({
   await expect(strength).toHaveAttribute("aria-valuemax", "64");
   // The helper text under it, read with the control rather than only seen near it.
   await expect(strength).toHaveAccessibleDescription(
-    /^k, the blur radius in pixels, at a width of 1024 px/,
+    /^k, the blur radius in pixels, at a width of 1024 pixels/,
   );
 
   const sent: unknown[] = [];
