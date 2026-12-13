@@ -137,8 +137,9 @@ export function Controls({
           id="bokeh-strength-help"
           className="text-muted-foreground text-xs leading-relaxed"
         >
-          k, the blur radius in pixels at 1024 px, one unit of disparity from
-          the focus. Only the Bokeh stream changes with it.
+          k, the blur radius in pixels, at a width of 1024 px, of a pixel one
+          unit of disparity from the focus. Only the Bokeh stream changes with
+          it.
         </p>
       </div>
 

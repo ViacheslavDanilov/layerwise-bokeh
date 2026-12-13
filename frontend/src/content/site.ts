@@ -112,14 +112,14 @@ export const PIPELINE = {
     src: "/diagrams/pipeline.svg",
     width: 912,
     height: 836,
-    alt: "The LayerWise pipeline in two stages, drawn with frames of one generated night scene. Stage A runs once, offline, for every image. A foreground, a woman with white hair and an alpha matte from MAGICK, and a background, a photograph of fireworks over a lake from BG-20K, go through a depth estimator, Depth Anything V2 by default. Each comes out with a disparity map, the foreground's refined with its matte, and the image, the matte and the disparity of each asset form the asset library. Stage B composes a new sequence per seed from the library. Three layers stand in depth on a disparity axis that runs from far to near: the background, the woman and a lantern, with the woman's and the lantern's trajectories drawn on their layers and the focus disparity marked at the woman. Compositing the layers gives the all-in-focus frame. The layered renderer blurs each layer by its distance from the focus and gives the bokeh frame. The disparity, alpha, optical flow and occlusion streams are computed from the same mattes. A sequence is written to disk, such as the fixed set, or made on the fly: the sequence stream, with bokeh in its CPU workers or on the training GPU.",
+    alt: "The LayerWise pipeline in two stages, drawn with frames of one generated scene, Fireworks. Stage A runs once, offline, for every image. A foreground, a woman with white hair and an alpha matte from MAGICK, and a background, a photograph of fireworks over a lake from BG-20k, go through a depth estimator, Depth Anything V2 by default. Each comes out with a disparity map, the foreground's refined with its matte, and the image, the matte and the disparity of each asset form the asset library. Stage B composes a new sequence per seed from the library. Three layers stand in depth on a disparity axis that runs from far to near: the background, the woman and a lantern, with the woman's and the lantern's trajectories drawn on their layers and the focus disparity marked at the woman. Compositing the layers gives the all-in-focus frame. The layered renderer blurs each layer by its distance from the focus and gives the bokeh frame. The disparity, alpha, optical flow and occlusion streams are computed from the same mattes. A sequence is written to disk, such as the fixed set, or made on the fly: the sequence stream, with bokeh in its CPU workers or on the training GPU.",
     caption:
       "Stage A turns every image into an asset with a disparity map, once and offline. Stage B composes a new sequence from the library for each seed and computes its streams.",
   },
   stageA:
-    "The diagram below follows one night scene through LayerWise's two stages. Stage A does the costly work once, offline. A depth estimator, Depth Anything V2 by default, gives each foreground and each background photograph a disparity map, which says how near each pixel is. A foreground's alpha matte refines its map at soft edges such as hair, where the estimate is unreliable. The images with their maps form the asset library.",
+    "The diagram below follows one scene, Fireworks, through LayerWise's two stages. Stage A does the costly work once, offline. A depth estimator, Depth Anything V2 by default, gives each foreground and each background photograph a disparity map, which says how near each pixel is. A foreground's alpha matte refines its map at soft edges such as hair, where the estimate is unreliable. The images with their maps form the asset library.",
   stageB:
-    "Stage B skips depth estimation, so it is cheap enough to compose a new sequence from the library for every seed. It draws one to five objects and a background. Each object moves across the frame and in depth, growing as it comes nearer, and can pass in front of or behind the others without colliding. Stage B writes sequences to disk or runs on the fly in a training loop.",
+    "Stage B skips depth estimation, so it is cheap enough to compose a new sequence from the library for every seed. By default it draws one to five objects and a background. Each object moves across the frame and in depth, growing as it comes nearer, and can pass in front of or behind the others without colliding. Stage B writes sequences to disk or runs on the fly in a training loop.",
   layers:
     "Blurring a finished frame by its disparity fails at object edges: a blurred background bleeds over a sharp object in front, and a blurred object in front cannot show what it hides. LayerWise instead blurs each layer on its own, every pixel by the strength times the distance of its disparity from the focus, and composites the layers from far to near. A blurred layer in front then thins out at its edges, so the layers behind it show through.",
 };
@@ -156,7 +156,7 @@ export const LAYERS = {
   src: "/diagrams/layers.svg",
   width: 960,
   height: 544,
-  alt: `A detail of frame 60 of the night scene, ${LAYER_DETAIL} pixels square of the 1024-pixel frame, in two rows. The top row has the three layers sharp: the background of a firework's smoke over a lake, the woman's shoulder and white dress, and the lantern, each shown on a checkerboard where it is transparent. Composited, they give the all-in-focus frame. The bottom row has the same layers each blurred on its own, at strength 16 with the focus at the woman: the background by a radius of ${LAYER_RADIUS.background} pixels, farther than the focus, the woman by ${LAYER_RADIUS.woman}, so she stays sharp, and the lantern by ${LAYER_RADIUS.lantern}, nearer than the focus. The blurred lantern thins out at its edges and turns translucent. Composited back to front, the layers give the bokeh, where the woman's shoulder and the dress show through the lantern's soft edge.`,
+  alt: `A detail of frame 60 of the Fireworks scene, ${LAYER_DETAIL} pixels square of the 1024-pixel frame, in two rows. The top row has the three layers sharp: the background of a firework's smoke over a lake, the woman's shoulder and white dress, and the lantern, each shown on a checkerboard where it is transparent. Composited, they give the all-in-focus frame. The bottom row has the same layers each blurred on its own, at strength 16 with the focus at the woman: the background by a radius of ${LAYER_RADIUS.background} pixels, farther than the focus, the woman by ${LAYER_RADIUS.woman}, so she stays sharp, and the lantern by ${LAYER_RADIUS.lantern}, nearer than the focus. The blurred lantern thins out at its edges and turns translucent. Composited back to front, the layers give the bokeh, where the woman's shoulder and the dress show through the lantern's soft edge.`,
   caption:
     "Each layer is blurred on its own by its distance from the focus, here the woman, and the layers are then composited back to front. A blurred layer in front thins out at its edges, so the lantern lets the woman and the lake behind it show through.",
 } as const;
@@ -189,7 +189,7 @@ export const STREAMS = [
   {
     id: "bokeh",
     label: "Bokeh",
-    text: "The same frame blurred by its disparity with a layered renderer.",
+    text: "Each layer blurred by its distance from the focus, then composited from far to near.",
   },
   {
     id: "disparity",
@@ -209,7 +209,7 @@ export const STREAMS = [
   {
     id: "occlusion",
     label: "Occlusion",
-    text: "White where the next frame does not show the front-most surface.",
+    text: "White where the surface a pixel shows is not visible in the next frame.",
   },
 ] as const;
 
@@ -307,7 +307,7 @@ export const COMPARE_CLIPS = [
     height: 2048,
     duration: 80 / 24,
     description:
-      "The night scene's 80 frames, a woman with white hair against fireworks over a lake, sharp left of the divider and with bokeh right of it",
+      "The Fireworks scene's 80 frames, a woman with white hair and a lantern against fireworks over a lake, sharp left of the divider and with bokeh right of it",
   },
   {
     id: "street",
@@ -446,7 +446,7 @@ export const SPEED = {
 
 /**
  * What may not be used commercially: the foregrounds, their disparity maps and the sequences,
- * not the BG-20K backgrounds. The Dataset section prints it: `DATASET.release` starts with it, and
+ * not the BG-20k backgrounds. The Dataset section prints it: `DATASET.release` starts with it, and
  * `DATASET.noncommercial` holds it alone.
  */
 const NONCOMMERCIAL =
@@ -458,7 +458,7 @@ const NONCOMMERCIAL =
  */
 export const DATASET = {
   intro:
-    "LayerWise releases an asset library and a fixed set of sequences made from it. The library holds the foregrounds, generated objects with alpha mattes from MAGICK, and the background photographs from BG-20K, each with its disparity map. The fixed set has one bokeh strength and one length, so the library comes with Stage B, our code, which composes new sequences from it with a seed, a strength and a length of your choice.",
+    "LayerWise releases an asset library and a fixed set of sequences made from it. The library holds the foregrounds, generated objects with alpha mattes from MAGICK, and the background photographs from BG-20k, each with its disparity map. The fixed set has one bokeh strength and one length, so the library comes with Stage B, our code, which composes new sequences from it with a seed, a strength and a length of your choice.",
   noncommercial: NONCOMMERCIAL,
   facts: [
     { value: "8,586", label: "foregrounds with alpha mattes" },
@@ -467,7 +467,7 @@ export const DATASET = {
     { value: "24,000", label: "frames in those sequences" },
   ],
   split:
-    "Every asset is in a train or a test split. The backgrounds follow BG-20K's own split, 15,000 train and 5,000 test. MAGICK has none, so we drew 10% of the foregrounds of each subject for the test split, which leaves 7,727 train and 859 test. The fixed set is made from the test split alone, so a network trained on the train split has seen none of its assets. The split separates images, not prompts: about one in six test foregrounds shares its MAGICK prompt with a train one.",
+    "Every asset is in a train or a test split. The backgrounds follow BG-20k's own split, 15,000 train and 5,000 test. MAGICK has none, so we drew 10% of the foregrounds of each subject for the test split, which leaves 7,727 train and 859 test. The fixed set is made from the test split alone, so a network trained on the train split has seen none of its assets. The split separates images, not prompts: about one in six test foregrounds shares its MAGICK prompt with a train one.",
   streams:
     "Each sequence has 80 frames of 1024 by 1024 pixels and one to five objects. Its streams are the all-in-focus frames, the bokeh at strength 16, the disparity, the alpha masks, and the optical flow and occlusion masks in both directions. The layers are left out for their size, and the fixed set takes 79 GB. Stage B can write the layers again from the recorded seeds and settings.",
   release: `${NONCOMMERCIAL} The library and the fixed set are on Hugging Face.`,

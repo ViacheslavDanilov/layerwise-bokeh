@@ -958,13 +958,16 @@ export function Viewer({
               {sequence.seed}
             </span>
           </span>
-          <span title="Bokeh strength k: the blur radius in pixels at 1024 px the Bokeh stream is rendered at.">
+          <span title="Bokeh strength k of the Bokeh stream: the blur radius in pixels, at a width of 1024 px, of a pixel one unit of disparity from the focus.">
             bokeh{" "}
             <span className="text-foreground tabular-nums">
               {sequence.bokeh_strength}
             </span>
           </span>
-          <span>{sequence.n_objects} objects</span>
+          <span>
+            {sequence.n_objects}{" "}
+            {sequence.n_objects === 1 ? "object" : "objects"}
+          </span>
           <span>{sequence.frames} frames</span>
           <span>
             {sequence.size} &times; {sequence.size}

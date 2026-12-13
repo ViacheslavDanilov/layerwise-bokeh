@@ -60,7 +60,6 @@ const newsreader = localFont({
 
 export const metadata: Metadata = {
   title: "LayerWise",
-  description: SUMMARY,
   alternates: { canonical: "/" },
 };
 

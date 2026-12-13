@@ -509,7 +509,7 @@ test("sends the bokeh strength and names the sequence by it", async ({
   await expect(strength).toHaveAttribute("aria-valuemax", "64");
   // The helper text under it, read with the control rather than only seen near it.
   await expect(strength).toHaveAccessibleDescription(
-    /^k, the blur radius in pixels at 1024 px/,
+    /^k, the blur radius in pixels, at a width of 1024 px/,
   );
 
   const sent: unknown[] = [];
@@ -542,6 +542,20 @@ test("sends the bokeh strength and names the sequence by it", async ({
   await expect(page.getByText("cached", { exact: true })).toHaveCount(0);
   await expect(strength).toHaveAttribute("aria-valuenow", "24");
   expect(sent).toEqual([16, 24]);
+});
+
+test("counts one object in the singular", async ({ page }) => {
+  await openPage(page);
+  // The seed picks a count between the two ends, so one to one gives exactly one.
+  await page.getByRole("combobox", { name: "Most objects" }).click();
+  await page.getByRole("option", { name: "1", exact: true }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Fewest objects" }),
+  ).toHaveText("1");
+  await generateSequence(page, 7);
+  const shown = page.getByRole("group", { name: "Sequence on screen" });
+  await expect(shown).toContainText("1 object");
+  await expect(shown).not.toContainText("1 objects");
 });
 
 /** What the progress bar did: every value it took, however briefly; its bounds on the page

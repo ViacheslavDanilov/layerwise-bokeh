@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "LayerWise",
   description:
-    "Generate a synthetic sequence from the mounted asset library and compare its streams.",
+    "Generate a synthetic sequence from an asset library and compare its streams.",
   alternates: { canonical: "/demo" },
 };
 
