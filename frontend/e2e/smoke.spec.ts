@@ -343,6 +343,28 @@ test("titles the demo, and shows its own 404 with the way back", async ({
     "href",
     "/demo",
   );
+  // Both are the site's action button: a hairline border that shows, on a white pill.
+  for (const name of ["Project page", "Demo"]) {
+    const link = main.getByRole("link", { name });
+    await expect(link).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+    await expect(link).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  }
+});
+
+test("reads a proxy's Bad Gateway as the server not answering", async ({
+  page,
+}) => {
+  await page.route("**/libraries", (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: "text/html",
+      body: "<html><body>Bad Gateway</body></html>",
+    }),
+  );
+  await page.goto("/demo");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "The demo server is not answering. Try again in a minute.",
+  );
 });
 
 /**

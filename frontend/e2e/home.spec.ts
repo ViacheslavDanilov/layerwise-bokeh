@@ -1378,6 +1378,18 @@ test("keeps the header and the title inside a phone at a 150 percent text size",
       expect(box!.x + box!.width).toBeLessThanOrEqual(390);
     }
   }
+  // The demo's empty canvas keeps its near and far legend inside its card.
+  const near = page.getByText("near", { exact: true });
+  const far = page.getByText("far", { exact: true });
+  const card = page
+    .getByText(/^No sequence yet/)
+    .locator("xpath=ancestor::div[1]");
+  const frame = (await card.boundingBox())!;
+  for (const end of [near, far]) {
+    const box = (await end.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(frame.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+  }
 });
 
 test("sets the body text justified and hyphenated, left aligned on a phone", async ({
