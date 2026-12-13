@@ -1301,10 +1301,12 @@ test("prints the name and the address in the BibTeX, and sets the lead-in left a
   await page.goto("/");
   const entry = page.locator("pre", { hasText: "@misc{" });
   await entry.scrollIntoViewIfNeeded();
-  // BibTeX lowercases a bare title, so the name is braced. The address is plain text in
-  // `howpublished`: `\url` needs the url or hyperref package and fails to compile without
-  // it, and a `url` field would print the address twice in the styles that print it.
-  await expect(entry).toContainText("title        = {{LayerWise}: ");
+  // The title is plain: the conference and biblatex styles keep its case as written. The
+  // address is plain text in `howpublished`: `\url` needs the url or hyperref package and
+  // fails to compile without it, and a `url` field would print the address twice in the
+  // styles that print it.
+  await expect(entry).toContainText("title        = {LayerWise: ");
+  expect(await entry.innerText()).not.toContain("{{");
   await expect(entry).toContainText(
     "howpublished = {https://github.com/ViacheslavDanilov/layerwise-bokeh}",
   );
