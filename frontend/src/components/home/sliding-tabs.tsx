@@ -62,7 +62,7 @@ export function SlidingTabs<Value extends string | number>({
       <div
         role="radiogroup"
         aria-label={label}
-        className="border-border bg-card grid w-full max-w-[22rem] auto-cols-fr grid-flow-col rounded-full border p-0.5 sm:w-auto"
+        className="border-border bg-card grid w-full max-w-[22rem] auto-cols-fr grid-flow-col rounded-full border p-0.5 sm:w-auto sm:max-w-full"
       >
         {options.map((option, index) => {
           const chosen = option.value === value;

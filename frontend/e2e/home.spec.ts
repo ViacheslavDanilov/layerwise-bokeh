@@ -1755,6 +1755,31 @@ test("gives the compare tabs room on a phone, and keeps them inside it", async (
   }
 });
 
+test("keeps the compare tabs as wide as their labels from 640 px up", async ({
+  page,
+}) => {
+  await openCompare(page, 1280);
+  for (const name of ["Sequence", "Bokeh strength"]) {
+    const room = await page
+      .getByRole("radiogroup", { name })
+      .getByRole("radio")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const style = getComputedStyle(el);
+          const label = el.querySelector("span:not([aria-hidden])")!;
+          return (
+            el.getBoundingClientRect().width -
+            label.getBoundingClientRect().width -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight)
+          );
+        }),
+      );
+    // Each label keeps its whole padding beside it, "Fireworks" included.
+    for (const spare of room) expect(spare, name).toBeGreaterThanOrEqual(-0.5);
+  }
+});
+
 test.describe("the compare frame's zoom", () => {
   test("zooms by its buttons, both layers as one picture, and stops at its ends", async ({
     page,
