@@ -89,9 +89,13 @@ export type SequenceParams = {
 
 /** An error the interface can show verbatim. The API puts its reason in `detail`. */
 export class ApiError extends Error {
-  constructor(message: string) {
+  /** The server could not be reached or dropped the connection, as against refusing a request. */
+  readonly down: boolean;
+
+  constructor(message: string, down = false) {
     super(message);
     this.name = "ApiError";
+    this.down = down;
   }
 }
 
@@ -113,23 +117,25 @@ async function readError(response: Response): Promise<never> {
     // A response with no JSON body, such as a proxy's Bad Gateway page, has no reason of
     // the API's own: the status decides below.
   }
+  // 502 to 504 are a gateway speaking for a server that is not there.
+  const gateway = [502, 503, 504].includes(response.status);
   if (detail === undefined) {
-    // 502 to 504 are a gateway speaking for a server that is not there.
-    detail = [502, 503, 504].includes(response.status)
+    detail = gateway
       ? NOT_ANSWERING
       : response.statusText || `The request failed (${response.status}).`;
   }
-  throw new ApiError(detail);
+  throw new ApiError(detail, gateway && detail === NOT_ANSWERING);
 }
 
 /** Turn a failed connection into the one thing the person can act on. */
 function unreachable(cause: unknown): never {
   if (SAME_ORIGIN) {
-    throw new ApiError(NOT_ANSWERING);
+    throw new ApiError(NOT_ANSWERING, true);
   }
   throw new ApiError(
     `Cannot reach the API at ${BASE}. Start it with "uv run uvicorn layerwise_bokeh.api.main:app" ` +
       `from backend/, or set NEXT_PUBLIC_API_URL. (${String(cause)})`,
+    true,
   );
 }
 
@@ -220,6 +226,7 @@ async function readGeneration(
         SAME_ORIGIN
           ? "The connection to the demo server dropped while it generated. Try again."
           : `Lost the API at ${BASE} while it generated. (${String(cause)})`,
+        true,
       );
     }
     const { value, done } = chunk;
@@ -354,6 +361,7 @@ export async function saveDownload(url: string): Promise<void> {
       SAME_ORIGIN
         ? "The connection to the demo server dropped while it sent the file. Try again."
         : `Lost the API at ${BASE} while it sent the file. (${String(cause)})`,
+      true,
     );
   }
   const href = URL.createObjectURL(file);

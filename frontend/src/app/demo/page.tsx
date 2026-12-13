@@ -49,6 +49,9 @@ export default function Page() {
   // Apart, so a list read that works again clears its own error and not a Generate's.
   const [error, setError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+  // Whether the last Generate failed because the server was out of reach, as against it
+  // refusing the request. A failed list read always leaves nothing to generate from.
+  const [generateDown, setGenerateDown] = useState(false);
   // The list as last read, for the effect's handler, which outlives any one render.
   const librariesRef = useRef<LibraryInfo[]>([]);
   // Folded away, the parameters leave their width to the panes.
@@ -105,6 +108,7 @@ export default function Page() {
   async function generate() {
     setBusy(true);
     setError(null);
+    setGenerateDown(false);
     setStartedAt(Date.now());
     setFinishedAt(null);
     try {
@@ -118,6 +122,7 @@ export default function Page() {
       setSequence(made);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : String(cause));
+      setGenerateDown(cause instanceof ApiError && cause.down);
     } finally {
       setBusy(false);
       setSteps([]);
@@ -187,7 +192,7 @@ export default function Page() {
             sequence={sequence}
             library={libraryLabel(shown)}
             generating={generating}
-            unavailable={listError !== null}
+            unavailable={listError !== null || generateDown}
             steps={steps}
             startedAt={startedAt}
             finishedAt={finishedAt}

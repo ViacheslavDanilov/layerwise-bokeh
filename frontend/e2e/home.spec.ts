@@ -1347,6 +1347,42 @@ test("explains BokehMe scatter under both tables, and keeps 'on the Fly' on one 
   );
 });
 
+test("gives each page its own share title, address and the same image", async ({
+  page,
+}) => {
+  const meta = (property: string) =>
+    page.locator(`meta[property="${property}"], meta[name="${property}"]`);
+  for (const [path, title] of [
+    ["/", "LayerWise"],
+    ["/demo", "LayerWise demo"],
+  ] as const) {
+    await page.goto(path);
+    await expect(meta("og:title")).toHaveAttribute("content", title);
+    await expect(meta("twitter:title")).toHaveAttribute("content", title);
+    await expect(meta("og:url")).toHaveAttribute(
+      "content",
+      path === "/" ? /^https?:\/\/[^/]+\/?$/ : /\/demo$/,
+    );
+    // Next replaces a parent's share tags whole, so the image must be given again.
+    await expect(meta("og:image")).toHaveAttribute("content", /\/og\.jpg$/);
+    await expect(meta("twitter:image")).toHaveAttribute(
+      "content",
+      /\/og\.jpg$/,
+    );
+    await expect(meta("og:site_name")).toHaveAttribute("content", "LayerWise");
+  }
+});
+
+test("caches the films and clips for a day, not for a year", async ({
+  request,
+}) => {
+  const response = await request.get("/media/film-poster.webp");
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["cache-control"]).toBe(
+    "public, max-age=86400, stale-while-revalidate=604800",
+  );
+});
+
 test("gives the share card's image a description", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute(

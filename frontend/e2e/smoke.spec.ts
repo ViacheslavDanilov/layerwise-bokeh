@@ -352,6 +352,41 @@ test("titles the demo, and shows its own 404 with the way back", async ({
   }
 });
 
+test("says nothing is shown when the server dies after the page loaded", async ({
+  page,
+}) => {
+  await openPage(page);
+  await page.route("**/sequences", (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: "text/html",
+      body: "Bad Gateway",
+    }),
+  );
+  await page.getByRole("button", { name: "Generate sequence" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "The demo server is not answering. Try again in a minute.",
+  );
+  await expect(page.getByText(/^No sequence yet/)).toHaveCount(0);
+  await expect(
+    page.getByText("Nothing to show until the demo server answers."),
+  ).toBeVisible();
+  // A refusal the server gave itself is not "down": the hint to generate stays.
+  await page.unroute("**/sequences");
+  await page.route("**/sequences", (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "Seed out of range" }),
+    }),
+  );
+  await page.getByRole("button", { name: "Generate sequence" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Seed out of range",
+  );
+  await expect(page.getByText(/^No sequence yet/)).toBeVisible();
+});
+
 test("reads a proxy's Bad Gateway as the server not answering", async ({
   page,
 }) => {
