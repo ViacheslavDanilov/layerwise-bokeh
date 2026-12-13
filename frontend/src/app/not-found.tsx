@@ -4,13 +4,12 @@ const LINK =
   "focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full border border-transparent px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /**
- * A missing page, in the site's own type and colors, with the two ways back. React hoists
- * the title into the head; Next adds `noindex` to a 404 on its own.
+ * A missing page, in the site's own type and colors, with the two ways back. Next adds
+ * `noindex` to a 404 on its own; a plain `not-found` cannot set its own title.
  */
 export default function NotFound() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
-      <title>Page not found | LayerWise</title>
       <h1 className="font-display text-[2rem] leading-tight tracking-[-0.01em] sm:text-[2.5rem]">
         This page does not exist
       </h1>
