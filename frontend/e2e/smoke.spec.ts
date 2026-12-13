@@ -2582,18 +2582,26 @@ test("keeps the frame when a pane loads another video", async ({ page }) => {
     const before = Math.min(...((await frames()) as number[]));
     const was = (await videos.nth(index).getAttribute("src"))!;
     await change(false);
-    // Every pane and the counter, from the switch until the new video plays.
+    // Every pane and the counter, from the switch until the new video plays. The pane that
+    // loads is left out until its video is decoded: between its metadata arriving and the
+    // page's handler putting it on the transport's frame, it has metadata and reads time 0,
+    // and a sample can fall in that gap. The pane shows "Preparing video" meanwhile, so the
+    // 0 is not on screen; a pane dragged to 0 for good would stay in the samples taken once
+    // it is decoded, and so would a counter that jumped.
     const seen: number[] = [];
-    const watch = async () => {
+    const watch = async (decoded: boolean) => {
+      const shown = await frames();
       seen.push(
-        ...((await frames()).filter((f) => f !== null) as number[]),
+        ...(shown.filter(
+          (f, i) => f !== null && (decoded || i !== index),
+        ) as number[]),
         Number((await counter.innerText()).split(" ")[0]) - 1,
       );
     };
-    await watch();
+    await watch(false);
     await reloaded(index, was);
     for (let i = 0; i < 5; i++) {
-      await watch();
+      await watch(true);
       await page.waitForTimeout(100);
     }
     expect.soft(Math.min(...seen), name).toBeGreaterThanOrEqual(before - 1);
