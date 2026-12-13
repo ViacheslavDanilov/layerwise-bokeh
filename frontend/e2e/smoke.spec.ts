@@ -311,12 +311,61 @@ test("clears a failed library read once one works", async ({ page }) => {
   await expect(alert).toHaveCount(1);
   // With no library to generate from, Generate waits.
   await expect(generate).toBeDisabled();
+  // The canvas does not tell the visitor to generate what cannot be generated.
+  await expect(page.getByText(/^No sequence yet/)).toHaveCount(0);
+  await expect(
+    page.getByText("Nothing to show until the demo server answers."),
+  ).toBeVisible();
 
   await page.unroute("**/libraries");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(estimator(page)).toHaveText("da2-small");
   await expect(generate).toBeEnabled();
   await expect(alert).toHaveCount(0);
+  await expect(page.getByText(/^No sequence yet/)).toBeVisible();
+});
+
+test("titles the demo, and shows its own 404 with the way back", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await expect(page).toHaveTitle("LayerWise demo");
+  const response = await page.goto("/nope");
+  expect(response!.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "This page does not exist" }),
+  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("link", { name: "Project page" }),
+  ).toHaveAttribute("href", "/");
+  await expect(main.getByRole("link", { name: "Demo" })).toHaveAttribute(
+    "href",
+    "/demo",
+  );
+  // Both are the site's action button: a hairline border that shows, on a white pill.
+  for (const name of ["Project page", "Demo"]) {
+    const link = main.getByRole("link", { name });
+    await expect(link).toHaveCSS("border-top-width", "1px");
+    await expect(link).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+    await expect(link).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  }
+});
+
+test("reads a proxy's Bad Gateway as the server not answering", async ({
+  page,
+}) => {
+  await page.route("**/libraries", (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: "text/html",
+      body: "<html><body>Bad Gateway</body></html>",
+    }),
+  );
+  await page.goto("/demo");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "The demo server is not answering. Try again in a minute.",
+  );
 });
 
 /**

@@ -20,7 +20,9 @@ export function ScrollRegion({
       aria-label={label}
       tabIndex={0}
       className={cn(
-        "focus-visible:ring-ring overflow-x-auto focus-visible:ring-2 focus-visible:outline-hidden",
+        // `relative`, so a visually hidden label inside is clipped with the rest and does not
+        // widen the page.
+        "focus-visible:ring-ring relative overflow-x-auto focus-visible:ring-2 focus-visible:outline-hidden",
         className,
       )}
     >

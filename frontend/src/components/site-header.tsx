@@ -32,7 +32,7 @@ function LogoMark() {
 /** The header of both pages, rendered once by the root layout so it cannot differ between them. */
 export function SiteHeader() {
   return (
-    <header className="border-border flex items-center justify-between gap-2 border-b px-6 py-2">
+    <header className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-6 py-2">
       <Link
         href="/"
         className="focus-visible:outline-ring inline-flex shrink-0 items-center gap-2 rounded-sm text-lg font-medium tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2"

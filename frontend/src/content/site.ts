@@ -60,7 +60,8 @@ export const SUMMARY =
  * voice-over. Source: .assets/demo/README.md; the voice is synthesized there with Kokoro. It
  * sits under the abstract with no caption and no transcript. Files: film.mp4, 1920 by 1080,
  * H.264 and AAC, 98.7 s; film-poster.webp is the frame at 52 s, the app with its six streams,
- * since the title card of the first frame sits where the Play button is.
+ * since the title card of the first frame sits where the Play button is; the recording's mouse
+ * pointer is painted out of it.
  */
 export const FILM = {
   video: "/media/film.mp4",
@@ -479,8 +480,8 @@ export const CITATION_INTRO =
 
 /** The citation. Edit here when the paper has its own entry. */
 export const CITATION = `@misc{danilov2026layerwise,
-  title        = {{LayerWise}: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
-  author       = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
-  year         = {2026},
+  title = {{LayerWise}: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
+  author = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
+  year = {2026},
   howpublished = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
 }`;

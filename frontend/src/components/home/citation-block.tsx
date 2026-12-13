@@ -64,7 +64,10 @@ export function CitationBlock({ text }: { text: string }) {
       </div>
       <pre
         ref={pre}
-        className="border-border bg-card overflow-x-auto rounded-md border p-4 font-sans text-[0.8125rem] leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap"
+        role="region"
+        aria-label="BibTeX entry"
+        tabIndex={0}
+        className="border-border bg-card focus-visible:ring-ring overflow-x-auto rounded-md border p-4 font-sans text-[0.8125rem] leading-6 whitespace-pre focus-visible:ring-2 focus-visible:outline-hidden"
       >
         {text}
       </pre>

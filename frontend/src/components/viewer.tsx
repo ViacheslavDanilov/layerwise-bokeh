@@ -397,6 +397,7 @@ export function Viewer({
   sequence,
   library,
   generating,
+  unavailable,
   steps,
   startedAt,
   finishedAt,
@@ -405,6 +406,8 @@ export function Viewer({
   /** The library this sequence came from, as the page names libraries. */
   library: string;
   generating: boolean;
+  /** The server could not be reached, so there is nothing to generate yet. */
+  unavailable: boolean;
   /** The steps of the generation under way, each at its latest count, and when it began. */
   steps: GenerationStep[];
   startedAt: number;
@@ -756,7 +759,7 @@ export function Viewer({
   if (!sequence) {
     return (
       <div className="border-border bg-card flex flex-1 flex-col items-center justify-center gap-5 rounded-lg border p-12">
-        <div className="w-64">
+        <div className="w-full max-w-64">
           <SpectralScale sweeping={generating} />
         </div>
         {showingProgress ? (
@@ -771,7 +774,9 @@ export function Viewer({
           <p className="text-muted-foreground max-w-xs text-center text-sm">
             {generating
               ? "Generating the sequence."
-              : "No sequence yet. Set the parameters and generate one."}
+              : unavailable
+                ? "Nothing to show until the demo server answers."
+                : "No sequence yet. Set the parameters and generate one."}
           </p>
         )}
       </div>
