@@ -132,7 +132,7 @@ test("sets the Abstract as the paper's three paragraphs", async ({ page }) => {
   ]);
   // The paper's figures, with their units kept to the number.
   await expect(paragraphs.nth(2)).toContainText(
-    "On a single 32\u00a0GB GPU, it takes about 5\u00a0ms per frame at 1024×1024 pixels.",
+    "On a single 32\u00a0GB GPU, it takes about 5\u00a0ms per frame at 1024 by 1024 pixels.",
   );
 });
 
@@ -1727,6 +1727,58 @@ async function openCompare(page: Page, width = 1440) {
   await expect(zoomLayers(page)).toHaveCount(2);
   return frame;
 }
+
+test("gives the compare tabs room on a phone, and keeps them inside it", async ({
+  page,
+}) => {
+  for (const width of [320, 390]) {
+    await openCompare(page, width);
+    for (const name of ["Sequence", "Bokeh strength"]) {
+      const group = page.getByRole("radiogroup", { name });
+      const box = (await group.boundingBox())!;
+      const options = await group
+        .getByRole("radio")
+        .evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().width),
+        );
+      // Inside the screen, whatever the width.
+      expect(box.x, `${name} at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${name} at ${width}`).toBeLessThanOrEqual(
+        width,
+      );
+      // Each option is a comfortable target: wider than the 56 px floor, where the
+      // screen has the room for it.
+      if (width === 390)
+        for (const option of options)
+          expect(option, `${name} at ${width}`).toBeGreaterThan(60);
+    }
+  }
+});
+
+test("keeps the compare tabs as wide as their labels from 640 px up", async ({
+  page,
+}) => {
+  await openCompare(page, 1280);
+  for (const name of ["Sequence", "Bokeh strength"]) {
+    const room = await page
+      .getByRole("radiogroup", { name })
+      .getByRole("radio")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const style = getComputedStyle(el);
+          const label = el.querySelector("span:not([aria-hidden])")!;
+          return (
+            el.getBoundingClientRect().width -
+            label.getBoundingClientRect().width -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight)
+          );
+        }),
+      );
+    // Each label keeps its whole padding beside it, "Fireworks" included.
+    for (const spare of room) expect(spare, name).toBeGreaterThanOrEqual(-0.5);
+  }
+});
 
 test.describe("the compare frame's zoom", () => {
   test("zooms by its buttons, both layers as one picture, and stops at its ends", async ({
