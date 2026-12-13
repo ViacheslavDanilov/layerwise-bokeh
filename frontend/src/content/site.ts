@@ -479,8 +479,8 @@ export const CITATION_INTRO =
 
 /** The citation. Edit here when the paper has its own entry. */
 export const CITATION = `@misc{danilov2026layerwise,
-  title        = {{LayerWise}: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
-  author       = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
-  year         = {2026},
+  title = {{LayerWise}: Composing Layered Video on the Fly for Depth-Aware Bokeh Training},
+  author = {Danilov, Viacheslav and Dewil, Valéry and Brandonisio, Nicola and Arias, Pablo},
+  year = {2026},
   howpublished = {https://github.com/ViacheslavDanilov/layerwise-bokeh}
 }`;
