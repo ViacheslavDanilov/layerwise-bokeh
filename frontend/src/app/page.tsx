@@ -67,7 +67,10 @@ export const metadata: Metadata = {
 const WIDE = "mx-auto w-full max-w-[68rem] px-6";
 const COLUMN = "mx-auto max-w-[42rem]";
 const TEXT = "text-[1.0625rem] leading-[1.7]";
-/** Body text is justified and hyphenated, as on the author's personal site. */
+/**
+ * Body text is justified and hyphenated, as on the author's personal site, from 640 px up; below
+ * it the column is too narrow and the text is left aligned.
+ */
 const BODY = cn(TEXT, "text-left text-pretty hyphens-auto sm:text-justify");
 
 function Section({

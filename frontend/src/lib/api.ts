@@ -114,10 +114,10 @@ async function readError(response: Response): Promise<never> {
     // the API's own: the status decides below.
   }
   if (detail === undefined) {
-    detail =
-      response.status >= 500
-        ? NOT_ANSWERING
-        : response.statusText || `The request failed (${response.status}).`;
+    // 502 to 504 are a gateway speaking for a server that is not there.
+    detail = [502, 503, 504].includes(response.status)
+      ? NOT_ANSWERING
+      : response.statusText || `The request failed (${response.status}).`;
   }
   throw new ApiError(detail);
 }

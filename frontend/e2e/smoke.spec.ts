@@ -346,6 +346,7 @@ test("titles the demo, and shows its own 404 with the way back", async ({
   // Both are the site's action button: a hairline border that shows, on a white pill.
   for (const name of ["Project page", "Demo"]) {
     const link = main.getByRole("link", { name });
+    await expect(link).toHaveCSS("border-top-width", "1px");
     await expect(link).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
     await expect(link).toHaveCSS("background-color", "rgb(255, 255, 255)");
   }
