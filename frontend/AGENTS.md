@@ -138,7 +138,8 @@ Dataset section: `DATASET.noncommercial` is that sentence, and `DATASET.release`
 last paragraph, starts with it, so the two cannot disagree; the BG-20k backgrounds are not named
 in it. A `Section` puts its `id` on the `section` element, which is what the footer's `#` links
 reach, so renaming one needs the same edit in `FOOTER_COLUMNS`. `DESIGN.md`, **Footer**, says how
-it looks. `SUMMARY` supplies the Home metadata description and the JSON-LD dataset description.
+it looks. `SUMMARY` supplies the JSON-LD dataset description; the Home metadata description is the root
+layout's.
 
 Headings on `/` use Newsreader through the `font-display` utility (`--font-display` in
 `globals.css`). `src/app/page.tsx` loads the Latin file of `@fontsource-variable/newsreader` with

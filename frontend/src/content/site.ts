@@ -209,7 +209,7 @@ export const STREAMS = [
   {
     id: "occlusion",
     label: "Occlusion",
-    text: "White where the surface a pixel shows is hidden in the next frame.",
+    text: "White where the surface a pixel shows is not visible in the next frame.",
   },
 ] as const;
 
