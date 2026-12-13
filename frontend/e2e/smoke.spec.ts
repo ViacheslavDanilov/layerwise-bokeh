@@ -311,12 +311,39 @@ test("clears a failed library read once one works", async ({ page }) => {
   await expect(alert).toHaveCount(1);
   // With no library to generate from, Generate waits.
   await expect(generate).toBeDisabled();
+  // The canvas does not tell the visitor to generate what cannot be generated.
+  await expect(page.getByText(/^No sequence yet/)).toHaveCount(0);
+  await expect(
+    page.getByText("Nothing to show until the demo server answers."),
+  ).toBeVisible();
 
   await page.unroute("**/libraries");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(estimator(page)).toHaveText("da2-small");
   await expect(generate).toBeEnabled();
   await expect(alert).toHaveCount(0);
+  await expect(page.getByText(/^No sequence yet/)).toBeVisible();
+});
+
+test("titles the demo and a missing page, and shows its own 404", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await expect(page).toHaveTitle("LayerWise demo");
+  const response = await page.goto("/nope");
+  expect(response!.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found | LayerWise");
+  await expect(
+    page.getByRole("heading", { name: "This page does not exist" }),
+  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("link", { name: "Project page" }),
+  ).toHaveAttribute("href", "/");
+  await expect(main.getByRole("link", { name: "Demo" })).toHaveAttribute(
+    "href",
+    "/demo",
+  );
 });
 
 /**

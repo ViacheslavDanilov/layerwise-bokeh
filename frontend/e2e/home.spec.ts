@@ -1304,7 +1304,7 @@ test("prints the name and the address in the BibTeX, and sets the lead-in left a
   // BibTeX lowercases a bare title, so the name is braced. The address is plain text in
   // `howpublished`: `\url` needs the url or hyperref package and fails to compile without
   // it, and a `url` field would print the address twice in the styles that print it.
-  await expect(entry).toContainText("title        = {{LayerWise}: ");
+  await expect(entry).toContainText("title = {{LayerWise}: ");
   await expect(entry).toContainText(
     "howpublished = {https://github.com/ViacheslavDanilov/layerwise-bokeh}",
   );
@@ -1312,6 +1312,28 @@ test("prints the name and the address in the BibTeX, and sets the lead-in left a
   await expect(
     page.getByRole("region", { name: "Cite" }).locator("p").first(),
   ).not.toHaveCSS("text-align", "justify");
+  // Every line stays one line, on a phone too: the entry scrolls sideways instead of
+  // breaking the address, and a keyboard can reach it to scroll.
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const m = await entry.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        height: el.getBoundingClientRect().height,
+        lines: (el.textContent ?? "").split("\n").length,
+        lineHeight: parseFloat(cs.lineHeight),
+        chrome:
+          parseFloat(cs.paddingTop) +
+          parseFloat(cs.paddingBottom) +
+          parseFloat(cs.borderTopWidth) +
+          parseFloat(cs.borderBottomWidth),
+      };
+    });
+    expect(m.height).toBeCloseTo(m.lines * m.lineHeight + m.chrome, 0);
+  }
+  await entry.focus();
+  await expect(entry).toBeFocused();
+  await expect(entry).toHaveAccessibleName("BibTeX entry");
 });
 
 test("explains BokehMe scatter under both tables, and keeps 'on the Fly' on one line", async ({
@@ -1333,8 +1355,40 @@ test("gives the share card's image a description", async ({ page }) => {
   );
 });
 
-test("sets the body text justified and hyphenated", async ({ page }) => {
+test("keeps the header and the title inside a phone at a 150 percent text size", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/", "/demo"]) {
+    await page.goto(route);
+    // What a browser's text-size setting does: it scales the root size.
+    await page.addStyleTag({ content: "html { font-size: 150%; }" });
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    for (const link of await page
+      .getByRole("navigation", { name: "Site" })
+      .getByRole("link")
+      .all()) {
+      const box = await link.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    }
+  }
+});
+
+test("sets the body text justified and hyphenated, left aligned on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  const phone = page.getByRole("region", { name: "Abstract" }).locator("p");
+  await expect(phone.first()).toHaveCSS("text-align", "left");
+  await expect(phone.first()).toHaveCSS("hyphens", "auto");
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const abstract = page.getByRole("region", { name: "Abstract" }).locator("p");
   await expect(abstract.first()).toHaveCSS("text-align", "justify");
