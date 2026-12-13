@@ -269,6 +269,10 @@ def test_the_card_follows_the_hub_metadata_and_counts_what_it_holds(
     assert "Upload status" not in card
     assert "@misc{danilov2026layerwisebokeh," in card
     assert "Danilov, Viacheslav and Dewil, Valéry and Arias, Pablo" in card
+    # The citation carries the dataset's own address under a `url` key too.
+    assert (
+        f"  url          = {{https://huggingface.co/datasets/{hub.REPO}}}\n}}" in card
+    )
 
 
 @pytest.fixture(autouse=True)

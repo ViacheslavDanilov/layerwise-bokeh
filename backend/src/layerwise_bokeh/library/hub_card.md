@@ -258,6 +258,7 @@ If you use this dataset, please cite it:
   title        = {{LayerWise}},
   year         = {2026},
   publisher    = {Hugging Face},
-  howpublished = {\url{https://huggingface.co/datasets/$repo}}
+  howpublished = {\url{https://huggingface.co/datasets/$repo}},
+  url          = {https://huggingface.co/datasets/$repo}
 }
 ```
