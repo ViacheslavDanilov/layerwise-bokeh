@@ -134,7 +134,7 @@ export const CONCEPT = {
   src: "/diagrams/layered-bokeh.svg",
   width: 960,
   height: 600,
-  alt: "An isometric diagram shows three whole layers in far-to-near paint order. The background layer holds color and disparity and is blurred behind the focus. Object A and Object B hold color, alpha, and disparity. Object A is sharp at the focus, and Object B is blurred in front. At a frame width of 1,024 pixels, each pixel's blur radius is the blur strength times the absolute difference between its disparity and the focus disparity. An inset shows the composited layers, where Object A's sharp edge is visible through Object B's faded rim.",
+  alt: "An isometric diagram shows three whole layers in far-to-near paint order. The background layer holds color and disparity and is blurred behind the focus. Object A and Object B hold color, alpha, and disparity. Object A is sharp at the focus, and Object B is blurred in front. At a frame width of 1024 pixels, each pixel's blur radius is the blur strength times the absolute difference between its disparity and the focus disparity. An inset shows the composited layers, where Object A's sharp edge is visible through Object B's faded rim.",
   caption:
     "The isometric view pairs the three-layer stack with a close-up of the overlap.",
 } as const;
