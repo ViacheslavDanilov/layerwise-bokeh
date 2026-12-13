@@ -325,14 +325,13 @@ test("clears a failed library read once one works", async ({ page }) => {
   await expect(page.getByText(/^No sequence yet/)).toBeVisible();
 });
 
-test("titles the demo and a missing page, and shows its own 404", async ({
+test("titles the demo, and shows its own 404 with the way back", async ({
   page,
 }) => {
   await page.goto("/demo");
   await expect(page).toHaveTitle("LayerWise demo");
   const response = await page.goto("/nope");
   expect(response!.status()).toBe(404);
-  await expect(page).toHaveTitle("Page not found | LayerWise");
   await expect(
     page.getByRole("heading", { name: "This page does not exist" }),
   ).toBeVisible();

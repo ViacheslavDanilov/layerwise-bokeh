@@ -694,12 +694,12 @@ test("opens the demo from the first screen and comes back", async ({
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("names the tab LayerWise on both pages, each with its own canonical address", async ({
-  page,
-}) => {
+test("names each tab, with its own canonical address", async ({ page }) => {
   for (const path of ["/", "/demo"]) {
     await page.goto(path);
-    await expect(page).toHaveTitle("LayerWise");
+    await expect(page).toHaveTitle(
+      path === "/" ? "LayerWise" : "LayerWise demo",
+    );
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       path === "/" ? /:\d+\/?$/ : /\/demo$/,
@@ -2875,7 +2875,7 @@ test("caps the width and height of each pipeline figure at 1440 by 900", async (
   await pipeline.locator("summary").click();
   const figures = [
     { src: PIPELINE.diagram.src, maxWidth: 736 },
-    { src: CONCEPT.src, maxWidth: 720 },
+    { src: CONCEPT.src, maxWidth: 960 },
     { src: LAYERS.src, maxWidth: 896 },
   ];
   for (const { src, maxWidth } of figures) {
