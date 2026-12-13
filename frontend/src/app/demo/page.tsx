@@ -187,6 +187,7 @@ export default function Page() {
             sequence={sequence}
             library={libraryLabel(shown)}
             generating={generating}
+            unavailable={listError !== null}
             steps={steps}
             startedAt={startedAt}
             finishedAt={finishedAt}

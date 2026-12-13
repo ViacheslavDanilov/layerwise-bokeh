@@ -114,7 +114,9 @@ async function readError(response: Response): Promise<never> {
 /** Turn a failed connection into the one thing the person can act on. */
 function unreachable(cause: unknown): never {
   if (SAME_ORIGIN) {
-    throw new ApiError(`Cannot reach the demo API. (${String(cause)})`);
+    throw new ApiError(
+      "The demo server is not answering. Try again in a minute.",
+    );
   }
   throw new ApiError(
     `Cannot reach the API at ${BASE}. Start it with "uv run uvicorn layerwise_bokeh.api.main:app" ` +
