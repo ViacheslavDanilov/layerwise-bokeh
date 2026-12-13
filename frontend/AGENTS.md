@@ -213,7 +213,8 @@ not its title card, so the Play button does not sit on the title.
   check that the name fits its box at six widths. It is hidden in forced colors, where a gradient
   clipped to text does not draw.
 
-Body text on the page is justified and hyphenated (`BODY` in `src/app/page.tsx`). The hero,
+Body text on the page is justified and hyphenated from 640 px up, and left aligned below it
+(`BODY` in `src/app/page.tsx`). The hero,
 the section titles and the one-line hints are centered. A link of the page is a `LinkButton`,
 which draws it as an `ActionLink`, or as an `ActionSoon` while its `href` is `null`: the same
 look for every link, each with the icon `LINK_ICONS` gives it. An external link opens in a new tab. The BibTeX's Copy button is an `ActionButton`. A section's `h3` is a

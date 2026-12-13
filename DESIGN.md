@@ -309,11 +309,12 @@ space under it, 64px from 640px up.
 ### Justified text
 
 Body text is justified and hyphenated (`sm:text-justify hyphens-auto`, with `<html lang="en">` so
-the browser has a dictionary), as on the author's personal site, from 640 px up; on a phone the
-column is too narrow, justification opens gaps of three or four spaces, and the text is left aligned: the abstract, the pipeline's
-two stage texts and layer-wise bokeh explanation, the streams, compare and dataset paragraphs,
-the results' lead-ins and notes and the captions under the two bokeh figures. Section titles and one-line
-hints and labels are centered. The stream captions and table captions stay left aligned.
+the browser has a dictionary), as on the author's personal site, from 640 px up: the abstract, the
+pipeline's two stage texts and layer-wise bokeh explanation, the streams, compare and dataset
+paragraphs, the results' lead-ins and notes and the captions under the two bokeh figures. Below
+640 px the column is too narrow, justification opens gaps of three or four spaces, and the same
+texts are left aligned. Section titles and one-line hints and labels are centered. The stream
+captions and table captions stay left aligned.
 
 ### Motion
 
