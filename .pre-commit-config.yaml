@@ -23,6 +23,12 @@ repos:
   - id: ruff-format
     args: [--config, backend/pyproject.toml]
 
+- repo: https://github.com/shellcheck-py/shellcheck-py
+  rev: v0.12.0.1
+  hooks:
+  - id: shellcheck
+    files: ^deploy/
+
 - repo: local
   hooks:
   - id: ty
