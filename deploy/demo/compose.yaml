@@ -1,28 +1,32 @@
 # One machine, one domain: the site and the demo in a single container, and Caddy in
 # front of it for TLS. See docs/how-to/deploy-the-demo.md.
 #
-#   docker compose -f deploy/demo/compose.yaml up -d
-#
-# LAYERWISE_DEMO_IMAGE names the image built from the assembled context (the how-to's
-# step 1). SITE_ADDRESS is the domain; unset, Caddy serves plain HTTP on port 80.
+name: layerwise-demo
+
 services:
   demo:
-    image: ${LAYERWISE_DEMO_IMAGE:-layerwise-demo:local}
+    image: ${LAYERWISE_DEMO_IMAGE:?Set LAYERWISE_DEMO_IMAGE in .env}
     container_name: layerwise-demo
     restart: unless-stopped
     # Not published: only Caddy reaches it, over the compose network.
     expose:
     - "7860"
-    # The demo generates on the CPU. Two cores and 7 GiB are what the measurements in the
-    # how-to used; raise them on a larger machine.
-    cpus: 2
-    mem_limit: 7g
+    cpus: ${LAYERWISE_DEMO_CPUS:?Set LAYERWISE_DEMO_CPUS in .env}
+    mem_limit: ${LAYERWISE_DEMO_MEMORY:?Set LAYERWISE_DEMO_MEMORY in .env}
+    volumes:
+    - type: bind
+      source: ${LAYERWISE_DEMO_LIBRARY:?Set LAYERWISE_DEMO_LIBRARY in .env}
+      target: /app/library
+      read_only: true
+      bind:
+        create_host_path: false
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:7860/api/libraries', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 40s
+      start_interval: 2s
 
   caddy:
     image: caddy:2
