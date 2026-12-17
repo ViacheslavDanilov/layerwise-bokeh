@@ -265,14 +265,15 @@ only color on the page.
   bounds with no padding. UPF's file is the institution's horizontal logo, the "upf." square with
   its name beside it, traced from a 5118px original into one path. `AFFILIATIONS` in `site.ts` holds each file, its size and the height
   it is shown at, so the page does not type the row.
-- **Size.** UPF is 32px tall (92px wide) and Huawei 28px (90px wide), at every width. The heights
+- **Size.** UPF is 40px tall (116px wide) and Huawei 35px (113px wide), at every width. The heights
   differ so the two weigh the same to the eye. UPF's logo is a square outline with three lines of
   text, and its ink fills 19% of its box, while Huawei's single line fills 29% of its own, so equal
-  inked area would make UPF 37px tall. The owner compared rows from 30 to 37px on the page and
-  chose 32px: the thin strokes and dark text of UPF read heavier than their area. Compare candidates
-  on the page when a file is replaced; at 25px or less the Huawei wordmark is too small to read.
+  inked area would make UPF 1.3 times taller than Huawei. The owner compared three pairs on the
+  page, from 36 and 32px to 43 and 38px, and chose 40 and 35px: the thin strokes and dark text of
+  UPF read heavier than their area, so the ratio is 1.14, and at 40px the italic "Barcelona" stays
+  legible. Compare candidates on the page when a file is replaced.
   The marks are 40px apart and centered on one line, which has room down to 320px (it needs
-  about 225px), so the row never wraps. It has 24px of space above, so it reads with the affiliations
+  about 270px, and a 320px screen has 272px), so the row never wraps. It has 24px of space above, so it reads with the affiliations
   it shows, and 32px below, the buttons' own space.
 - **Not links, no motion.** Each is an `img` with the institution's name as its alt text, not a
   link and not in the tab order, with no hover, no entrance and no animation. The affiliations
