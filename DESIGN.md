@@ -269,7 +269,7 @@ only color on the page.
   differ so the two weigh the same to the eye. UPF's logo is a square outline with three lines of
   text, and its ink fills 19% of its box, while Huawei's single line fills 29% of its own, so equal
   inked area would make UPF 1.3 times taller than Huawei. The owner compared three pairs on the
-  page, from 36 and 32px to 43 and 38px, and chose 40 and 35px: the thin strokes and dark text of
+  page, from 36 and 32px to 43 and 38px, and chose 40 and 35px: the thin strokes and fine text of
   UPF read heavier than their area, so the ratio is 1.14, and at 40px the italic "Barcelona" stays
   legible. Compare candidates on the page when a file is replaced.
   The marks are 40px apart and centered on one line, which has room down to 320px (it needs

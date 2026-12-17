@@ -24,7 +24,7 @@ export const TITLE =
  * CSS pixels it is drawn at. The two differ (40 and 35) so the marks weigh the same to the eye.
  * UPF's is a square outline with three lines of text beside it, and Huawei's a single dense
  * line. Equal inked area would make UPF 1.3 times taller than Huawei, but its thin strokes and
- * dark text read heavier than their area, so the ratio is 1.14. The owner chose this pair by eye
+ * fine text read heavier than their area, so the ratio is 1.14. The owner chose this pair by eye
  * from three candidates, and 40px keeps the italic "Barcelona" legible.
  */
 export const AFFILIATIONS = [
