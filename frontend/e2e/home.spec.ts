@@ -83,6 +83,57 @@ test("names the authors and both affiliations", async ({ page }) => {
   }
 });
 
+test("shows each institution's logo under the affiliations, named after it and not a link", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const hero = page.locator('section[aria-labelledby="title"]');
+  const affiliations = hero.getByRole("list", { name: "Affiliations" });
+  const logos = hero.getByRole("img");
+  // One image per affiliation, in the list's order, each named after its institution.
+  await expect(logos).toHaveCount(AFFILIATIONS.length);
+  for (const [index, affiliation] of AFFILIATIONS.entries()) {
+    const logo = logos.nth(index);
+    await expect(logo).toHaveAccessibleName(affiliation.name);
+    await expect(logo).toBeVisible();
+    // The file is there and decoded, and it is drawn at the height the data gives.
+    expect(
+      await logo.evaluate((img: HTMLImageElement) => img.naturalWidth),
+    ).toBeGreaterThan(0);
+    const box = (await logo.boundingBox())!;
+    expect(box.height).toBeCloseTo(affiliation.logo.shownHeight, 0);
+    // The text of the list stays, so nothing is lost for a reader who cannot see the marks.
+    await expect(
+      affiliations.getByText(`${affiliation.name} (${affiliation.place})`),
+    ).toBeVisible();
+  }
+  // Marks, not links: nothing wraps them and nothing in the row takes the keyboard.
+  await expect(hero.locator("a:has(img), button:has(img)")).toHaveCount(0);
+  // The row sits between the affiliations and the link buttons.
+  const list = (await affiliations.boundingBox())!;
+  const first = (await logos.first().boundingBox())!;
+  const last = (await logos.last().boundingBox())!;
+  const demo = (await hero
+    .getByRole("link", { name: named("Demo") })
+    .boundingBox())!;
+  expect(first.y).toBeGreaterThanOrEqual(list.y + list.height);
+  expect(last.y + last.height).toBeLessThanOrEqual(demo.y);
+});
+
+test("hides the institution logos in forced colors, where the list names them", async ({
+  page,
+}) => {
+  // The files keep their own colors, and Huawei's near-black wordmark would vanish on a dark
+  // forced-colors canvas, so the marks give way to the text that names the same institutions.
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  const hero = page.locator('section[aria-labelledby="title"]');
+  await expect(hero.locator("img")).toHaveCount(AFFILIATIONS.length);
+  await expect(hero.locator("img").first()).toBeHidden();
+  await expect(hero.locator("img").last()).toBeHidden();
+  await expect(hero.getByRole("list", { name: "Affiliations" })).toBeVisible();
+});
+
 test("puts the Abstract directly after the hero and keeps the sections in order", async ({
   page,
 }) => {
