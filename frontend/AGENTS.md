@@ -156,12 +156,12 @@ The institution logos are the one place the page uses color outside its media, a
 exception to the monochrome palette (`DESIGN.md`, **Institution logos**). `AFFILIATIONS` in
 `site.ts` holds each institution's `logo`: the file under `public/logos/`, its own `width` and
 `height`, and `shownHeight`, the height in pixels the hero draws it at. The two heights differ
-(28 and 25) so the marks weigh the same, so a new or replaced mark is sized by eye next to the
+(40 and 25) so the marks weigh the same, so a new or replaced mark is sized by eye next to the
 other. The hero draws them as plain `img` elements named after the institution, in a row under the
 affiliations list, hidden in forced colors. They are not links and do not take the keyboard.
 Keep the files' own colors, and trim a new one to its mark's bounds (the viewBox is the mark's
-box, no padding): UPF's file is the letters of its logo with the red square they sit on cut
-away, and Huawei's is the lockup for light grounds, with its near-black wordmark.
+box, no padding): UPF's file is its horizontal logo, the "upf." square with the name beside it,
+and Huawei's is the lockup for light grounds, with its near-black wordmark.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
 The photos and comparison videos are real frames and clips from the pipeline. The six streams
