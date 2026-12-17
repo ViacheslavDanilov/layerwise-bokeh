@@ -129,16 +129,16 @@ shows it as a muted "Soon" placeholder in its place in the row (the Paper button
 paper has an address), the footer as a muted entry with the same tag, and the JSON-LD leaves it
 out. Giving it a URL turns it into a normal button and a normal footer link with no other edit.
 
-The hero contains the title, authors, affiliations, and link buttons. The Abstract follows
-directly below and includes the film. The footer (`Footer` in `src/app/page.tsx`, drawn by
-`WordmarkFooter`) holds the name with the title's subtitle, a Project column that jumps to five
-sections by `#id`, a Resources column of the hero's links, the copyright line and the name again,
-large and faded, as decoration. The affiliations stay in the hero and the license sentence in the
-Dataset section: `DATASET.noncommercial` is that sentence, and `DATASET.release`, the section's
-last paragraph, starts with it, so the two cannot disagree; the BG-20k backgrounds are not named
-in it. A `Section` puts its `id` on the `section` element, which is what the footer's `#` links
-reach, so renaming one needs the same edit in `FOOTER_COLUMNS`. `DESIGN.md`, **Footer**, says how
-it looks. `SUMMARY` supplies the JSON-LD dataset description; the Home metadata description is the root
+The hero contains the title, authors, affiliations, the institution logos, and link buttons. The
+Abstract follows directly below and includes the film. The footer (`Footer` in `src/app/page.tsx`,
+drawn by `WordmarkFooter`) holds the name with the title's subtitle, a Project column that jumps to
+five sections by `#id`, a Resources column of the hero's links, the copyright line and the name
+again, large and faded, as decoration. The affiliations stay in the hero and the license sentence in
+the Dataset section: `DATASET.noncommercial` is that sentence, and `DATASET.release`, the section's
+last paragraph, starts with it, so the two cannot disagree; the BG-20k backgrounds are not named in
+it. A `Section` puts its `id` on the `section` element, which is what the footer's `#` links reach,
+so renaming one needs the same edit in `FOOTER_COLUMNS`. `DESIGN.md`, **Footer**, says how it looks.
+`SUMMARY` supplies the JSON-LD dataset description; the Home metadata description is the root
 layout's.
 
 Headings on `/` use Newsreader through the `font-display` utility (`--font-display` in
@@ -151,6 +151,17 @@ with `display: block`, since the package's own `GeistSans` swaps and its stand-i
 before the face arrived. A late face still rewraps the paragraphs once, as `DESIGN.md` says. There
 is no monospaced face, numbers that must not jump use `tabular-nums`.
 `DESIGN.md`, **Project page**, says where it is used.
+
+The institution logos are the one place the page uses color outside its media, a deliberate
+exception to the monochrome palette (`DESIGN.md`, **Institution logos**). `AFFILIATIONS` in
+`site.ts` holds each institution's `logo`: the file under `public/logos/`, its own `width` and
+`height`, and `shownHeight`, the height in pixels the hero draws it at. The two heights differ
+(28 and 25) so the marks weigh the same, so a new or replaced mark is sized by eye next to the
+other. The hero draws them as plain `img` elements named after the institution, in a row under the
+affiliations list, hidden in forced colors. They are not links and do not take the keyboard.
+Keep the files' own colors, and trim a new one to its mark's bounds (the viewBox is the mark's
+box, no padding): UPF's file is the letters of its logo with the red square they sit on cut
+away, and Huawei's is the lockup for light grounds, with its near-black wordmark.
 
 The page's media is in `public/media/` and `public/diagrams/`, under the names `site.ts` gives.
 The photos and comparison videos are real frames and clips from the pipeline. The six streams

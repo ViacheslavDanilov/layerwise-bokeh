@@ -15,9 +15,31 @@ export type Author = {
 export const TITLE =
   "LayerWise: Composing Layered Video on the Fly for Depth-Aware Bokeh Training";
 
+/**
+ * The institutions, in the order the superscripts count them. `logo` is the mark the hero shows
+ * in a row under this list, and the institution's `name` is its text alternative. The files in
+ * `public/logos/` are trimmed to the mark's own bounds and keep the institution's colors: UPF's
+ * red "upf." without the red square it is drawn on, and Huawei's red flower with its near-black
+ * wordmark. `width` and `height` are the file's own size, which fixes its ratio, and
+ * `shownHeight` is the height in CSS pixels it is drawn at. The two differ (28 and 25) so the
+ * marks weigh the same to the eye: "upf." is compact, the Huawei lockup is wider and denser.
+ */
 export const AFFILIATIONS = [
-  { name: "Pompeu Fabra University", place: "Barcelona, Spain" },
-  { name: "Huawei", place: "Nice, France" },
+  {
+    name: "Pompeu Fabra University",
+    place: "Barcelona, Spain",
+    logo: { src: "/logos/upf.svg", width: 1851, height: 1067, shownHeight: 28 },
+  },
+  {
+    name: "Huawei",
+    place: "Nice, France",
+    logo: {
+      src: "/logos/huawei.svg",
+      width: 6623,
+      height: 2050,
+      shownHeight: 25,
+    },
+  },
 ] as const;
 
 export const AUTHORS: Author[] = [

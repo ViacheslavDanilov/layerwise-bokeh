@@ -219,6 +219,20 @@ function Hero() {
           </li>
         ))}
       </ol>
+      <div className="mt-6 flex items-center justify-center gap-x-10 forced-colors:hidden">
+        {AFFILIATIONS.map(({ name, logo }) => (
+          // eslint-disable-next-line @next/next/no-img-element -- an SVG served as it is
+          <img
+            key={name}
+            src={logo.src}
+            alt={name}
+            width={logo.width}
+            height={logo.height}
+            className="w-auto"
+            style={{ height: logo.shownHeight }}
+          />
+        ))}
+      </div>
 
       <ul className="mt-8 flex flex-wrap justify-center gap-3">
         {LINKS.map((entry) => (

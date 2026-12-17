@@ -18,7 +18,9 @@ The canvas, text, and borders establish the interface hierarchy.
 | Obsidian    | `#171717` | Primary text, filled buttons, and focus rings          |
 
 The original reference defines no error color. The error treatment in `globals.css` is a
-demo extension. Color in the depth, alpha, and flow legends represents data.
+demo extension. Color in the depth, alpha, and flow legends represents data. The project page's
+two institution logos are the one other color: their institutions' own reds, which are not
+tokens (see **Institution logos**).
 
 ## Tokens: Typography
 
@@ -244,11 +246,37 @@ exposes it as `--font-display`, which makes the `font-display` utility.
   640px up. Spacing separates; there are no cards and no shadows, and nothing sits inside a
   bordered box except a figure and the BibTeX.
 - The hero is centered. Its order is title, authors with superscript affiliation numbers,
-  affiliations, and the action buttons (see **Action Buttons**), all alike. It has
-  40px of vertical padding, or 56px from 640px up. An affiliation is printed as its name, then
-  its city and country, such as "Huawei (Nice, France)".
+  affiliations, the institution logos (see **Institution logos**), and the action buttons (see
+  **Action Buttons**), all alike. It has 40px of vertical padding, or 56px from 640px up. An
+  affiliation is printed as its name, then its city and country, such as "Huawei (Nice, France)".
 - The page runs in this order: the hero, Abstract (with the film), Pipeline, Layer-wise bokeh,
   Streams, Compare, Results, Dataset, Cite, and the footer.
+
+### Institution logos
+
+The hero shows the two institutions' marks in one row, centered under the affiliations list and
+above the link buttons: Pompeu Fabra University first, Huawei second, in the list's order. They
+are an acknowledgment, and the one deliberate exception to the monochrome page. Each is drawn in
+its institution's own colors, UPF's red "upf." and Huawei's red flower with its near-black
+wordmark, and is never turned gray, tinted or set in a token. Next to the media they are the
+only color on the page.
+
+- **Files and data.** `public/logos/upf.svg` and `huawei.svg`, each trimmed to the mark's own
+  bounds with no padding. UPF's file holds the letters alone, without the red square the
+  institution draws them on. `AFFILIATIONS` in `site.ts` holds each file, its size and the height
+  it is shown at, so the page does not type the row.
+- **Size.** UPF is 28px tall (49px wide) and Huawei 25px (81px wide), at every width. The heights
+  differ so the two weigh the same: "upf." is compact, while the Huawei lockup is wider and
+  denser, so at the same height it looks heavier, and at 24px its wordmark is too small to read.
+  The marks are 40px apart and centered on one line, which has room down to 320px (it needs
+  170px), so the row never wraps. It has 24px of space above, so it reads with the affiliations
+  it shows, and 32px below, the buttons' own space.
+- **Not links, no motion.** Each is an `img` with the institution's name as its alt text, not a
+  link and not in the tab order, with no hover, no entrance and no animation. The affiliations
+  list stays as it was and is still the text for the institutions. The files' size is in the
+  markup, so the row's box is reserved and nothing shifts when they arrive.
+- **Forced colors.** The row is hidden: the files keep their own colors, and Huawei's near-black
+  wordmark would vanish on a dark forced-colors canvas. The list names the same institutions.
 
 ### Links
 
@@ -346,7 +374,8 @@ picture is a button named "Open full size", with a small expand chip in its corn
 on hover and focus, and always on a screen that cannot hover.
 
 Color on the page is the media's own: the depth, flow and alpha streams, the videos and the
-diagram.
+diagram. The one exception is the two institution logos in the hero, which carry their
+institutions' red (see **Institution logos**).
 
 ### Pipeline figures
 
@@ -575,7 +604,8 @@ named box.
 ## Do's and Don'ts
 
 Keep interface text and surfaces on the monochrome scale.
-Reserve color for data legends and the demo's error treatment.
+Reserve color for data legends, the demo's error treatment and the project page's two
+institution logos.
 Use Geist Sans for all reading, identifiers and counters. Use the serif, Newsreader, only for
 the project page's headings, numbers and the footer's name.
 Keep borders thin, corners compact, and keyboard focus visible.
