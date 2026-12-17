@@ -6,7 +6,8 @@
 
 /*
  * Tokens from DESIGN.md, the Vercel style reference: a near-white canvas, black
- * typography, hairline borders, and no decorative color at all.
+ * typography, hairline borders, and no decorative color. The two institution logos on the
+ * project page are the one exception: they keep their institutions' own reds.
  *
  * Monochrome is the right call for this page rather than a fashion: every frame and
  * depth map on screen is already saturated, so the only color a viewer should have to
