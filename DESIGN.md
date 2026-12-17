@@ -265,10 +265,11 @@ only color on the page.
   bounds with no padding. UPF's file is the institution's horizontal logo, the "upf." square with
   its name beside it, traced from a 5118px original into one path. `AFFILIATIONS` in `site.ts` holds each file, its size and the height
   it is shown at, so the page does not type the row.
-- **Size.** UPF is 40px tall (116px wide) and Huawei 25px (81px wide), at every width. The heights
-  differ so the two weigh the same: UPF's logo is a square with three lines of text, which at
-  the Huawei height would be unreadable, while Huawei's is a single wide line, and at 24px its
-  wordmark is already too small to read.
+- **Size.** UPF is 37px tall (107px wide) and Huawei 28px (90px wide), at every width. The heights
+  differ so the two weigh the same: they are set so the ink each draws covers the same area. UPF's
+  logo is a square outline with three lines of text, and its ink fills 19% of its box, while
+  Huawei's single line fills 29% of its own, so UPF is taller. Measure both files again when one
+  is replaced; at 25px or less the Huawei wordmark is too small to read.
   The marks are 40px apart and centered on one line, which has room down to 320px (it needs
   about 240px), so the row never wraps. It has 24px of space above, so it reads with the affiliations
   it shows, and 32px below, the buttons' own space.

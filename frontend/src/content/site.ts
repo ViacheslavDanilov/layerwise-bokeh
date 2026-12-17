@@ -21,9 +21,10 @@ export const TITLE =
  * `public/logos/` are trimmed to the mark's own bounds and keep the institution's colors: UPF's
  * red emblem with its name, and Huawei's red flower with its near-black wordmark. `width` and
  * `height` are the file's own size, which fixes its ratio, and `shownHeight` is the height in
- * CSS pixels it is drawn at. The two differ (40 and 25) so the marks weigh the same to the eye:
- * UPF's is a square with three lines of text beside it and needs the height to stay legible, the
- * Huawei lockup is a single wide line.
+ * CSS pixels it is drawn at. The two differ (37 and 28) so the marks weigh the same to the eye:
+ * both are sized so their ink, the red and the black that is drawn, covers the same area. UPF's
+ * is a square outline with three lines of text beside it, which leaves much of its box empty, so
+ * it is taller; the Huawei lockup is a single dense line.
  */
 export const AFFILIATIONS = [
   {
@@ -33,7 +34,7 @@ export const AFFILIATIONS = [
       src: "/logos/upf.svg",
       width: 10236,
       height: 3544,
-      shownHeight: 40,
+      shownHeight: 37,
     },
   },
   {
@@ -43,7 +44,7 @@ export const AFFILIATIONS = [
       src: "/logos/huawei.svg",
       width: 6623,
       height: 2050,
-      shownHeight: 25,
+      shownHeight: 28,
     },
   },
 ] as const;

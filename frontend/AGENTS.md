@@ -156,7 +156,7 @@ The institution logos are the one place the page uses color outside its media, a
 exception to the monochrome palette (`DESIGN.md`, **Institution logos**). `AFFILIATIONS` in
 `site.ts` holds each institution's `logo`: the file under `public/logos/`, its own `width` and
 `height`, and `shownHeight`, the height in pixels the hero draws it at. The two heights differ
-(40 and 25) so the marks weigh the same, so a new or replaced mark is sized by eye next to the
+(37 and 28) so the marks weigh the same, so a new or replaced mark is sized by eye next to the
 other. The hero draws them as plain `img` elements named after the institution, in a row under the
 affiliations list, hidden in forced colors. They are not links and do not take the keyboard.
 Keep the files' own colors, and trim a new one to its mark's bounds (the viewBox is the mark's
