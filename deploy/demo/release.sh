@@ -2,6 +2,10 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 
+# The caller may hang up during a release. A write to a closed pipe must not stop the
+# rollback: ignore SIGPIPE, and let `say` send all later output to /dev/null once a write fails.
+trap '' PIPE
+
 export LC_ALL=C
 image=${1-${SSH_ORIGINAL_COMMAND:-}}
 deadline=${RELEASE_DEADLINE:-180}
@@ -14,19 +18,26 @@ repository="([a-z0-9]+([.-][a-z0-9]+)*(:[0-9]+)?/)?$component(/$component)*"
 reference="^${repository}(:$tag)?(@sha256:[a-f0-9]{64})?$"
 local_tag="^$component:$tag$"
 
+say() {
+    printf '%s\n' "$*" >&2 || exec >/dev/null 2>&1
+}
+
 bad_input() {
-    printf '%s\n' "$*" >&2
+    say "$*"
     exit 2
 }
 
 if (( $# > 1 )) || [[ $image != - && ! $image =~ $reference ]]; then
     bad_input "Pass a registry image reference, or '-' to load an archive from stdin."
 fi
+if [[ $image == - && $# -eq 0 ]]; then
+    bad_input "An archive is loaded by hand only: pass '-' as an argument. A forced command takes a registry reference."
+fi
 [[ $deadline =~ ^[1-9][0-9]{0,5}$ ]] || bad_input "RELEASE_DEADLINE must be positive seconds."
 
 exec 9<.
 if ! flock -w 300 9; then
-    printf 'Another release holds the lock.\n' >&2
+    say 'Another release holds the lock.'
     exit 3
 fi
 
@@ -79,29 +90,31 @@ wait_for_demo() {
 
 phase=loading
 finish() {
+    set +e
     trap - EXIT
     trap '' HUP INT TERM
     if [[ $phase == loading ]]; then
         # Loading an archive can update a tag before rejecting the archive.
         if ! restore_tag "$current" "$current_before" ||
             ! restore_tag "$previous" "$previous_before"; then
-            printf 'Could not restore the local release tags.\n' >&2
+            say 'Could not restore the local release tags.'
             exit 4
         fi
         exit 2
     fi
 
-    printf 'Release failed. Last demo log lines:\n' >&2
+    say 'Release failed. Last demo log lines:'
     docker compose logs --tail 50 demo >&2 || true
     if [[ -z $running_image ]]; then
         docker compose stop demo >&2 || true
-        printf 'There is no previous demo image to restore.\n' >&2
+        say 'There is no previous demo image to restore.'
     elif docker image tag "$running_image" "$current" &&
         docker compose up -d --no-deps --pull never demo && wait_for_demo; then
-        printf 'Previous image restored and answering /api/libraries.\n' >&2
+        restore_tag "$previous" "$previous_before"
+        say 'Previous image restored and answering /api/libraries.'
         exit 1
     else
-        printf 'Rollback failed to restore /api/libraries.\n' >&2
+        say 'Rollback failed to restore /api/libraries.'
     fi
     exit 4
 }
@@ -112,7 +125,7 @@ if [[ $image == - ]]; then
     if ! loaded=$(docker load); then
         bad_input "Could not load an image archive from stdin."
     fi
-    printf '%s\n' "$loaded"
+    printf '%s\n' "$loaded" || true
     loaded_ref=$(sed -n 's/^Loaded image: //p' <<< "$loaded")
     if [[ -z $loaded_ref || $loaded_ref == *$'\n'* || $loaded == *'Loaded image ID:'* ]]; then
         bad_input "The archive must contain exactly one tagged image."
@@ -124,7 +137,7 @@ else
 fi
 
 # Keep the prior image by ID, even when the archive reused the current tag.
-if [[ -n $running_image ]]; then
+if [[ -n $running_image && $running_image != "$candidate" ]]; then
     docker image tag "$running_image" "$previous"
 fi
 phase=swapping
@@ -140,16 +153,16 @@ case "$pulled_tag" in
         ;;
 esac
 if [[ $image != - && $pulled_tag != "$current" && $pulled_tag != "$previous" ]]; then
-    docker image rm "$image" >/dev/null || printf 'Could not remove the pulled reference %s.\n' "$image" >&2
+    docker image rm "$image" >/dev/null || say "Could not remove the pulled reference $image."
 fi
 
 docker compose up -d --no-deps --pull never demo
 if ! wait_for_demo; then
-    printf 'The demo did not answer /api/libraries within %s seconds.\n' "$deadline" >&2
+    say "The demo did not answer /api/libraries within $deadline seconds."
     exit 1
 fi
 docker compose up -d --no-deps caddy
 
 trap - EXIT HUP INT TERM
-docker image prune -f || printf 'Could not prune dangling images.\n' >&2
-printf 'Released %s as %s.\n' "$candidate" "$current"
+docker image prune -f || say 'Could not prune dangling images.'
+printf 'Released %s as %s.\n' "$candidate" "$current" || true
