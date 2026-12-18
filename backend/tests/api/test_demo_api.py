@@ -730,6 +730,7 @@ def test_the_first_accept_header_decides_as_it_does_for_the_api(demo, monkeypatc
         b"text/plain",
         None,
         b"application/json/extra",
+        b"application/a/b+json",
         b"application/x-www-form-urlencoded",
     ],
 )
@@ -759,6 +760,36 @@ def test_a_body_the_api_reads_as_bytes_is_answered_at_once_and_kept_so(
         await plain.finished()
 
         api.finish[1].set()
+        await running.finished()
+
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize(
+    "media",
+    [b"Application/JSON; charset=utf-8", b"application/merge-patch+json"],
+)
+def test_a_body_the_api_reads_as_json_waits_in_the_line(demo, monkeypatch, media):
+    async def check():
+        api = _Upstream()
+        monkeypatch.setattr(demo, "_api", api)
+        running = _post(demo, 1)
+        await _until(api.started[1].is_set)
+        waiting = _Call(
+            demo.app,
+            "POST",
+            "/sequences",
+            headers=[(b"content-type", media), *_NDJSON],
+            body=_body(2),
+        )
+        await _until(lambda: waiting.lines)
+        assert waiting.lines == [{"queued": {"ahead": 0}}]
+        assert api.seen == [1]
+
+        api.finish[1].set()
+        await _until(api.started[2].is_set)
+        api.finish[2].set()
+        await waiting.finished()
         await running.finished()
 
     asyncio.run(check())

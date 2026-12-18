@@ -237,8 +237,11 @@ def _header(scope: Scope, name: bytes) -> str:
 
 def _is_json(scope: Scope) -> bool:
     media = _header(scope, b"content-type").split(";")[0].strip().lower()
-    return media == "application/json" or (
-        media.startswith("application/") and media.endswith("+json")
+    # FastAPI reads the type with email.message, which takes any other number of
+    # slashes for text/plain.
+    return media.count("/") == 1 and (
+        media == "application/json"
+        or (media.startswith("application/") and media.endswith("+json"))
     )
 
 
