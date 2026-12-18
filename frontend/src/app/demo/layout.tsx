@@ -5,7 +5,7 @@ const DESCRIPTION =
   "Generate a synthetic sequence from an asset library and compare its streams.";
 
 export const metadata: Metadata = {
-  title: "LayerWise demo",
+  title: "LayerWise",
   description: DESCRIPTION,
   alternates: { canonical: "/demo" },
   ...share("LayerWise demo", "/demo", DESCRIPTION),

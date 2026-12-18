@@ -748,9 +748,7 @@ test("opens the demo from the first screen and comes back", async ({
 test("names each tab, with its own canonical address", async ({ page }) => {
   for (const path of ["/", "/demo"]) {
     await page.goto(path);
-    await expect(page).toHaveTitle(
-      path === "/" ? "LayerWise" : "LayerWise demo",
-    );
+    await expect(page).toHaveTitle("LayerWise");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       path === "/" ? /:\d+\/?$/ : /\/demo$/,

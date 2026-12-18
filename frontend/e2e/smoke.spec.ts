@@ -329,7 +329,7 @@ test("titles the demo, and shows its own 404 with the way back", async ({
   page,
 }) => {
   await page.goto("/demo");
-  await expect(page).toHaveTitle("LayerWise demo");
+  await expect(page).toHaveTitle("LayerWise");
   const response = await page.goto("/nope");
   expect(response!.status()).toBe(404);
   await expect(
