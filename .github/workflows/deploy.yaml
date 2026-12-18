@@ -1,0 +1,177 @@
+name: Deploy
+
+# Runs after CI has passed on a push to main, never on a pull request. The first job builds the
+# demo image on a GitHub-hosted runner and pushes it to the container registry. The second
+# releases it on the server by SSH, with a key that can run one script there
+# (deploy/demo/ci-deploy.sh). The environment "production" is limited to main in the repository
+# settings and holds the key. See docs/how-to/set-up-the-server.md, "Automatic deploy".
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches:
+    - main
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/viacheslavdanilov/layerwise-demo
+  # PLACEHOLDERS until the server and the domain exist. Replace all three together, in a pull
+  # request: the target and the host key from the server (the runbook says how to read the host
+  # key and check it), the site address with the public https address, or http://<the server's
+  # IP address> before a domain exists. While all three are placeholders the images are still
+  # built and pushed and nothing is released; with only some replaced the run fails.
+  DEPLOY_TARGET: deploy@203.0.113.10
+  DEPLOY_KNOWN_HOSTS: 203.0.113.10 ssh-ed25519 PLACEHOLDER-replace-with-the-servers-host-key
+  SITE_URL: https://layerwise.example.org
+
+jobs:
+  image:
+    name: "Image: Build and Push"
+    # The head repository check keeps a pull request from a fork whose branch is named main from
+    # reaching a job that can write packages.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      armed: ${{ steps.placeholders.outputs.armed }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+    - name: Check the placeholders
+      id: placeholders
+      run: |
+        state() {
+          case "$1" in
+            *203.0.113.* | *example.org* | *PLACEHOLDER*) echo placeholder ;;
+            *) echo set ;;
+          esac
+        }
+        states="$(state "$DEPLOY_TARGET") $(state "$DEPLOY_KNOWN_HOSTS") $(state "$SITE_URL")"
+        case "$states" in
+          "placeholder placeholder placeholder")
+            echo "armed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::DEPLOY_TARGET, DEPLOY_KNOWN_HOSTS and SITE_URL are placeholders: the image is pushed, nothing is released."
+            ;;
+          "set set set")
+            echo "armed=true" >> "$GITHUB_OUTPUT"
+            ;;
+          *)
+            echo "::error::Replace DEPLOY_TARGET, DEPLOY_KNOWN_HOSTS and SITE_URL together (now: $states)."
+            exit 1
+            ;;
+        esac
+
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ env.SHA }}
+
+    - name: Assemble the build context
+      run: python3 scripts/assemble_demo.py --out "$RUNNER_TEMP/demo"
+
+      # The image is named by what goes into it, so a push that changes nothing the image holds
+      # (a page of docs, a test) finds its image already built and the server keeps running it.
+      # A rebuilt image never has the same digest, and a new digest restarts the site and clears
+      # its cache of generated sequences.
+    - name: Name the image by its content
+      id: content
+      run: |
+        cd "$RUNNER_TEMP/demo"
+        hash="$({
+          find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+          printf 'site %s\n' "$SITE_URL"
+        } | sha256sum | cut -c1-24)"
+        echo "tag=ctx-$hash" >> "$GITHUB_OUTPUT"
+
+    - name: Log in to the registry
+      env:
+        TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+    - name: Build and push the image
+      env:
+        TAG: ${{ steps.content.outputs.tag }}
+      run: |
+        if docker buildx imagetools inspect "$IMAGE:$TAG" > /dev/null 2>&1; then
+          echo "$IMAGE:$TAG exists: tagging it with the commit, not building"
+          # A copy of the manifest, not a new index around it, so the commit's tag keeps the digest.
+          docker buildx imagetools create --prefer-index=false --tag "$IMAGE:$SHA" "$IMAGE:$TAG"
+        else
+          docker buildx create --name demo --driver docker-container --use
+          docker buildx build "$RUNNER_TEMP/demo" \
+            --platform linux/amd64 --provenance=false --sbom=false \
+            --build-arg "NEXT_PUBLIC_SITE_URL=$SITE_URL" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            --cache-from "type=registry,ref=$IMAGE:buildcache" \
+            --cache-to "type=registry,ref=$IMAGE:buildcache,mode=max" \
+            --tag "$IMAGE:$TAG" --tag "$IMAGE:$SHA" --push
+        fi
+        # What the server will pull, by digest. A tag that does not resolve fails here, not there.
+        digest="$(docker buildx imagetools inspect "$IMAGE:$SHA" --format '{{json .Manifest}}' | jq -er .digest)"
+        docker buildx imagetools inspect "$IMAGE@$digest" > /dev/null
+        echo "Pushed $IMAGE@$digest for $SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: "Deploy"
+    needs: image
+    if: needs.image.outputs.armed == 'true'
+    # One deploy at a time, and never cancel one that is running: release.sh swaps the demo. The
+    # group is on the job, not the workflow, so the image job of a later run is never held up.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    # Up to five minutes for the lock, the pull of the 2 GB image, and the health wait twice when a
+    # release rolls back.
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      # The newest commit of main that has an image, not the commit of this run: a run that was
+      # replaced while it waited, a run whose commit is no longer the newest, and a re-run of an old
+      # run all release the same newest image, so the site never goes back to an older one. Only
+      # a commit whose CI passed has an image.
+    - name: Find the newest image of main
+      id: newest
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        for sha in $(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&per_page=30" --jq '.[].sha'); do
+          if digest="$(docker buildx imagetools inspect "$IMAGE:$sha" --format '{{json .Manifest}}' 2> /dev/null | jq -er .digest)"; then
+            echo "image=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+            echo "Releasing $IMAGE@$digest, built from $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+        done
+        echo "::error::None of the last 30 commits of main has an image."
+        exit 1
+
+      # The key can run one command on the server, deploy/demo/ci-deploy.sh, and ssh gets no
+      # input. The key folder is gone when the step ends. A release can print nothing for minutes,
+      # so keepalives stop a network in between from dropping a quiet connection.
+    - name: Release over SSH
+      env:
+        DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        IMAGE_REFERENCE: ${{ steps.newest.outputs.image }}
+      run: |
+        umask 077
+        key_dir="$(mktemp -d "$RUNNER_TEMP/deploy-key.XXXXXX")"
+        trap 'rm -rf "$key_dir"' EXIT
+        printf '%s\n' "$DEPLOY_SSH_KEY" > "$key_dir/deploy_key"
+        printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$key_dir/known_hosts"
+        ssh -F /dev/null -i "$key_dir/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile="$key_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+          -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+          "$DEPLOY_TARGET" "$IMAGE_REFERENCE" < /dev/null
