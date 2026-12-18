@@ -319,6 +319,10 @@ curl -N -X POST http://localhost:8000/sequences \
   NDJSON. An `Accept` that rules NDJSON out with `q=0` gets JSON.
 - **A client that goes away does not stop the generation.** The sequence is cached for the
   next ask.
+- **Behind the demo container, a request may wait for a free slot first.** While it waits it
+  gets `{"queued": {"ahead": N}}`, with N the requests ahead of it, whenever its place changes
+  and at least every 10 s. A full line answers 429. [Several generations at
+  once](../how-to/deploy-the-demo.md#several-generations-at-once) has the setting.
 
 The demo asks for NDJSON and fills one bar for the whole generation.
 
