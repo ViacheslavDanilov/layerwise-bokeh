@@ -44,11 +44,20 @@ class _Call:
     """A request in flight, and everything its client has been sent so far."""
 
     def __init__(
-        self, app, method, path, *, headers=(), body=b"{}", stall=None, root="/api"
+        self,
+        app,
+        method,
+        path,
+        *,
+        headers=(),
+        body=b"{}",
+        stall=None,
+        root="/api",
+        json_type=True,
     ):
         self.messages = []
         self.hang_up = asyncio.Event()
-        if not any(name == b"content-type" for name, _ in headers):
+        if json_type and not any(name == b"content-type" for name, _ in headers):
             headers = [(b"content-type", b"application/json"), *headers]
         self.task = asyncio.create_task(
             self._run(app, method, path, list(headers), body, stall, root)
@@ -144,6 +153,7 @@ class _Upstream:
         self.folders = folders
         self.seen = []
         self.paths = []
+        self.types = []
 
     async def __call__(self, scope, receive, send):
         message = await receive()
@@ -151,6 +161,7 @@ class _Upstream:
         seed = params["seed"]
         self.seen.append(seed)
         self.paths.append(scope["path"])
+        self.types.append(dict(scope["headers"]).get(b"content-type"))
         if params.get("size") == 0 or params.get("library") == "nope":
             await JSONResponse({"detail": "refused"}, status_code=422)(
                 scope, receive, send
@@ -692,21 +703,39 @@ def test_the_first_accept_header_decides_as_it_does_for_the_api(demo, monkeypatc
     asyncio.run(check())
 
 
-def test_a_body_the_api_reads_as_bytes_is_answered_at_once(demo, monkeypatch):
+@pytest.mark.parametrize(
+    "content_type",
+    [
+        b"text/plain",
+        None,
+        b"application/json/extra",
+        b"application/x-www-form-urlencoded",
+    ],
+)
+def test_a_body_the_api_reads_as_bytes_is_answered_at_once_and_kept_so(
+    demo, monkeypatch, content_type
+):
     async def check():
         api = _Upstream()
         monkeypatch.setattr(demo, "_api", api)
         running = _post(demo, 1)
         await _until(api.started[1].is_set)
+        headers = [*_NDJSON]
+        if content_type is not None:
+            headers.insert(0, (b"content-type", content_type))
         plain = _Call(
             demo.app,
             "POST",
             "/sequences",
-            headers=[(b"content-type", b"text/plain"), *_NDJSON],
-            body=b'{"seed": 2, "size": 0}',
+            headers=headers,
+            body=_body(2),
+            json_type=False,
         )
+        await _until(lambda: 2 in api.seen)
+        # Forced to a type the API cannot read as JSON, so it cannot render ungated.
+        assert api.types[-1] == b"application/octet-stream"
+        api.finish[2].set()
         await plain.finished()
-        assert plain.status == 422
 
         api.finish[1].set()
         await running.finished()

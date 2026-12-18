@@ -254,11 +254,16 @@ async def _generate(scope: Scope, receive: Receive, send: Send) -> None:
     async def replayed() -> Message:
         return pending.popleft() if pending else await receive()
 
+    if not _is_json(scope):
+        # Not a generation, and made sure of: whatever the API makes of the header, it
+        # reads this body as bytes and refuses it, so it cannot render without a slot.
+        headers = [(k, v) for k, v in scope["headers"] if k != b"content-type"]
+        headers.append((b"content-type", b"application/octet-stream"))
+        await _api({**scope, "headers": headers}, replayed, send)
+        return
     try:
         # The way the API reads it, not only as UTF-8, so what it accepts is never
         # something this call took for invalid and let past the line.
-        if not _is_json(scope):
-            raise ValueError("The API reads this body as bytes, not as JSON.")
         params = SequenceParams.model_validate(json.loads(request[1]))
         if params.size > _MAX_SIZE:
             await JSONResponse(
