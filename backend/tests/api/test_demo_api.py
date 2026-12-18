@@ -669,17 +669,31 @@ def test_what_a_dead_process_left_is_swept_at_the_start(tmp_path, monkeypatch):
     assert [path.name for path in root.iterdir()] == ["0123456789abcdef"]
 
 
-def test_a_size_the_demo_does_not_render_is_refused_at_once(demo, monkeypatch):
+@pytest.mark.parametrize("size", [1025, 2048])
+def test_a_size_the_demo_does_not_render_is_refused_at_once(demo, monkeypatch, size):
     async def check():
         api = _Upstream()
         monkeypatch.setattr(demo, "_api", api)
         call = _Call(
-            demo.app, "POST", "/sequences", body=_body(1, size=2048, frames=16)
+            demo.app, "POST", "/sequences", body=_body(1, size=size, frames=16)
         )
         await call.finished()
         assert call.status == 422
         assert "1024" in call.lines[0]["detail"]
         assert api.seen == []
+
+    asyncio.run(check())
+
+
+def test_the_largest_size_the_page_offers_is_rendered(demo, monkeypatch):
+    async def check():
+        api = _Upstream()
+        monkeypatch.setattr(demo, "_api", api)
+        call = _post(demo, 1, size=1024)
+        await _until(api.started[1].is_set)
+        api.finish[1].set()
+        await call.finished()
+        assert call.lines == [{"sequence": {}}]
 
     asyncio.run(check())
 
