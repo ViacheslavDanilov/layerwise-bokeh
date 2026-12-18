@@ -163,7 +163,8 @@ async def _hang_up(receive: Receive) -> None:
 async def _wait_turn(
     ticket: _Ticket, receive: Receive, send: Send, *, announce: bool
 ) -> bool | None:
-    """Wait in the line. True: admitted and the response has begun. None: the client left.
+    """Wait in the line. True: admitted and the response has begun. False: admitted and
+    nothing sent yet. None: the client left.
 
     A client that takes NDJSON gets its response now and a line each time its place
     changes, and again every few seconds. Any other client hears nothing until its turn.
@@ -379,7 +380,8 @@ async def _generate(scope: Scope, receive: Receive, send: Send) -> None:
             messages.put_nowait(None)
 
     # Progress is bounded by the frame limit. Drain it independently of network
-    # writes so generation keeps its slot until the work and cache cleanup finish.
+    # writes so generation keeps its slot until the work finishes, even for a client
+    # that stalls or leaves.
     producer = asyncio.create_task(run_generation())
     try:
         while (message := await messages.get()) is not None:
