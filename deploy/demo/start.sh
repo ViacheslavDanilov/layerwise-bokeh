@@ -5,6 +5,10 @@ if [[ ! ${PORT:-7860} =~ ^[0-9]{1,5}$ ]] || (( 10#${PORT:-7860} < 1024 || 10#${P
     echo "PORT must be between 1024 and 65535." >&2
     exit 1
 fi
+if [[ ! ${LAYERWISE_DEMO_CONCURRENCY-1} =~ ^[1-9][0-9]{0,2}$ ]]; then
+    echo "LAYERWISE_DEMO_CONCURRENCY must be a whole number from 1 to 999." >&2
+    exit 1
+fi
 sed "s/__PORT__/$((10#${PORT:-7860}))/" /app/nginx.conf > /tmp/layerwise-nginx.conf
 
 pids=()
