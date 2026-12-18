@@ -6,7 +6,9 @@ one background and seven foregrounds per estimator.
 
 See [Deploy the demo as a container](../../docs/how-to/deploy-the-demo.md) to build and run it.
 `compose.yaml` and `Caddyfile` here run it behind TLS on one server, and `nginx.conf` limits how
-often one address may start a generation.
+often one address may start a generation. `demo_api.py` admits up to `LAYERWISE_DEMO_CONCURRENCY`
+generations at once and holds the others in a first-in-first-out line, which tells each visitor
+how many are ahead.
 
 [Set up the server](../../docs/how-to/set-up-the-server.md) uses the rest. `bootstrap.sh` turns
 a fresh Ubuntu 24.04 server into a Docker host. `release.sh` loads an image, starts it and

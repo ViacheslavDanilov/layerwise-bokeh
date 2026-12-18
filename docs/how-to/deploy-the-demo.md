@@ -91,20 +91,42 @@ On an x86-64 workstation with 24 threads, the same container limit of two CPUs a
 ## 3. Check playback and concurrent requests
 
 Open `http://127.0.0.1:17860/demo`, click **Generate sequence**, and watch the progress bar.
-While generation is active, send a second request. It should return HTTP 429.
+By default the demo runs one generation at a time. While one is active, send a second request that
+accepts NDJSON. It waits in a line instead of being refused, and the first line it gets is
+`{"queued": {"ahead": 0}}`. A request that does not accept NDJSON waits without any answer.
+`curl` stops after 8 seconds here and reports a timeout, which is expected.
 
 ```bash
-curl -sS -w '\nHTTP %{http_code}\n' -H 'Content-Type: application/json' \
+curl -sS -N --max-time 8 -H 'Content-Type: application/json' -H 'Accept: application/x-ndjson' \
   -d "{\"library\":\"$library\",\"seed\":301,\"size\":512,\"frames\":80}" "$url/api/sequences"
 ```
 
 When the first generation finishes, play the Bokeh pane and add Occlusion from the
-stream picker. The demo keeps the six most recent sequence directories. Stop the
-container when you finish.
+stream picker. Stop the container when you finish.
 
 ```bash
 docker stop "$container"
 ```
+
+### Several generations at once
+
+`LAYERWISE_DEMO_CONCURRENCY` sets how many generations run at once, one core each, and defaults
+to 1. To try it, add `-e LAYERWISE_DEMO_CONCURRENCY=3` to the `docker run` in step 2.
+
+A visitor who arrives when every slot is taken waits in a first-in-first-out line, and the page
+says how many are ahead. The line holds twice as many visitors as there are slots, and the next
+one is refused with HTTP 429. Someone who closes the page while waiting leaves the line, and a
+generation that has started always finishes and stays cached.
+
+The demo renders up to 1024 px and answers a larger size with HTTP 422. The container keeps the
+six most recent sequences, or twice the slot count when that is more. `OMP_NUM_THREADS`,
+`MKL_NUM_THREADS` and `OPENBLAS_NUM_THREADS` are 1 in the image, so each render stays on its
+own core.
+
+On the lab machine (x86-64, seven cores, 20 GB, thread counts of 1), one render at 512 px took
+48 s and peaked at 0.5 GiB. Seven at once took 99 s, five took 69 s, and the container peaked
+at 1.7 GiB. One render at 1024 px peaked at 1.1 GiB, and seven at once took 293 s and peaked at
+4.7 GiB. Two threads per render were only 10 to 12 percent faster for a single visitor.
 
 ## Run it on the server
 

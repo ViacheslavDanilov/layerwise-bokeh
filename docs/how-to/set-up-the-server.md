@@ -131,12 +131,17 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 |---|---|---|
 | `SITE_ADDRESS` | your domain | Yours to set. Empty means plain HTTP, which a rehearsal wants. |
 | `LAYERWISE_DEMO_IMAGE` | `layerwise-demo:current` | Leave it. `release.sh` moves this tag. |
-| `LAYERWISE_DEMO_CPUS` | `4` | An assumption, not measured on this server. |
-| `LAYERWISE_DEMO_MEMORY` | `10g` | An assumption, not measured on this server. |
+| `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. Not measured on this server. |
+| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. The demo itself peaked at 3.7 GiB with five generations at 1024 px. |
+| `LAYERWISE_DEMO_CONCURRENCY` | `5` | How many generations run at once. A lab figure, not measured on this server. Others wait in a line. |
 | `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Change them only for a rehearsal, to move Caddy off these ports. |
 
-The CPU and memory limits are a starting guess for 8 vCPU and 24 GB, while the API runs one generation at a time. Measure on the real server before you raise them. Once the site runs, a change to `.env` takes effect when you run `docker compose up -d` in the folder. Compose then recreates `demo` with the new values.
+The limits and the number of generations at once come from a lab measurement on x86-64 with seven cores, not from this server, whose cores may be slower. Five and seven generations finished the same number of visitors a second at 512 px, and five kept the slowest visitor under 70 s against 99 s, so five is the starting value.
+
+Measure on the real server before you rely on these numbers. Start a few generations at once and watch `docker stats`. Lower `LAYERWISE_DEMO_CONCURRENCY` if a visitor waits longer than a minute at 512 px.
+
+Once the site runs, a change to `.env` takes effect when you run `docker compose up -d` in the folder. Compose then recreates `demo` with the new values.
 
 ## 7. Upload the library
 
@@ -187,7 +192,7 @@ done
 curl -fsS "$url/api/libraries" | jq -e 'select(length == 4) | map(.name)'
 ```
 
-Then check the limit on generations. In front of the API, nginx lets one address start three generations in a row and then one every twenty seconds. The API itself runs one generation at a time, so a stranger cannot hold the CPU. A refused start answers HTTP 429 with a short message that the page shows. Page, video and progress requests are not limited. Six starts in a few seconds from one address answer 200, 200, 200 and then 429 for the rest.
+Then check the limit on generations. In front of the API, nginx lets one address start three generations in a row and then one every twenty seconds. The API itself runs `LAYERWISE_DEMO_CONCURRENCY` generations at once and holds the rest in a line, so a stranger cannot hold the CPU. A refused start, from nginx or from a full line, answers HTTP 429 with a short message that the page shows. Page, video and progress requests are not limited. Six starts in a few seconds from one address answer 200, 200, 200 and then 429 for the rest.
 
 ```bash
 library=$(curl -fsS "$url/api/libraries" | jq -r '.[] | select(.name == "da2-large") | .id')

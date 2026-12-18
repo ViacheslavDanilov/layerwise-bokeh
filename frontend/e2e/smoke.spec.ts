@@ -329,7 +329,7 @@ test("titles the demo, and shows its own 404 with the way back", async ({
   page,
 }) => {
   await page.goto("/demo");
-  await expect(page).toHaveTitle("LayerWise demo");
+  await expect(page).toHaveTitle("LayerWise");
   const response = await page.goto("/nope");
   expect(response!.status()).toBe(404);
   await expect(
@@ -574,6 +574,124 @@ test("shows the steps of a generation, then what is on screen", async ({
 
   await generate.click();
   await expect(page.getByText("cached", { exact: true })).toBeVisible();
+});
+
+/**
+ * Make a generation wait in the line the way a busy demo does: the answer starts at once
+ * and says only where the request stands, until the test sends `window.line.admit()`, which
+ * sends the steps and the sequence. The sequence is the real API's for the parameters as
+ * they are, so the page gets real videos.
+ */
+async function stageQueue(page: Page) {
+  await page.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    const encoder = new TextEncoder();
+    const w = window as unknown as {
+      line: { queue(ahead: number): void; admit(): Promise<void> };
+    };
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (init?.method !== "POST" || !url.endsWith("/sequences"))
+        return real(input, init);
+      let stream!: ReadableStreamDefaultController<Uint8Array>;
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          stream = controller;
+        },
+      });
+      const send = (event: object) =>
+        stream.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+      const built = real(input, init).then(async (response) => {
+        const lines = (await response.text())
+          .split("\n")
+          .filter((l) => l.trim());
+        return JSON.parse(lines.at(-1)!).sequence;
+      });
+      w.line = {
+        queue: (ahead) => send({ queued: { ahead } }),
+        admit: async () => {
+          const sequence = await built;
+          send({ steps: [{ step: "frames", total: 4 }] });
+          send({ step: "frames", done: 4, total: 4 });
+          send({ sequence: { ...sequence, cached: false } });
+          stream.close();
+        },
+      };
+      return new Response(body, {
+        headers: { "content-type": "application/x-ndjson" },
+      });
+    };
+  });
+}
+
+/**
+ * A visitor who arrives at a busy demo is told their place in the line, in the empty card
+ * and, with a sequence on screen, in the line above the panes, which holds still. The place
+ * is not progress: the bar and the steps come only once the generation starts, and the
+ * place goes with them.
+ */
+test("shows the place in the line while a generation waits", async ({
+  page,
+}) => {
+  await stageQueue(page);
+  await openPage(page);
+  const generate = page.getByRole("button", { name: "Generate sequence" });
+  const progress = page.getByRole("status", { name: "Generation progress" });
+  const queue = (ahead: number) =>
+    page.evaluate(
+      (n) =>
+        (
+          window as unknown as { line: { queue(ahead: number): void } }
+        ).line.queue(n),
+      ahead,
+    );
+  const admit = () =>
+    page.evaluate(() =>
+      (window as unknown as { line: { admit(): Promise<void> } }).line.admit(),
+    );
+
+  await generate.click();
+  await queue(2);
+  await expect(
+    page.getByText("Waiting for a free slot, 2 ahead."),
+  ).toBeVisible();
+  await expect(page.getByText("Generating the sequence.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Generating" })).toBeDisabled();
+  await expect(progress).toHaveCount(0);
+
+  await queue(1);
+  await expect(
+    page.getByText("Waiting for a free slot, 1 ahead."),
+  ).toBeVisible();
+  await queue(0);
+  await expect(page.getByText("You are next.")).toBeVisible();
+  await expect(page.getByText("Waiting for a free slot")).toHaveCount(0);
+
+  await admit();
+  await expect(progress).toBeVisible();
+  await expect(page.getByText("You are next.")).toHaveCount(0);
+  const videos = page.locator("video");
+  await expect(videos).toHaveCount(5, { timeout: 60_000 });
+  await expect(generate).toBeEnabled();
+
+  // With the sequence on screen the place shows above the panes, which stay where they are.
+  const top = () =>
+    videos.first().evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const before = await top();
+  await generate.click();
+  await queue(3);
+  await expect(
+    page.getByText("Waiting for a free slot, 3 ahead."),
+  ).toBeVisible();
+  expect(await top()).toBe(before);
+  await queue(0);
+  await expect(page.getByText("You are next.")).toBeVisible();
+  expect(await top()).toBe(before);
+  await admit();
+  await expect(page.getByText("You are next.")).toHaveCount(0);
+  await expect(progress).toBeHidden({ timeout: 60_000 });
+  await expect(generate).toBeEnabled();
+  await expect(videos).toHaveCount(5);
 });
 
 /**

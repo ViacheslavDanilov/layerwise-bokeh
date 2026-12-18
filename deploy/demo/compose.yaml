@@ -13,6 +13,8 @@ services:
     - "7860"
     cpus: ${LAYERWISE_DEMO_CPUS:?Set LAYERWISE_DEMO_CPUS in .env}
     mem_limit: ${LAYERWISE_DEMO_MEMORY:?Set LAYERWISE_DEMO_MEMORY in .env}
+    environment:
+      LAYERWISE_DEMO_CONCURRENCY: ${LAYERWISE_DEMO_CONCURRENCY-1}
     volumes:
     - type: bind
       source: ${LAYERWISE_DEMO_LIBRARY:?Set LAYERWISE_DEMO_LIBRARY in .env}
