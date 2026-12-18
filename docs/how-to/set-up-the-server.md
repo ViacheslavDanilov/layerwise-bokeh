@@ -111,7 +111,7 @@ If step 4 said a reboot is required, run `reboot` in the root session now, wait 
 
 ## 6. Put the files on the server
 
-`/opt/layerwise-demo` holds everything the site needs: `compose.yaml`, `Caddyfile`, `release.sh`, `ci-deploy.sh`, `.env` and, after step 7, the `library` folder. Upload the first four, with `.env` copied from the example. `ci-deploy.sh` is only for [automatic deploys](#automatic-deploy). `bootstrap.sh` installed `rsync` on the server for this and for step 7.
+`/opt/layerwise-demo` holds everything the site needs: `compose.yaml`, `Caddyfile`, `release.sh`, `ci-deploy.sh`, `.env` and, after step 7, the `library` folder. Upload the first five, with `.env` copied from the example. `ci-deploy.sh` is only for [automatic deploys](#automatic-deploy). `bootstrap.sh` installed `rsync` on the server for this and for step 7.
 
 ```bash
 rsync -a deploy/demo/compose.yaml deploy/demo/Caddyfile deploy/demo/release.sh deploy/demo/ci-deploy.sh "$server:/opt/layerwise-demo/"
@@ -263,7 +263,7 @@ After a green `main`, GitHub builds the image, pushes it to `ghcr.io/viacheslavd
 
 Two things are already set in the repository settings: the environment `production`, which only `main` may use, and its secret `DEPLOY_SSH_KEY`, the private half of a key made for this and for nothing else. Do not use your own key here. A key that opens a shell is a full login for whoever holds the secret. This key can run one script, and that script accepts one thing: an image of this repository, by digest. Even a leaked key cannot open a shell, forward a port or release another image.
 
-Until the server exists, the workflow still builds and pushes the image. Its release job is skipped, because `DEPLOY_TARGET`, `DEPLOY_KNOWN_HOSTS` and `SITE_URL` at the top of the workflow are placeholders. When the server runs, do this once, from your computer, with `server` set as in step 6:
+Until the server exists, the workflow still builds and pushes the image. Its release job is skipped, because `DEPLOY_TARGET`, `DEPLOY_KNOWN_HOSTS` and `SITE_URL` at the top of the workflow are placeholders. When the server runs, do this once, from your computer, with the variables of [Before you start](#before-you-start):
 
 1. Upload `ci-deploy.sh` with the `rsync` of step 6, if the server was set up before it existed.
 

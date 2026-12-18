@@ -133,6 +133,6 @@ at 1.7 GiB. One render at 1024 px peaked at 1.1 GiB, and seven at once took 293 
 [Set up the server](set-up-the-server.md) takes a fresh Ubuntu server to the running site. It
 uploads the library folder that you assembled in step 1, ships this image with one command
 that restores the previous image if the new one does not answer, and checks the site and its
-limit on generations. Once the server runs, its
-[automatic deploy](set-up-the-server.md#automatic-deploy) builds this image in GitHub Actions
-after every green `main` and releases it, so the commands of step 1 are for testing by hand.
+limit on generations. Once its [automatic deploy](set-up-the-server.md#automatic-deploy) is
+set up, GitHub Actions builds this image after every green `main` and releases it, so the image
+build of step 1 is for testing by hand. The server still needs the library folder of step 1.
