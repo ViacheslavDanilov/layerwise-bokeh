@@ -173,7 +173,7 @@ The `-` tells `release.sh` to read an image archive from standard input. The ima
 
 It never asks a question, so a script can run it. The last line of a good release reads `Released sha256:... as layerwise-demo:current.` and the exit code is 0. Instead of `-`, `release.sh` also accepts an image reference and pulls it from a registry. An archive is loaded by hand only: a forced SSH command that carries `-` is refused with exit code 2, so a key limited to `release.sh` can name a registry image and nothing else.
 
-If your connection drops during a release, the script carries on. When the new image does not answer, it still puts the previous one back.
+If your connection drops while the archive uploads or the image pulls, the release stops with nothing changed (exit code 2). Once the swap has begun, the release finishes without you: the new image stays when it answers, and the previous one comes back when it does not. The output of that stage appears when the script ends, not line by line.
 
 ## 9. Check the site
 
