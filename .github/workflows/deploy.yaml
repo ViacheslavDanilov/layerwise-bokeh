@@ -102,7 +102,8 @@ jobs:
       run: |
         if docker buildx imagetools inspect "$IMAGE:$TAG" > /dev/null 2>&1; then
           echo "$IMAGE:$TAG exists: tagging it with the commit, not building"
-          docker buildx imagetools create --tag "$IMAGE:$SHA" "$IMAGE:$TAG"
+          # A copy of the manifest, not a new index around it, so the commit's tag keeps the digest.
+          docker buildx imagetools create --prefer-index=false --tag "$IMAGE:$SHA" "$IMAGE:$TAG"
         else
           docker buildx create --name demo --driver docker-container --use
           docker buildx build "$RUNNER_TEMP/demo" \
