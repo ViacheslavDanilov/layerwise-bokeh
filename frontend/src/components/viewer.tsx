@@ -399,6 +399,7 @@ export function Viewer({
   generating,
   unavailable,
   steps,
+  ahead,
   startedAt,
   finishedAt,
 }: {
@@ -410,6 +411,9 @@ export function Viewer({
   unavailable: boolean;
   /** The steps of the generation under way, each at its latest count, and when it began. */
   steps: GenerationStep[];
+  /** How many visitors are ahead while the demo has no free slot, 0 for the next one to
+   *  start, and null when the generation is not waiting. */
+  ahead: number | null;
   startedAt: number;
   finishedAt: number | null;
 }) {
@@ -755,6 +759,12 @@ export function Viewer({
   }
 
   const showingProgress = steps.length > 0;
+  const waiting =
+    ahead === null
+      ? null
+      : ahead === 0
+        ? "You are next."
+        : `Waiting for a free slot, ${ahead} ahead.`;
 
   if (!sequence) {
     return (
@@ -771,9 +781,12 @@ export function Viewer({
             />
           </div>
         ) : (
-          <p className="text-muted-foreground max-w-xs text-center text-sm">
+          <p
+            aria-live="polite"
+            className="text-muted-foreground max-w-xs text-center text-sm"
+          >
             {generating
-              ? "Generating the sequence."
+              ? (waiting ?? "Generating the sequence.")
               : unavailable
                 ? "Nothing to show until the demo server answers."
                 : "No sequence yet. Set the parameters and generate one."}
@@ -933,12 +946,12 @@ export function Viewer({
       className="mx-auto flex w-full max-w-full flex-1 flex-col gap-5"
       style={layout.width === null ? undefined : { width: layout.width }}
     >
-      {/* What is on screen, and while the next one generates, how that is going, over it.
-          The caption keeps its place, hidden, so the progress takes exactly its height and
-          the panes below do not move. The library is the sequence's own, which the picker
-          may have left since. */}
+      {/* What is on screen, and while the next one generates, how that is going, over it,
+          or its place in the line while it waits. The caption keeps its place, hidden, so
+          the progress takes exactly its height and the panes below do not move. The library
+          is the sequence's own, which the picker may have left since. */}
       <div className="text-muted-foreground relative -mb-1 text-xs">
-        {showingProgress && (
+        {showingProgress ? (
           <div className="absolute inset-0 flex items-center">
             <GenerationProgress
               steps={steps}
@@ -946,14 +959,21 @@ export function Viewer({
               finishedAt={finishedAt}
             />
           </div>
-        )}
+        ) : null}
+        {/* Always there, so that a screen reader hears the place change. */}
+        <p
+          aria-live="polite"
+          className="pointer-events-none absolute inset-0 flex items-center"
+        >
+          {showingProgress ? null : waiting}
+        </p>
         <div
           ref={info}
           role="group"
           aria-label="Sequence on screen"
           className={cn(
             "flex flex-wrap items-center gap-x-4 gap-y-1",
-            showingProgress && "invisible",
+            (showingProgress || waiting !== null) && "invisible",
           )}
         >
           <span className="text-foreground">{library}</span>

@@ -186,14 +186,22 @@ const NDJSON = "application/x-ndjson";
  * The API streams one JSON object a line when asked for NDJSON: the steps it will take,
  * progress, then the sequence or an error. `onSteps` hears all the steps each time one
  * moves, each at its latest count, the ones still to come at zero.
+ *
+ * A busy demo answers at once and sends `queued` lines first, while the request waits for
+ * a free slot. `onQueue` hears how many visitors are ahead, 0 for the next one to start,
+ * and then `null` when the generation begins, which the first steps or progress line says.
+ * `signal` ends the request: a visitor who leaves the page does not keep a place in the line.
  */
 export async function createSequence(
   params: SequenceParams,
   onSteps?: (steps: GenerationStep[]) => void,
+  onQueue?: (ahead: number | null) => void,
+  signal?: AbortSignal,
 ): Promise<Sequence> {
   let response: Response;
   try {
     response = await fetch(`${BASE}/sequences`, {
+      signal,
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -202,25 +210,31 @@ export async function createSequence(
       body: JSON.stringify(params),
     });
   } catch (cause) {
+    if (cause instanceof DOMException && cause.name === "AbortError")
+      throw cause;
     unreachable(cause);
   }
   if (!response.ok) await readError(response);
-  return readGeneration(response.body!, onSteps);
+  return readGeneration(response.body!, onSteps, onQueue);
 }
 
 async function readGeneration(
   body: ReadableStream<Uint8Array>,
   onSteps?: (steps: GenerationStep[]) => void,
+  onQueue?: (ahead: number | null) => void,
 ): Promise<Sequence> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffered = "";
   let steps: GenerationStep[] = [];
+  let waiting = false;
   for (;;) {
     let chunk: ReadableStreamReadResult<Uint8Array>;
     try {
       chunk = await reader.read();
     } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "AbortError")
+        throw cause;
       // The connection dropped mid-generation: the API stopped, or the network did.
       throw new ApiError(
         SAME_ORIGIN
@@ -239,6 +253,16 @@ async function readGeneration(
       const event = JSON.parse(line);
       if ("sequence" in event) return event.sequence;
       if ("error" in event) throw new ApiError(event.error.detail);
+      if ("queued" in event) {
+        // Where the request stands in the line, not progress: the steps stay as they are.
+        waiting = true;
+        onQueue?.(event.queued.ahead);
+        continue;
+      }
+      if (waiting) {
+        waiting = false;
+        onQueue?.(null);
+      }
       if ("steps" in event) {
         steps = event.steps.map((planned: Omit<GenerationStep, "done">) => ({
           ...planned,

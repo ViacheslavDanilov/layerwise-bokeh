@@ -44,6 +44,9 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   // The steps of the generation under way, each at its latest count, and when it began.
   const [steps, setSteps] = useState<GenerationStep[]>([]);
+  // How many visitors are ahead while the demo has no free slot, 0 for the next one to
+  // start, and null when the request is not waiting.
+  const [ahead, setAhead] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState(0);
   const [finishedAt, setFinishedAt] = useState<number | null>(null);
   // Apart, so a list read that works again clears its own error and not a Generate's.
@@ -105,27 +108,46 @@ export default function Page() {
   const shown = byId(sequence?.library);
   const generating = busy && finishedAt === null;
 
+  // The request in flight, ended when the person leaves the page so that it does not
+  // keep a place in the line.
+  const generation = useRef<AbortController | null>(null);
+  useEffect(() => () => generation.current?.abort(), []);
+
   async function generate() {
+    const request = new AbortController();
+    generation.current = request;
     setBusy(true);
     setError(null);
     setGenerateDown(false);
+    setAhead(null);
     setStartedAt(Date.now());
     setFinishedAt(null);
     try {
       let heard = false;
-      const made = await createSequence(params, (seen) => {
-        heard = true;
-        setSteps(seen);
-      });
+      const made = await createSequence(
+        params,
+        (seen) => {
+          heard = true;
+          setSteps(seen);
+        },
+        (place) => {
+          setAhead(place);
+          // The clock is for rendering, so it starts when the wait ends.
+          if (place === null) setStartedAt(Date.now());
+        },
+        request.signal,
+      );
       setFinishedAt(Date.now());
       if (heard) await new Promise((done) => setTimeout(done, FULL_BAR_MS));
       setSequence(made);
     } catch (cause) {
+      if (request.signal.aborted) return;
       setError(cause instanceof ApiError ? cause.message : String(cause));
       setGenerateDown(cause instanceof ApiError && cause.down);
     } finally {
       setBusy(false);
       setSteps([]);
+      setAhead(null);
     }
   }
 
@@ -194,6 +216,7 @@ export default function Page() {
             generating={generating}
             unavailable={listError !== null || generateDown}
             steps={steps}
+            ahead={ahead}
             startedAt={startedAt}
             finishedAt={finishedAt}
           />
