@@ -2,8 +2,10 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 
-# The caller may hang up during a release. A write to a closed pipe must not stop the
-# rollback: ignore SIGPIPE, and let `say` send all later output to /dev/null once a write fails.
+# The caller may hang up during a release, and Docker's own programs die on a write to a
+# closed pipe. Before the swap, a hang-up simply stops the release with nothing changed. From
+# the swap on, all output goes to a log file that is shown to the caller at the end, so a
+# hang-up can neither undo a good release nor skip the rollback of a failing one.
 trap '' PIPE
 
 export LC_ALL=C
@@ -89,6 +91,17 @@ wait_for_demo() {
 }
 
 phase=loading
+log=
+replay() {
+    [[ -n $log ]] || return 0
+    if [[ $1 == out ]]; then
+        cat -- "$log" 2>/dev/null >&3 || true
+    else
+        cat -- "$log" 2>/dev/null >&4 || true
+    fi
+    rm -f -- "$log"
+    log=
+}
 finish() {
     set +e
     trap - EXIT
@@ -112,10 +125,12 @@ finish() {
         docker compose up -d --no-deps --pull never demo && wait_for_demo; then
         restore_tag "$previous" "$previous_before"
         say 'Previous image restored and answering /api/libraries.'
+        replay err
         exit 1
     else
         say 'Rollback failed to restore /api/libraries.'
     fi
+    replay err
     exit 4
 }
 trap finish EXIT
@@ -140,6 +155,8 @@ fi
 if [[ -n $running_image && $running_image != "$candidate" ]]; then
     docker image tag "$running_image" "$previous"
 fi
+log=$(mktemp)
+exec 3>&1 4>&2 >"$log" 2>&1
 phase=swapping
 docker image tag "$candidate" "$current"
 if [[ -z $running_image ]]; then
@@ -165,4 +182,5 @@ docker compose up -d --no-deps caddy
 
 trap - EXIT HUP INT TERM
 docker image prune -f || say 'Could not prune dangling images.'
-printf 'Released %s as %s.\n' "$candidate" "$current" || true
+printf 'Released %s as %s.\n' "$candidate" "$current"
+replay out
