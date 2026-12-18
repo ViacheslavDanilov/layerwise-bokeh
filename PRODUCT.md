@@ -30,7 +30,8 @@ sequence.
 ## Positioning
 
 The streams are the content. The interface stays out of their way: light and monochrome, so
-the video carries the color, as `DESIGN.md` says.
+the video carries the color, as `DESIGN.md` says. The one exception is the two institution
+logos on the project page, which keep their institutions' reds.
 
 ## Operating Context
 

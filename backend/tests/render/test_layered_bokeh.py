@@ -178,11 +178,11 @@ def test_the_blur_does_not_wrap_around_the_frame() -> None:
     background = _flat(RED)
     background[..., SIZE // 2 :, :] = torch.tensor(BLUE).view(1, 3, 1, 1)
     out = _render(background, 0.0, [], focus=1.0)
-    # Wrapping would bring the other half's full color. What is left is the transform's
-    # rounding, about 1e-7, which the inverse gamma lifts to about 1e-3, a quarter of an
-    # 8-bit level.
-    assert float(out[2, :4].max()) < 1e-3  # no blue at the top
-    assert float(out[0, -4:].max()) < 1e-3  # no red at the bottom
+    # Wrapping would bring the other half's full color, about 1. What is left is the
+    # transform's rounding, about 1e-7, which the inverse gamma lifts to about 1e-3, a
+    # quarter of an 8-bit level; it lands a hair either side of 1e-3 on different CPUs.
+    assert float(out[2, :4].max()) < 4e-3  # no blue at the top
+    assert float(out[0, -4:].max()) < 4e-3  # no red at the bottom
 
 
 def test_the_paint_order_decides_which_object_is_in_front() -> None:
