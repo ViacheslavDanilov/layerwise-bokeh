@@ -12,8 +12,10 @@ how many are ahead.
 
 [Set up the server](../../docs/how-to/set-up-the-server.md) uses the rest. `bootstrap.sh` turns
 a fresh Ubuntu 24.04 server into a Docker host. `release.sh` loads an image, starts it and
-restores the previous image if it does not answer. `.env.example` lists the settings that
-`compose.yaml` reads. The image holds no library: you upload it to the server once, and
+restores the previous image if it does not answer. `ci-deploy.sh` is the one command that
+GitHub's deploy key may run: it passes an image of this repository, named by digest, to
+`release.sh` (`.github/workflows/deploy.yaml` builds and sends it). `.env.example` lists
+the settings that `compose.yaml` reads. The image holds no library: you upload it to the server once, and
 `compose.yaml` mounts it read-only.
 
 ## Sources and license

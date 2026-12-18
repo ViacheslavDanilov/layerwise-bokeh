@@ -7,7 +7,7 @@ related: [deploy-the-demo]
 
 # Set up the server
 
-A fresh Contabo Cloud VPS 8 goes from its first root login to the running site in nine steps. You do them once, alone, from your computer. After that, one command updates the site and undoes an update that does not start.
+A fresh Contabo Cloud VPS 8 goes from its first root login to the running site in nine steps. You do them once, alone, from your computer. After that, one command updates the site and undoes an update that does not start, and [GitHub can run that command for you](#automatic-deploy) after every green `main`.
 
 **Not yet run on the real server.** This page was written before the server existed, so nothing here is claimed about Contabo's image, panel or firewall. Treat the first run as the test, and fix the page where the server differs.
 
@@ -111,10 +111,10 @@ If step 4 said a reboot is required, run `reboot` in the root session now, wait 
 
 ## 6. Put the files on the server
 
-`/opt/layerwise-demo` holds everything the site needs: `compose.yaml`, `Caddyfile`, `release.sh`, `.env` and, after step 7, the `library` folder. Upload the first four, with `.env` copied from the example. `bootstrap.sh` installed `rsync` on the server for this and for step 7.
+`/opt/layerwise-demo` holds everything the site needs: `compose.yaml`, `Caddyfile`, `release.sh`, `ci-deploy.sh`, `.env` and, after step 7, the `library` folder. Upload the first four, with `.env` copied from the example. `ci-deploy.sh` is only for [automatic deploys](#automatic-deploy). `bootstrap.sh` installed `rsync` on the server for this and for step 7.
 
 ```bash
-rsync -a deploy/demo/compose.yaml deploy/demo/Caddyfile deploy/demo/release.sh "$server:/opt/layerwise-demo/"
+rsync -a deploy/demo/compose.yaml deploy/demo/Caddyfile deploy/demo/release.sh deploy/demo/ci-deploy.sh "$server:/opt/layerwise-demo/"
 rsync -a deploy/demo/.env.example "$server:/opt/layerwise-demo/.env"
 ```
 
@@ -225,9 +225,9 @@ docker compose logs --tail 100 caddy
 
 ## Update the site
 
-Build the new image as in step 8 and ship it with the same command. `release.sh` recreates `demo`, which clears its cache of generated sequences, and leaves Caddy and its certificate alone. If the new image does not answer, it restores the previous one and exits with code 1.
+With [automatic deploys](#automatic-deploy) set up, a green `main` updates the site by itself. By hand, build the new image as in step 8 and ship it with the same command. `release.sh` recreates `demo`, which clears its cache of generated sequences, and leaves Caddy and its certificate alone. If the new image does not answer, it restores the previous one and exits with code 1.
 
-When `compose.yaml`, `Caddyfile` or `release.sh` changes, upload them again with the first `rsync` of step 6. A changed `Caddyfile` does not reach the running Caddy by itself. After you upload it, run `docker compose restart caddy` in the folder.
+When `compose.yaml`, `Caddyfile`, `release.sh` or `ci-deploy.sh` changes, upload them again with the first `rsync` of step 6. A changed `Caddyfile` does not reach the running Caddy by itself. After you upload it, run `docker compose restart caddy` in the folder.
 
 ## Roll back by hand
 
@@ -257,6 +257,60 @@ docker tag layerwise-demo:previous layerwise-demo:current && docker compose up -
 - **Do not build the image on the server.** Build it on your computer and ship it as in step 8.
 - **Do not create an AAAA record.** Step 2 says why.
 
-## What comes next
+## Automatic deploy
 
-A later change adds an automatic deploy: after a green `main`, GitHub builds the image and calls `release.sh` over SSH with a key that can run that one command. Until then, step 8 is the release.
+After a green `main`, GitHub builds the image, pushes it to `ghcr.io/viacheslavdanilov/layerwise-demo` and releases it on the server by SSH. This is the Deploy workflow, `.github/workflows/deploy.yaml`. It never builds on the server, and the server runs exactly the image the workflow built, named by its digest.
+
+Two things are already set in the repository settings: the environment `production`, which only `main` may use, and its secret `DEPLOY_SSH_KEY`, the private half of a key made for this and for nothing else. Do not use your own key here. A key that opens a shell is a full login for whoever holds the secret. This key can run one script, and that script accepts one thing: an image of this repository, by digest. Even a leaked key cannot open a shell, forward a port or release another image.
+
+Until the server exists, the workflow still builds and pushes the image. Its release job is skipped, because `DEPLOY_TARGET`, `DEPLOY_KNOWN_HOSTS` and `SITE_URL` at the top of the workflow are placeholders. When the server runs, do this once, from your computer, with `server` set as in step 6:
+
+1. Upload `ci-deploy.sh` with the `rsync` of step 6, if the server was set up before it existed.
+
+2. Authorize the key. The line starts with `restrict`, which turns off the terminal, the forwarding and everything else, and `command=`, which makes the script the only thing the key can run.
+
+   ```bash
+   printf '%s\n' 'restrict,command="/opt/layerwise-demo/ci-deploy.sh" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJaAWcOBUpiQOvmWAsqoU6LllsUcsOuakEKZHPUQKTG0 layerwise-bokeh ci deploy' |
+     ssh "$server" 'cat >> ~/.ssh/authorized_keys'
+   ```
+
+3. Read the server's host key, and check it against the server itself before you trust it. The workflow refuses any other host key.
+
+   ```bash
+   address=<the server's IP address>
+   ssh-keyscan -t ed25519 "$address" | tee /dev/stderr | ssh-keygen -lf -
+   ssh "$server" 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub'
+   ```
+
+   The two fingerprints must match. The line `ssh-keyscan` printed is the value for `DEPLOY_KNOWN_HOSTS`.
+
+4. In a pull request, replace the three placeholders in `.github/workflows/deploy.yaml`: `DEPLOY_TARGET` with `deploy@<the server's IP address>`, `DEPLOY_KNOWN_HOSTS` with the line from step 3, and `SITE_URL` with the public address, `https://` and the domain, or `http://` and the IP address before the domain exists. Replace all three: the run fails when only some are replaced. `SITE_URL` goes into the image, so changing it builds a new image.
+
+5. Make the package public, once, after the workflow has pushed it for the first time: the repository's **Packages** list, `layerwise-demo`, **Package settings**, **Change visibility**. The server pulls without a login, and the image holds code only, never the library. GitHub does not let a public package go back to private.
+
+6. Merge the pull request. The run after it releases the image. Watch it in the **Actions** tab. A release that does not answer rolls back on the server, and the run turns red.
+
+What a deploy does:
+
+- A push that changes nothing the image holds, such as a page of docs or a test, finds the image already built, so the server keeps running it and its cache of generated sequences survives. A push that changes the image restarts the demo, as any release does.
+- A run releases the newest commit of `main` that has an image, whichever run it is, so a slow or repeated run never puts an older version back.
+- One release runs at a time. A second waits for the first and is never cut in half.
+
+**Stop automatic deploys** by deleting the key's line on the server, which needs no GitHub:
+
+```bash
+ssh "$server" "sed -i '/layerwise-bokeh ci deploy/d' ~/.ssh/authorized_keys"
+```
+
+**Replace the key** by making a new pair, storing the private half as the secret and swapping the line, then deleting the private file:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "layerwise-bokeh ci deploy" -f "$HOME/layerwise-deploy-key"
+gh secret set DEPLOY_SSH_KEY --env production < "$HOME/layerwise-deploy-key"
+cat "$HOME/layerwise-deploy-key.pub"
+rm "$HOME/layerwise-deploy-key" "$HOME/layerwise-deploy-key.pub"
+```
+
+Put the printed public key in the line of step 2 in place of the old one, on the server.
+
+**Not yet run on GitHub.** The registry push, the environment and the trigger are checked by the first run on `main`: fix this page where that run differs.
