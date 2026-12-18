@@ -101,6 +101,13 @@ curl -sS -N --max-time 8 -H 'Content-Type: application/json' -H 'Accept: applica
   -d "{\"library\":\"$library\",\"seed\":301,\"size\":512,\"frames\":80}" "$url/api/sequences"
 ```
 
+When the first generation finishes, play the Bokeh pane and add Occlusion from the
+stream picker. Stop the container when you finish.
+
+```bash
+docker stop "$container"
+```
+
 ### Several generations at once
 
 `LAYERWISE_DEMO_CONCURRENCY` sets how many generations run at once, one core each, and defaults
@@ -120,14 +127,6 @@ On the lab machine (x86-64, seven cores, 20 GB, thread counts of 1), one render 
 48 s and peaked at 0.5 GiB. Seven at once took 99 s, five took 69 s, and the container peaked
 at 1.7 GiB. One render at 1024 px peaked at 1.1 GiB, and seven at once took 293 s and peaked at
 4.7 GiB. Two threads per render were only 10 to 12 percent faster for a single visitor.
-
-When the first generation finishes, play the Bokeh pane and add Occlusion from the
-stream picker. The demo keeps the six most recent sequence directories. Stop the
-container when you finish.
-
-```bash
-docker stop "$container"
-```
 
 ## Run it on the server
 
