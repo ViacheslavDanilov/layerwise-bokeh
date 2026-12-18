@@ -1,0 +1,257 @@
+---
+type: how-to
+status: active
+tags: [how-to, demo, deployment, server, contabo, runbook]
+related: [deploy-the-demo]
+---
+
+# Set up the server
+
+A fresh Contabo Cloud VPS 8 goes from its first root login to the running site in nine steps. You do them once, alone, from your computer. After that, one command updates the site and undoes an update that does not start.
+
+**Not yet run on the real server.** This page was written before the server existed, so nothing here is claimed about Contabo's image, panel or firewall. Treat the first run as the test, and fix the page where the server differs.
+
+## What runs on the server
+
+The server runs two containers from `deploy/demo/compose.yaml`. `demo` is the image: the project page at `/`, the viewer at `/demo` and the API under `/api`. `caddy` is the only container the internet reaches. It terminates TLS, gets and renews a certificate by itself, and forwards every request to `demo`.
+
+The image holds code only. The demo library is CC BY-NC data, so it lives in a folder on the server and mounts read-only at `/app/library`. You upload that folder once.
+
+The machine has 8 vCPU, 24 GB RAM, 300 GB SSD and an x86-64 CPU. It has no GPU, and the demo needs none: it renders on the CPU. The image is about 2 GB and the library is about 113 MB, so the disk is far larger than the site needs.
+
+## Before you start
+
+You need Docker, Python 3, Git, `ssh`, `rsync`, curl, jq, `dig` and the [demo library](../../.assets/demo/README.md#the-demos-library) on your computer. Run every command from the repository root in Bash, in one shell. The variables below, and the build of [Deploy the demo as a container](deploy-the-demo.md), carry across the steps. Replace the values first.
+
+```bash
+ip=203.0.113.10               # the server's IPv4 address, from Contabo
+domain=layerwise.example.org  # the site's address, without https://
+server=deploy@$ip
+```
+
+## 1. Order the server
+
+1. Order a Cloud VPS 8 and choose the **Ubuntu 24.04** image, the plain system with no control panel. `bootstrap.sh` refuses to run on any other release.
+2. Contabo emails the server's IPv4 address and a root password.
+3. Contabo's own firewall is optional. If you attach one, allow TCP 22, 80 and 443. Without 80 and 443, Caddy cannot get its certificate and visitors cannot connect. The Ubuntu firewall that `bootstrap.sh` turns on is separate, and allows the same three ports.
+4. Snapshots (three on this plan) are not a backup of the library. You rebuild the library from your own copy, so the server holds nothing you cannot make again.
+
+## 2. Point the domain at the server
+
+Create an A record for the domain with the server's IPv4 address. Create no AAAA record, even though the server may have an IPv6 address. The compose file publishes ports on IPv4 only, because Docker's IPv6 proxy would hide each visitor's address, and the per-address limit would count all visitors as one.
+
+Do this before the first release. Caddy asks for the certificate when it first starts, and it needs the name to reach the server by then.
+
+```bash
+dig +short A "$domain"
+dig +short AAAA "$domain"
+```
+
+The first command prints the server's address. The second prints nothing.
+
+## 3. Log in as root and change the password
+
+Install your SSH key first, then change the emailed password. If you have no key, `ssh-keygen -t ed25519` makes one.
+
+```bash
+ssh-copy-id "root@$ip"
+ssh -t "root@$ip" passwd
+```
+
+The first command asks you to trust the server's host key (answer yes) and for the emailed password, once. The second logs in with your key and asks for a new password twice. Keep it in your password manager. The emailed one traveled by email. `bootstrap.sh` never touches root's password, and Contabo's VNC console still accepts it if SSH locks you out.
+
+## 4. Run the bootstrap script
+
+`bootstrap.sh` turns the plain image into a host that takes SSH keys only. It runs as root, in a session that you keep open until step 5 says you may close it.
+
+```bash
+scp deploy/demo/bootstrap.sh "root@$ip:"
+ssh "root@$ip"
+```
+
+In that root session, run the script.
+
+```bash
+bash bootstrap.sh
+```
+
+The script does these things, in this order:
+
+1. Updates the system and installs the packages it needs.
+2. Creates the `deploy` user and gives it the SSH keys that root has, which is the key from step 3. To give it another key instead, put that public key line in the variable `DEPLOY_SSH_KEY` in front of the command.
+3. Gives `deploy` passwordless `sudo`, so that a second run works after root login is off.
+4. Installs Docker Engine and the Compose plugin from Docker's apt repository, adds `deploy` to the `docker` group, and creates `/opt/layerwise-demo`, owned by `deploy`.
+5. Turns on the Ubuntu firewall for SSH, TCP 80 and TCP 443 only.
+6. Turns on automatic security updates. When one needs a reboot, the server reboots itself at 04:30 by its own clock, and the containers start again by themselves.
+7. Last, makes SSH take keys only and refuse root. It first checks that `deploy` has a key that works, validates the settings with `sshd -t`, and reloads SSH, which keeps your open session alive. Without a working key for `deploy`, it stops here with a message and leaves SSH as it was.
+
+It prints `ok` for what was already right and `changed` for what it changed. It never reboots the server. If the last line says a reboot is required, finish step 5 first.
+
+A second run is safe: it prints `ok` for what is already right and changes only what has drifted. Root login is off by then, so run it as `deploy`.
+
+```bash
+scp deploy/demo/bootstrap.sh "$server:"
+ssh "$server" sudo bash bootstrap.sh
+```
+
+## 5. Test a second login
+
+Keep the root session open. In a new terminal, with the same variables, log in as `deploy` and check that it has `sudo` and Docker rights. Then check that root is refused.
+
+```bash
+ssh "$server" 'sudo -n true && docker ps'
+ssh -o BatchMode=yes "root@$ip" true
+```
+
+The first command prints an empty table of containers and no error. The second fails with `Permission denied (publickey)`.
+
+Close the root session only when both behave this way. If the first command fails, stay in the root session. Deleting `/etc/ssh/sshd_config.d/00-layerwise.conf` and running `systemctl reload ssh` there puts the provider's own SSH settings back.
+
+If step 4 said a reboot is required, run `reboot` in the root session now, wait for the server, and log in as `deploy` again.
+
+## 6. Put the files on the server
+
+`/opt/layerwise-demo` holds everything the site needs: `compose.yaml`, `Caddyfile`, `release.sh`, `.env` and, after step 7, the `library` folder. Upload the first four, with `.env` copied from the example. `bootstrap.sh` installed `rsync` on the server for this and for step 7.
+
+```bash
+rsync -a deploy/demo/compose.yaml deploy/demo/Caddyfile deploy/demo/release.sh "$server:/opt/layerwise-demo/"
+rsync -a deploy/demo/.env.example "$server:/opt/layerwise-demo/.env"
+```
+
+Set the site address in `.env`, then check that Compose reads it.
+
+```bash
+ssh "$server" "sed -i 's/^SITE_ADDRESS=.*/SITE_ADDRESS=$domain/' /opt/layerwise-demo/.env"
+ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -E "^[A-Z]" .env'
+```
+
+`docker compose config --quiet` prints nothing when `.env` and `compose.yaml` agree. When a setting is missing, it names it. The `grep` lists the settings:
+
+| Setting | Value | Status |
+|---|---|---|
+| `SITE_ADDRESS` | your domain | Yours to set. Empty means plain HTTP, which a rehearsal wants. |
+| `LAYERWISE_DEMO_IMAGE` | `layerwise-demo:current` | Leave it. `release.sh` moves this tag. |
+| `LAYERWISE_DEMO_CPUS` | `4` | An assumption, not measured on this server. |
+| `LAYERWISE_DEMO_MEMORY` | `10g` | An assumption, not measured on this server. |
+| `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
+| `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Change them only for a rehearsal, to move Caddy off these ports. |
+
+The CPU and memory limits are a starting guess for 8 vCPU and 24 GB, while the API runs one generation at a time. Measure on the real server before you raise them. Once the site runs, a change to `.env` takes effect when you run `docker compose up -d` in the folder. Compose then recreates `demo` with the new values.
+
+## 7. Upload the library
+
+Upload the library before the first release, and do it once. The container mounts the folder read-only, so a release does not change it.
+
+[Assemble and build](deploy-the-demo.md#1-assemble-and-build) makes the folder, `$work/library`, with `scripts/assemble_demo.py --library`. It checks the library on the way. Run that step now if you have not. Then upload the folder.
+
+```bash
+rsync -a "$work/library/" "$server:/opt/layerwise-demo/library/"
+ssh "$server" 'find /opt/layerwise-demo/library -type f | wc -l'
+```
+
+The count is 176: four estimators, each with seven foregrounds of six files and one background of two files. The container reads the folder as user 1000, so every file must be readable by all users. They are when your `umask` is 022, the usual setting.
+
+Without the library the first release fails. Docker does not start a container whose mount folder is missing. An empty folder makes `/api/libraries` answer 503 until the release gives up. Either way `release.sh` exits with code 4. Upload the library and release again.
+
+## 8. Ship the first release
+
+You build the image on your computer, never on the server. [Assemble and build](deploy-the-demo.md#1-assemble-and-build) builds it for `linux/amd64`, which the x86-64 server needs. Add its build argument with the public address, `https://$domain`, so that the sitemap and the link preview name the right site. Then send the image to `release.sh`.
+
+```bash
+set -o pipefail
+docker save "$image" | gzip | ssh "$server" /opt/layerwise-demo/release.sh -
+```
+
+The `-` tells `release.sh` to read an image archive from standard input. The image is about 2 GB, so the upload takes as long as your connection needs for that. The script then:
+
+1. Takes a lock, so that two releases never run at once.
+2. Loads the archive, remembers the image that is running, and tags the new one `layerwise-demo:current`.
+3. Starts `demo` alone, and polls `/api/libraries` until it answers or 180 seconds pass. `RELEASE_DEADLINE` sets another number of seconds.
+4. Starts Caddy. The first release pulls Caddy's image from Docker Hub.
+5. If `demo` does not answer, prints the last 50 lines of its log, puts the previous image back and exits.
+6. After a good release, removes the images that no tag names any more.
+
+It never asks a question, so a script can run it. The last line of a good release reads `Released sha256:... as layerwise-demo:current.` and the exit code is 0. Instead of `-`, `release.sh` also accepts an image reference and pulls it from a registry. An archive is loaded by hand only: a forced SSH command that carries `-` is refused with exit code 2, so a key limited to `release.sh` can name a registry image and nothing else.
+
+If your connection drops while the archive uploads or the image pulls, the release stops with nothing changed (exit code 2). Once the swap has begun, the release finishes without you: the new image stays when it answers, and the previous one comes back when it does not. The output of that stage appears when the script ends, not line by line.
+
+## 9. Check the site
+
+The pages and the library list should answer, and the library list should name all four estimators. Caddy asks for its certificate when it starts, so if `curl` fails with a TLS error, wait a little and run it again.
+
+```bash
+url=https://$domain
+for path in / /demo /media/night-allinfocus.mp4 /api/libraries; do
+  curl -fsS -o /dev/null -w "$path %{http_code}\n" "$url$path"
+done
+curl -fsS "$url/api/libraries" | jq -e 'select(length == 4) | map(.name)'
+```
+
+Then check the limit on generations. In front of the API, nginx lets one address start three generations in a row and then one every twenty seconds. The API itself runs one generation at a time, so a stranger cannot hold the CPU. A refused start answers HTTP 429 with a short message that the page shows. Page, video and progress requests are not limited. Six starts in a few seconds from one address answer 200, 200, 200 and then 429 for the rest.
+
+```bash
+library=$(curl -fsS "$url/api/libraries" | jq -r '.[] | select(.name == "da2-large") | .id')
+for seed in 1 2 3 4 5 6; do
+  curl -sS -o /dev/null -w "%{http_code} " -H 'Content-Type: application/json' \
+    -d "{\"library\":\"$library\",\"seed\":$seed,\"size\":64,\"frames\":2}" "$url/api/sequences"
+done; echo
+```
+
+Open `/demo` on your domain in a browser, click **Generate sequence** and watch the progress bar. The site is up.
+
+## Connect and read the logs
+
+Log in as `deploy` with your key, and run every `docker compose` command in `/opt/layerwise-demo`, the folder with `compose.yaml` and `.env`. The project is named `layerwise-demo`.
+
+```bash
+ssh "$server"
+```
+
+In that session:
+
+```bash
+cd /opt/layerwise-demo
+docker compose ps
+docker compose logs --tail 100 demo
+docker compose logs --tail 100 caddy
+```
+
+`docker compose ps` lists `demo` as `Up` with `(healthy)`, and `caddy` as `Up`. `demo` is the site and the API. `caddy` shows the certificate request. Add `-f` to a `logs` command to follow it, and press Ctrl-C to stop.
+
+## Update the site
+
+Build the new image as in step 8 and ship it with the same command. `release.sh` recreates `demo`, which clears its cache of generated sequences, and leaves Caddy and its certificate alone. If the new image does not answer, it restores the previous one and exits with code 1.
+
+When `compose.yaml`, `Caddyfile` or `release.sh` changes, upload them again with the first `rsync` of step 6. A changed `Caddyfile` does not reach the running Caddy by itself. After you upload it, run `docker compose restart caddy` in the folder.
+
+## Roll back by hand
+
+`release.sh` goes back by itself when the new image does not answer. It cannot know that an image that answers is wrong. To go back to the image before the last release, run this in `/opt/layerwise-demo`.
+
+```bash
+docker tag layerwise-demo:previous layerwise-demo:current && docker compose up -d
+```
+
+`layerwise-demo:previous` exists after a release of an image that differs from the one running, so not after the first release. It is one step back only: each such release moves the tag. A failed release and a repeat of the image that already runs leave it where it was. `docker image ls layerwise-demo` lists what the server holds.
+
+## Release exit codes
+
+| Code | Meaning | What to do |
+|---|---|---|
+| 0 | Released. The new image answered. | Nothing. |
+| 1 | The new image did not answer in time. The previous image runs again and answers. | Read the log lines the script printed, or `docker compose logs demo`. Fix the image and release again. |
+| 2 | Bad input, or an archive that did not load. Nothing changed. | Read the message. Pass `-` with an archive on standard input, or an image reference. In `.env`, the image must be a local `name:tag` other than `layerwise-demo:previous`. |
+| 3 | Another release held the lock for 300 seconds. | Wait for it to end, then release again. |
+| 4 | The rollback did not answer, or this was the first release and had no image to go back to. The site is down. | Read the log lines the script printed, fix the cause, such as a missing library, and release again. |
+
+## What not to do
+
+- **Do not run `docker compose down -v`.** The `-v` deletes the volumes, which hold Caddy's certificates. Caddy then asks for new ones, and the authorities limit how often they grant them. Plain `docker compose down` stops the site and keeps the certificates. `docker compose up -d` starts it again.
+- **Do not rely on `ufw` to hide a port that Docker publishes.** Docker writes its own firewall rules, so a `ports:` entry in `compose.yaml` is open to the internet whatever `ufw status` says. Only Caddy publishes ports today, 80 and 443.
+- **Do not run `docker system prune -a` or `docker image prune -a`.** They delete `layerwise-demo:previous`, the image a rollback needs.
+- **Do not build the image on the server.** Build it on your computer and ship it as in step 8.
+- **Do not create an AAAA record.** Step 2 says why.
+
+## What comes next
+
+A later change adds an automatic deploy: after a green `main`, GitHub builds the image and calls `release.sh` over SSH with a key that can run that one command. Until then, step 8 is the release.

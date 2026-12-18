@@ -1,13 +1,15 @@
 # Scripts
 
-These scripts assemble the demo container build context, set up model environments, check
-the prose of a change, and analyze the MAGICK asset pool.
+These scripts assemble the demo container build context and library, set up model environments,
+check the prose of a change, and analyze the MAGICK asset pool.
 Run commands from the repository root.
 
 ## Assemble the demo container
 
-`assemble_demo.py` copies the web app, API, and demo library into a standalone build
-context. See [Assemble and build](../docs/how-to/deploy-the-demo.md#1-assemble-and-build).
+`assemble_demo.py --out` copies the web app and API into a standalone build context.
+`assemble_demo.py --library` checks the demo library and writes the folder to upload to the
+server, since the image holds no library. See
+[Assemble and build](../docs/how-to/deploy-the-demo.md#1-assemble-and-build).
 
 ## Set up Depth Anything 3
 

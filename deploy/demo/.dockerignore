@@ -7,7 +7,6 @@
 !uv.lock
 !backend/pyproject.toml
 !backend/src/**
-!backend/data/library_demo/**
 !frontend/**
 frontend/.next
 frontend/node_modules

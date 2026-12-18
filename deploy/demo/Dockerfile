@@ -43,7 +43,6 @@ COPY --from=web /build/.next/static /app/web/.next/static
 COPY --from=web --chown=1000:1000 /build/public /app/web/public
 COPY --from=api /app/.venv /app/.venv
 COPY nginx.conf start.sh demo_api.py /app/
-COPY backend/data/library_demo/ /app/library/
 
 # Return large frame buffers to the OS between generations.
 ENV MALLOC_MMAP_THRESHOLD_=131072 \

@@ -8,6 +8,12 @@ See [Deploy the demo as a container](../../docs/how-to/deploy-the-demo.md) to bu
 `compose.yaml` and `Caddyfile` here run it behind TLS on one server, and `nginx.conf` limits how
 often one address may start a generation.
 
+[Set up the server](../../docs/how-to/set-up-the-server.md) uses the rest. `bootstrap.sh` turns
+a fresh Ubuntu 24.04 server into a Docker host. `release.sh` loads an image, starts it and
+restores the previous image if it does not answer. `.env.example` lists the settings that
+`compose.yaml` reads. The image holds no library: you upload it to the server once, and
+`compose.yaml` mounts it read-only.
+
 ## Sources and license
 
 The demo data is for non-commercial research under CC BY-NC 4.0 (`cc-by-nc-4.0`).
