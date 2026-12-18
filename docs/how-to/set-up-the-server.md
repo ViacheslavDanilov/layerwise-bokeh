@@ -171,7 +171,9 @@ The `-` tells `release.sh` to read an image archive from standard input. The ima
 5. If `demo` does not answer, prints the last 50 lines of its log, puts the previous image back and exits.
 6. After a good release, removes the images that no tag names any more.
 
-It never asks a question, so a script can run it. The last line of a good release reads `Released sha256:... as layerwise-demo:current.` and the exit code is 0. Instead of `-`, `release.sh` also accepts an image reference and pulls it from a registry.
+It never asks a question, so a script can run it. The last line of a good release reads `Released sha256:... as layerwise-demo:current.` and the exit code is 0. Instead of `-`, `release.sh` also accepts an image reference and pulls it from a registry. An archive is loaded by hand only: a forced SSH command that carries `-` is refused with exit code 2, so a key limited to `release.sh` can name a registry image and nothing else.
+
+If your connection drops during a release, the script carries on. When the new image does not answer, it still puts the previous one back.
 
 ## 9. Check the site
 
@@ -230,7 +232,7 @@ When `compose.yaml`, `Caddyfile` or `release.sh` changes, upload them again with
 docker tag layerwise-demo:previous layerwise-demo:current && docker compose up -d
 ```
 
-`layerwise-demo:previous` exists after the second release, because the first has nothing before it. It is one step back only: each release moves the tag. `docker image ls layerwise-demo` lists what the server holds.
+`layerwise-demo:previous` exists after a release of an image that differs from the one running, so not after the first release. It is one step back only: each such release moves the tag. A failed release and a repeat of the image that already runs leave it where it was. `docker image ls layerwise-demo` lists what the server holds.
 
 ## Release exit codes
 
