@@ -31,7 +31,7 @@ server=deploy@$ip
 
 ## 1. Order the server
 
-1. Order a Cloud VPS 8 and choose the **Ubuntu 24.04** image, the plain system with no control panel. `bootstrap.sh` refuses to run on any other release.
+1. Order a Cloud VPS 8 and choose the **Ubuntu 26.04** image (24.04 works too), the plain system with no control panel. `bootstrap.sh` refuses to run on any other release.
 2. Contabo emails the server's IPv4 address and a root password.
 3. Contabo's own firewall is optional. If you attach one, allow TCP 22, 80 and 443. Without 80 and 443, Caddy cannot get its certificate and visitors cannot connect. The Ubuntu firewall that `bootstrap.sh` turns on is separate, and allows the same three ports.
 4. Snapshots (three on this plan) are not a backup of the library. You rebuild the library from your own copy, so the server holds nothing you cannot make again.
