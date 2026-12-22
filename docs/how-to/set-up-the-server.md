@@ -9,7 +9,7 @@ related: [deploy-the-demo]
 
 A fresh Contabo Cloud VPS 8 goes from its first root login to the running site in nine steps. You do them once, alone, from your computer. After that, one command updates the site and undoes an update that does not start, and [GitHub can run that command for you](#automatic-deploy) after every green `main`.
 
-**Not yet run on the real server.** This page was written before the server existed, so nothing here is claimed about Contabo's image, panel or firewall. Treat the first run as the test, and fix the page where the server differs.
+**Steps 4 and 5 have run on the real server.** The rest was written before the server existed, so it claims nothing about Contabo's panel or firewall. Treat its first run as the test, and fix the page where the server differs.
 
 ## What runs on the server
 
@@ -78,7 +78,7 @@ bash bootstrap.sh
 The script does these things, in this order:
 
 1. Updates the system and installs the packages it needs.
-2. Takes the `ubuntu` user that the image provides, or creates it, and gives it the SSH keys that root has, which is the key from step 3. A variable `DEPLOY_USER` names another user. To give it another key instead, put that public key line in the variable `DEPLOY_SSH_KEY` in front of the command.
+2. Takes the `ubuntu` user that the image provides, or creates it, and gives it the SSH keys that root has, which is the key from step 3. To give it another key instead, put that public key line in the variable `DEPLOY_SSH_KEY` in front of the command. To set up another user, name it in the variable `DEPLOY_USER` the same way.
 3. Gives `ubuntu` passwordless `sudo`, so that a second run works after root login is off.
 4. Installs Docker Engine and the Compose plugin from Docker's apt repository, adds `ubuntu` to the `docker` group, and creates `/opt/layerwise-demo`, owned by `ubuntu`.
 5. Turns on the Ubuntu firewall for SSH, TCP 80 and TCP 443 only.
@@ -87,7 +87,7 @@ The script does these things, in this order:
 
 It prints `ok` for what was already right and `changed` for what it changed. It never reboots the server. If the last line says a reboot is required, finish step 5 first.
 
-A second run is safe: it prints `ok` for what is already right and changes only what has drifted. Root login is off by then, so run it as `ubuntu`.
+A second run is safe: it prints `ok` for what is already right and changes only what has drifted. Root login is off by then, so run it as `ubuntu`. If you chose another user, set `DEPLOY_USER` on every run, after `sudo`, which drops variables set in front of it. Without it, the script sets up `ubuntu` and takes the passwordless `sudo` away from your user.
 
 ```bash
 scp deploy/demo/bootstrap.sh "$server:"
