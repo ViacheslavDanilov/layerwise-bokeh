@@ -138,7 +138,7 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 | `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Change them only for a rehearsal, to move Caddy off these ports. |
 
-On a Cloud VPS 8, with 80 frames and 4 workers, one generation takes about 20 s at 512 px and 80 s at 1024 px, against 75 s and 3.5 minutes with 1. Two at once take about 35 s at 512 px and 2 minutes at 1024 px. 6 workers make one generation a few seconds faster and two at once slower. More workers than cores make nothing faster. After a change of server, start a generation or two and watch `docker stats`.
+On a Cloud VPS 8, with 80 frames and 4 workers, one generation takes about 20 s at 512 px and 80 s at 1024 px, against 75 s and 3.5 minutes with 1. Two at once take about 35 s at 512 px, sometimes close to a minute, and 2 minutes at 1024 px. With 6 workers one takes about 16 s and 50 s, but two at once at 512 px take 40 s or more. More workers than cores make nothing faster. After a change of server, start a generation or two and watch `docker stats`.
 
 Once the site runs, a change to `.env` takes effect when you run `docker compose up -d` in the folder. Compose then recreates `demo` with the new values.
 
