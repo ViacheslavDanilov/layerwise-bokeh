@@ -110,8 +110,10 @@ docker stop "$container"
 
 ### Several generations at once
 
-`LAYERWISE_DEMO_CONCURRENCY` sets how many generations run at once, one core each, and defaults
-to 1. To try it, add `-e LAYERWISE_DEMO_CONCURRENCY=3` to the `docker run` in step 2.
+`LAYERWISE_DEMO_CONCURRENCY` sets how many generations run at once, and defaults to 1. Each runs
+on one core unless `LAYERWISE_BOKEH_WORKERS` splits it among several processes, which write the
+same files. To try them, add `-e LAYERWISE_DEMO_CONCURRENCY=2 -e LAYERWISE_BOKEH_WORKERS=4` to the
+`docker run` in step 2.
 
 A visitor who arrives when every slot is taken waits in a first-in-first-out line, and the page
 says how many are ahead. The line holds twice as many visitors as there are slots, and the next
@@ -120,7 +122,7 @@ generation that has started always finishes and stays cached.
 
 The demo renders up to 1024 px and answers a larger size with HTTP 422. The container keeps the
 six most recent sequences, or twice the slot count when that is more. `OMP_NUM_THREADS`,
-`MKL_NUM_THREADS` and `OPENBLAS_NUM_THREADS` are 1 in the image, so each render stays on its
+`MKL_NUM_THREADS` and `OPENBLAS_NUM_THREADS` are 1 in the image, so each process stays on its
 own core.
 
 On the lab machine (x86-64, seven cores, 20 GB, thread counts of 1), one render at 512 px took

@@ -131,15 +131,14 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 |---|---|---|
 | `SITE_ADDRESS` | your domain | Yours to set. Empty means plain HTTP, which a rehearsal wants. |
 | `LAYERWISE_DEMO_IMAGE` | `layerwise-demo:current` | Leave it. `release.sh` moves this tag. |
-| `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. Not measured on this server. |
-| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. The demo itself peaked at 3.7 GiB with five generations at 1024 px. |
-| `LAYERWISE_DEMO_CONCURRENCY` | `5` | How many generations run at once. A lab figure, not measured on this server. Others wait in a line. |
+| `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. |
+| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. The demo used about 5 GiB at its peak. |
+| `LAYERWISE_DEMO_CONCURRENCY` | `2` | How many generations run at once. Others wait in a line. |
+| `LAYERWISE_DEMO_WORKERS` | `6` | How many processes one generation is split among. |
 | `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Change them only for a rehearsal, to move Caddy off these ports. |
 
-The limits and the number of generations at once come from a lab measurement on x86-64 with seven cores, not from this server, whose cores may be slower. Five and seven generations finished the same number of visitors a second at 512 px, and five kept the slowest visitor under 70 s against 99 s, so five is the starting value.
-
-Measure on the real server before you rely on these numbers. Start a few generations at once and watch `docker stats`. Lower `LAYERWISE_DEMO_CONCURRENCY` if a visitor waits longer than a minute at 512 px.
+On a Cloud VPS 8, with 80 frames, one generation takes about 16 s at 512 px and 50 s at 1024 px with 6 workers, against 75 s and 3.5 minutes with 1. Two at once at 512 px take about 35 s each. More workers than cores make nothing faster. After a change of server, start a generation or two and watch `docker stats`.
 
 Once the site runs, a change to `.env` takes effect when you run `docker compose up -d` in the folder. Compose then recreates `demo` with the new values.
 

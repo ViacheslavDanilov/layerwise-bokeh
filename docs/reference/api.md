@@ -29,6 +29,7 @@ renders: on which device, and how many frames at once.
 | `LAYERWISE_BOKEH_LIBRARY` | `$LAYERWISE_BOKEH_DATA_ROOT/library` | one library, or a directory of them |
 | `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | comma-separated origins a browser may call from |
 | `LAYERWISE_BOKEH_RENDER_BOKEH` | `1` | whether a sequence comes with its bokeh; `0` turns it off, and without torch it is off anyway |
+| `LAYERWISE_BOKEH_WORKERS` | `1` | how many processes write one new sequence; the files are the same with any number |
 | `LAYERWISE_BOKEH_LAYERED_DEVICE` | `cpu` | the torch device the bokeh renders on: `cpu`, `mps` or `cuda` |
 | `LAYERWISE_BOKEH_LAYERED_CHUNK` | `8` | how many frames the bokeh renders at once, from 1 to 8; fewer hold less memory, and the demo image sets 1 |
 
