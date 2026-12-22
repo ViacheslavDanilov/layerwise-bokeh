@@ -12,7 +12,7 @@ fail() {
 [[ $ID == ubuntu && ($VERSION_ID == 24.04 || $VERSION_ID == 26.04) ]] || fail "Ubuntu 24.04 or 26.04 is required."
 
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
-deploy_user=${DEPLOY_USER:-deploy}
+deploy_user=${DEPLOY_USER:-ubuntu}
 [[ $deploy_user =~ ^[a-z_][a-z0-9_-]{0,31}$ && $deploy_user != root ]] \
     || fail "DEPLOY_USER must name a non-root account."
 if [[ -n ${SSH_CONNECTION:-} ]]; then
@@ -59,6 +59,11 @@ if ! id "$deploy_user" >/dev/null 2>&1; then
     printf 'changed account %s\n' "$deploy_user"
 else
     printf 'ok account %s\n' "$deploy_user"
+fi
+# A cloud image's own user has no password, and its "!" reads as a locked account below.
+if [[ $(getent shadow "$deploy_user" | cut -d: -f2) == '!' ]]; then
+    usermod -p '*' "$deploy_user"
+    printf 'changed password field of %s\n' "$deploy_user"
 fi
 IFS=: read -r _ _ deploy_uid _ _ deploy_home deploy_shell < <(getent passwd "$deploy_user")
 [[ $deploy_uid != 0 && -d $deploy_home ]] || fail "Invalid deploy account or home directory."
