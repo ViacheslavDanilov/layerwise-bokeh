@@ -26,7 +26,8 @@ Five environment variables, all optional:
 
 ``LAYERWISE_BOKEH_WORKERS``
     How many processes write one new sequence, 1 by default. More use more cores, and
-    about 0.3 GB each at 512 px and 1 GB at 1024 px; the files are the same.
+    the files are the same. Each takes about 1.3 GB at 512 px and 5 GB at 1024 px, or
+    0.3 GB and 1 GB when ``LAYERWISE_BOKEH_LAYERED_CHUNK`` is 1.
 
 Resolution is lazy, per request, not at import. The container has to be able to start
 before the library volume is populated, and ``/health`` must answer either way.

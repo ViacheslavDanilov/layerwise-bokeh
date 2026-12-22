@@ -20,7 +20,7 @@ Interactive docs are at `/docs` when the server is running.
 
 ## Configuration
 
-Four environment variables configure the API, all optional. Two more set how the bokeh
+Five environment variables configure the API, all optional. Two more set how the bokeh
 renders: on which device, and how many frames at once.
 
 | Variable | Default | Names |
@@ -232,7 +232,8 @@ streams included, so without bokeh its peak barely grows with the frame count. M
 with four objects, it is about 0.24 GiB for 80 frames at 512 px, 0.4 GiB at 1024 px,
 and 0.6 GiB for 240 frames at 1024 px. With bokeh the peak is the bokeh pass's, which renders
 eight frames at a time, so it follows the size rather than the count: about 1.4 GiB at 512 px
-for 80 frames or 240, and 4.9 GiB at 1024 px.
+for 80 frames or 240, and 4.9 GiB at 1024 px. With `LAYERWISE_BOKEH_WORKERS` above 1, each
+process has about that peak, unless a smaller `LAYERWISE_BOKEH_LAYERED_CHUNK` lowers it.
 
 **`library` may be left out only while one library is mounted.** With several, leaving it out
 answers 422 and lists the ids. An id that is not mounted answers the same way. The API never

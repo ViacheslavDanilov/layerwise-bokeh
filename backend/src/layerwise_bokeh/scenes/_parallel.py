@@ -1,8 +1,7 @@
 """One sequence written by several processes, each composing and rendering its own frames.
 
 The files are the same as a single process writes. The API uses it on a server with more
-cores than one generation can use in one process; the dataset CLI runs whole sequences in
-parallel instead, and does not need it.
+cores than one generation can use in one process. The dataset CLI does not use it.
 """
 
 from __future__ import annotations
