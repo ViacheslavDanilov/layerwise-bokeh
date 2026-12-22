@@ -268,5 +268,15 @@ def write_bokeh(
     """
     with staged_stream(seq, "bokeh", replace) as staging:
         for name, image in frames:
-            image.save(staging / name, compress_level=6)
-        (staging / "focus.json").write_text(json.dumps(record) + "\n", encoding="utf-8")
+            write_bokeh_frame(staging / name, image)
+        write_focus_record(staging, record)
+
+
+def write_bokeh_frame(path: Path, image: Image.Image) -> None:
+    """Write one bokeh frame."""
+    image.save(path, compress_level=6)
+
+
+def write_focus_record(stream_dir: Path, record: dict[str, Any]) -> None:
+    """Write a bokeh stream's ``focus.json``."""
+    (stream_dir / "focus.json").write_text(json.dumps(record) + "\n", encoding="utf-8")

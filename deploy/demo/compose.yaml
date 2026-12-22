@@ -15,6 +15,7 @@ services:
     mem_limit: ${LAYERWISE_DEMO_MEMORY:?Set LAYERWISE_DEMO_MEMORY in .env}
     environment:
       LAYERWISE_DEMO_CONCURRENCY: ${LAYERWISE_DEMO_CONCURRENCY-1}
+      LAYERWISE_BOKEH_WORKERS: ${LAYERWISE_DEMO_WORKERS-1}
     volumes:
     - type: bind
       source: ${LAYERWISE_DEMO_LIBRARY:?Set LAYERWISE_DEMO_LIBRARY in .env}

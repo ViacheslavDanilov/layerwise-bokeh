@@ -20,7 +20,7 @@ Interactive docs are at `/docs` when the server is running.
 
 ## Configuration
 
-Four environment variables configure the API, all optional. Two more set how the bokeh
+Five environment variables configure the API, all optional. Two more set how the bokeh
 renders: on which device, and how many frames at once.
 
 | Variable | Default | Names |
@@ -29,6 +29,7 @@ renders: on which device, and how many frames at once.
 | `LAYERWISE_BOKEH_LIBRARY` | `$LAYERWISE_BOKEH_DATA_ROOT/library` | one library, or a directory of them |
 | `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | comma-separated origins a browser may call from |
 | `LAYERWISE_BOKEH_RENDER_BOKEH` | `1` | whether a sequence comes with its bokeh; `0` turns it off, and without torch it is off anyway |
+| `LAYERWISE_BOKEH_WORKERS` | `1` | how many processes write one new sequence; the files are the same with any number |
 | `LAYERWISE_BOKEH_LAYERED_DEVICE` | `cpu` | the torch device the bokeh renders on: `cpu`, `mps` or `cuda` |
 | `LAYERWISE_BOKEH_LAYERED_CHUNK` | `8` | how many frames the bokeh renders at once, from 1 to 8; fewer hold less memory, and the demo image sets 1 |
 
@@ -231,7 +232,8 @@ streams included, so without bokeh its peak barely grows with the frame count. M
 with four objects, it is about 0.24 GiB for 80 frames at 512 px, 0.4 GiB at 1024 px,
 and 0.6 GiB for 240 frames at 1024 px. With bokeh the peak is the bokeh pass's, which renders
 eight frames at a time, so it follows the size rather than the count: about 1.4 GiB at 512 px
-for 80 frames or 240, and 4.9 GiB at 1024 px.
+for 80 frames or 240, and 4.9 GiB at 1024 px. With `LAYERWISE_BOKEH_WORKERS` above 1, each
+process has about that peak, unless a smaller `LAYERWISE_BOKEH_LAYERED_CHUNK` lowers it.
 
 **`library` may be left out only while one library is mounted.** With several, leaving it out
 answers 422 and lists the ids. An id that is not mounted answers the same way. The API never

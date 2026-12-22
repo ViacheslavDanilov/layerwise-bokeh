@@ -374,6 +374,7 @@ def create_sequence(
             bokeh=settings.render_bokeh and _BOKEH_AVAILABLE,
             progress=progress,
             plan=plan,
+            workers=settings.workers,
         )
         return _sequence_response(result, library.id, params)
 

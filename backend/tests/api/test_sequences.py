@@ -419,3 +419,49 @@ def test_a_cached_sequence_announces_nothing(library: Path, tmp_path: Path) -> N
     plans: list[list[tuple[str, int]]] = []
     ensure_sequence(library, "libaaa", sequences, BASE, plan=plans.append)
     assert plans == []
+
+
+def _files(sequence: Path) -> dict[str, bytes]:
+    """Every file of a sequence by its path, but the metadata, which carries the time."""
+    return {
+        str(p.relative_to(sequence)): p.read_bytes()
+        for p in sorted(sequence.rglob("*"))
+        if p.is_file() and p.name != "sequence.json"
+    }
+
+
+def test_several_workers_write_the_same_files(library: Path, tmp_path: Path) -> None:
+    # 17 frames, so the renderer's last chunk is a partial one, and a blur wide enough
+    # for a chunk taken apart differently to show.
+    request = replace(BASE, frames=17, size=256, bokeh_strength=64.0)
+    serial_events, serial = _recorder()
+    parallel_events, parallel = _recorder()
+
+    one = ensure_sequence(
+        library, "lib", tmp_path / "one", request, bokeh=True, progress=serial
+    )
+    three = ensure_sequence(
+        library,
+        "lib",
+        tmp_path / "three",
+        request,
+        bokeh=True,
+        progress=parallel,
+        workers=3,
+    )
+
+    assert _files(three.path) == _files(one.path)
+    assert three.n_objects == one.n_objects
+    # One process reports the start of the bokeh twice; nothing reads it apart.
+    assert list(dict.fromkeys(parallel_events)) == list(dict.fromkeys(serial_events))
+
+
+def test_a_failing_worker_leaves_nothing(library: Path, tmp_path: Path) -> None:
+    # The renderer refuses a negative strength, inside a worker.
+    request = replace(BASE, bokeh_strength=-1.0)
+    sequences = tmp_path / "sequences"
+
+    with pytest.raises(ValueError):
+        ensure_sequence(library, "lib", sequences, request, bokeh=True, workers=2)
+
+    assert list(sequences.iterdir()) == []

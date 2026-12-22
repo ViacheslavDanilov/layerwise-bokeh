@@ -1,6 +1,6 @@
 """Where the API finds the libraries it serves and the sequences it writes.
 
-Four environment variables, all optional:
+Five environment variables, all optional:
 
 ``LAYERWISE_BOKEH_DATA_ROOT``
     The single directory everything generated lives under. Defaults to ``data``,
@@ -23,6 +23,11 @@ Four environment variables, all optional:
     Whether a generated sequence gets its bokeh, rendered with it by the layered renderer.
     On unless it is ``0``, ``false`` or ``no``, and only ever when torch is installed. The
     browser smoke test turns it off, so it behaves the same with and without torch.
+
+``LAYERWISE_BOKEH_WORKERS``
+    How many processes write one new sequence, 1 by default. More use more cores, and
+    the files are the same. Each takes about 1.3 GB at 512 px and 5 GB at 1024 px, or
+    0.3 GB and 1 GB when ``LAYERWISE_BOKEH_LAYERED_CHUNK`` is 1.
 
 Resolution is lazy, per request, not at import. The container has to be able to start
 before the library volume is populated, and ``/health`` must answer either way.
@@ -56,10 +61,11 @@ class Settings:
     sequences: Path
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     render_bokeh: bool = True
+    workers: int = 1
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
-    """Read the four variables. An empty value counts as unset, because that is what
+    """Read the five variables. An empty value counts as unset, because that is what
     ``docker compose`` passes through for a ``.env`` key with nothing after the ``=``.
     """
     env = os.environ if env is None else env
@@ -74,7 +80,18 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         cors_origins=origins or DEFAULT_CORS_ORIGINS,
         render_bokeh=(env.get("LAYERWISE_BOKEH_RENDER_BOKEH") or "1").strip().lower()
         not in ("0", "false", "no"),
+        workers=_workers(env.get("LAYERWISE_BOKEH_WORKERS")),
     )
+
+
+def _workers(value: str | None) -> int:
+    if not value:
+        return 1
+    if not value.isdecimal() or int(value) < 1:
+        raise ValueError(
+            f"LAYERWISE_BOKEH_WORKERS must be a whole number from 1: {value!r}"
+        )
+    return int(value)
 
 
 def _missing_subdirs(path: Path) -> list[str]:

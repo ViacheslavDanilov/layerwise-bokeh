@@ -131,15 +131,14 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 |---|---|---|
 | `SITE_ADDRESS` | your domain | Yours to set. Empty means plain HTTP, which a rehearsal wants. |
 | `LAYERWISE_DEMO_IMAGE` | `layerwise-demo:current` | Leave it. `release.sh` moves this tag. |
-| `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. Not measured on this server. |
-| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. The demo itself peaked at 3.7 GiB with five generations at 1024 px. |
-| `LAYERWISE_DEMO_CONCURRENCY` | `5` | How many generations run at once. A lab figure, not measured on this server. Others wait in a line. |
+| `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. |
+| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. With 4 workers, two generations at 1024 px take about 6 GiB together. |
+| `LAYERWISE_DEMO_CONCURRENCY` | `2` | How many generations run at once. Others wait in a line. |
+| `LAYERWISE_DEMO_WORKERS` | `4` | How many processes one generation is split among. |
 | `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Change them only for a rehearsal, to move Caddy off these ports. |
 
-The limits and the number of generations at once come from a lab measurement on x86-64 with seven cores, not from this server, whose cores may be slower. Five and seven generations finished the same number of visitors a second at 512 px, and five kept the slowest visitor under 70 s against 99 s, so five is the starting value.
-
-Measure on the real server before you rely on these numbers. Start a few generations at once and watch `docker stats`. Lower `LAYERWISE_DEMO_CONCURRENCY` if a visitor waits longer than a minute at 512 px.
+On a Cloud VPS 8, with 80 frames and 4 workers, one generation takes about 20 s at 512 px and 80 s at 1024 px, against 75 s and 3.5 minutes with 1. Two at once take about 35 s at 512 px, sometimes close to a minute, and 2 minutes at 1024 px. With 6 workers one takes about 16 s and 50 s, but two at once at 512 px take 40 s or more. More workers than cores make nothing faster. After a change of server, start a generation or two and watch `docker stats`.
 
 Once the site runs, a change to `.env` takes effect when you run `docker compose up -d` in the folder. Compose then recreates `demo` with the new values.
 
@@ -227,7 +226,7 @@ docker compose logs --tail 100 caddy
 
 With [automatic deploys](#automatic-deploy) set up, a green `main` updates the site by itself. By hand, build the new image as in step 8 and ship it with the same command. `release.sh` recreates `demo`, which clears its cache of generated sequences, and leaves Caddy and its certificate alone. If the new image does not answer, it restores the previous one and exits with code 1.
 
-When `compose.yaml`, `Caddyfile`, `release.sh` or `ci-deploy.sh` changes, upload them again with the first `rsync` of step 6. A changed `Caddyfile` does not reach the running Caddy by itself. After you upload it, run `docker compose restart caddy` in the folder.
+When `compose.yaml`, `Caddyfile`, `release.sh` or `ci-deploy.sh` changes, upload them again with the first `rsync` of step 6. When `.env.example` gains a setting, add it to the server's `.env` by hand and run `docker compose up -d`: a release does not touch that file. A changed `Caddyfile` does not reach the running Caddy by itself. After you upload it, run `docker compose restart caddy` in the folder.
 
 ## Roll back by hand
 

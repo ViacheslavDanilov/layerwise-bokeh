@@ -44,8 +44,10 @@ COPY --from=web --chown=1000:1000 /build/public /app/web/public
 COPY --from=api /app/.venv /app/.venv
 COPY nginx.conf start.sh demo_api.py /app/
 
-# Return large frame buffers to the OS between generations.
-ENV MALLOC_MMAP_THRESHOLD_=131072 \
+# Keep frame buffers for reuse rather than asking the OS for each one: with a 128 KiB
+# threshold a render on a virtual server spent a third of its time on the page faults.
+ENV MALLOC_MMAP_THRESHOLD_=33554432 \
+    MALLOC_TRIM_THRESHOLD_=268435456 \
     MALLOC_ARENA_MAX=2
 ENV HOME=/home/app \
     NODE_ENV=production \
