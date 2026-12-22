@@ -310,10 +310,46 @@ def test_videos_are_made_several_at_once(demo, monkeypatch):
     asyncio.run(check())
 
 
+def test_grids_and_archives_are_made_one_at_a_time(demo, monkeypatch):
+    """Each takes gigabytes at 1024 px. One that waits must not hold a pane's slot."""
+
+    async def check():
+        made = asyncio.Event()
+        making = []
+
+        async def upstream(scope, receive, send):
+            making.append(scope["path"].rsplit("/", 1)[1])
+            await made.wait()
+            await JSONResponse({"ok": True})(scope, receive, send)
+
+        monkeypatch.setattr(demo, "_api", upstream)
+        downloads = [
+            _Call(demo.app, "GET", f"/sequences/{index:016x}/{name}")
+            for index in range(3)
+            for name in ("videos.zip", "grid.mp4")
+        ]
+        await _quiet()
+        assert making == ["videos.zip"]
+        panes = [
+            _Call(demo.app, "GET", f"/sequences/{index:016x}/bokeh.mp4")
+            for index in range(5)
+        ]
+        await _quiet()
+        assert making == ["videos.zip", *["bokeh.mp4"] * 5]
+        made.set()
+        for call in (*downloads, *panes):
+            assert (await call.finished())[0]["status"] == 200
+
+    asyncio.run(check())
+
+
 def test_a_generation_prunes_the_cache_only_between_lookups(
     demo, tmp_path, monkeypatch
 ):
-    """One video in progress leaves slots free, and pruning must not make do with them."""
+    """One grid in progress leaves slots free, and pruning must not make do with them.
+
+    Nor may it take a sequence whose grid is next in line and holds no slot yet.
+    """
     root = tmp_path / "sequences"
     for index in range(7):
         sequence = root / f"{index:016x}"
@@ -325,17 +361,24 @@ def test_a_generation_prunes_the_cache_only_between_lookups(
         made = asyncio.Event()
 
         async def upstream(scope, receive, send):
+            status = 200
             if scope["method"] == "GET":
                 await made.wait()
-            await JSONResponse({"ok": True})(scope, receive, send)
+                status = 200 if (root / scope["path"].split("/")[-2]).is_dir() else 404
+            await JSONResponse({}, status_code=status)(scope, receive, send)
 
         monkeypatch.setattr(demo, "_api", upstream)
-        video = _Call(demo.app, "GET", f"/sequences/{oldest.name}/bokeh.mp4")
+        grids = [
+            _Call(demo.app, "GET", f"/sequences/{name}/grid.mp4")
+            for name in ("0000000000000006", oldest.name)
+        ]
+        await _quiet()
         generation = _Call(demo.app, "POST", "/sequences")
         await _quiet()
         assert oldest.is_dir()
         made.set()
-        assert (await video.finished())[0]["status"] == 200
+        for grid in grids:
+            assert (await grid.finished())[0]["status"] == 200
         assert (await generation.finished())[0]["status"] == 200
         assert not oldest.exists()
 
