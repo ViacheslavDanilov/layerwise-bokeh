@@ -9,7 +9,7 @@ fail() {
 [[ $EUID -eq 0 ]] || fail "Run bootstrap as root."
 # shellcheck source=/dev/null
 . /etc/os-release
-[[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || fail "Ubuntu 24.04 is required."
+[[ $ID == ubuntu && ($VERSION_ID == 24.04 || $VERSION_ID == 26.04) ]] || fail "Ubuntu 24.04 or 26.04 is required."
 
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
 deploy_user=${DEPLOY_USER:-deploy}
@@ -121,7 +121,7 @@ fi
 cat > "$work/config" <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
-Suites: noble
+Suites: $VERSION_CODENAME
 Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc

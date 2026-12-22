@@ -11,7 +11,7 @@ generations at once and holds the others in a first-in-first-out line, which tel
 how many are ahead.
 
 [Set up the server](../../docs/how-to/set-up-the-server.md) uses the rest. `bootstrap.sh` turns
-a fresh Ubuntu 24.04 server into a Docker host. `release.sh` loads an image, starts it and
+a fresh Ubuntu 24.04 or 26.04 server into a Docker host. `release.sh` loads an image, starts it and
 restores the previous image if it does not answer. `ci-deploy.sh` is the one command that
 GitHub's deploy key may run: it passes an image of this repository, named by digest, to
 `release.sh` (`.github/workflows/deploy.yaml` builds and sends it). `.env.example` lists
