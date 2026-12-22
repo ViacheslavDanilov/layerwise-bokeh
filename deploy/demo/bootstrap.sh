@@ -184,9 +184,13 @@ read -r home_uid home_mode < <(stat -Lc '%u %a' "$deploy_home")
 if [[ ! -x $deploy_shell ]] || ! grep -Fxq -- "$deploy_shell" /etc/shells; then
     fail "$deploy_user needs a login shell."
 fi
-IFS=: read -r _ password _ < <(getent shadow "$deploy_user")
+IFS=: read -r _ password _ _ _ _ _ expires _ < <(getent shadow "$deploy_user")
 if [[ $password == '!'* ]] || ! runuser -u "$deploy_user" -- true; then
     fail "$deploy_user is locked or cannot start a session."
+fi
+# runuser does not notice an expired account, but SSH refuses one.
+if [[ -n $expires ]] && (( expires <= $(date +%s) / 86400 )); then
+    fail "$deploy_user has expired."
 fi
 
 has_usable_key() {

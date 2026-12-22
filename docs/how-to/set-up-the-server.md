@@ -83,7 +83,7 @@ The script does these things, in this order:
 4. Installs Docker Engine and the Compose plugin from Docker's apt repository, adds `ubuntu` to the `docker` group, and creates `/opt/layerwise-demo`, owned by `ubuntu`.
 5. Turns on the Ubuntu firewall for SSH, TCP 80 and TCP 443 only.
 6. Turns on automatic security updates. When one needs a reboot, the server reboots itself at 04:30 by its own clock, and the containers start again by themselves.
-7. Last, makes SSH take keys only and refuse root. It first checks that `ubuntu` has a key that works, validates the settings with `sshd -t`, and reloads SSH, which keeps your open session alive. Without a working key for `ubuntu`, it stops here with a message and leaves SSH as it was.
+7. Last, makes SSH take keys only and refuse root. It first checks that `ubuntu` is neither locked nor expired and has a key that works, validates the settings with `sshd -t`, and reloads SSH, which keeps your open session alive. If a check fails, it stops here with a message and leaves SSH as it was.
 
 It prints `ok` for what was already right and `changed` for what it changed. It never reboots the server. If the last line says a reboot is required, finish step 5 first.
 
