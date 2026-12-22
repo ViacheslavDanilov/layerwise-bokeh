@@ -113,3 +113,16 @@ def test_bokeh_is_rendered_unless_turned_off() -> None:
         load_settings({"LAYERWISE_BOKEH_RENDER_BOKEH": "false"}).render_bokeh is False
     )
     assert load_settings({"LAYERWISE_BOKEH_RENDER_BOKEH": "1"}).render_bokeh is True
+
+
+@pytest.mark.parametrize(("value", "workers"), [(None, 1), ("", 1), ("1", 1), ("6", 6)])
+def test_reads_the_number_of_workers(value: str | None, workers: int) -> None:
+    env = {} if value is None else {"LAYERWISE_BOKEH_WORKERS": value}
+
+    assert load_settings(env).workers == workers
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "many", "1.5"])
+def test_refuses_a_number_of_workers_that_is_none(value: str) -> None:
+    with pytest.raises(ValueError, match="LAYERWISE_BOKEH_WORKERS"):
+        load_settings({"LAYERWISE_BOKEH_WORKERS": value})

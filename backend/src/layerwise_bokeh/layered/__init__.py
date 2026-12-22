@@ -10,6 +10,7 @@ from layerwise_bokeh.layered._sequence import (
     LayeredFrame,
     bokeh_device,
     bokeh_record,
+    chunk_size,
     layered_frame,
     render_sequence,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "LayeredFrame",
     "bokeh_device",
     "bokeh_record",
+    "chunk_size",
     "layered_frame",
     "render_bokeh",
     "render_sequence",

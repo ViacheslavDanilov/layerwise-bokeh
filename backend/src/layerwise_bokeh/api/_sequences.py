@@ -29,6 +29,7 @@ from layerwise_bokeh.scenes._compositor import (
     Scene,
     iter_frames,
 )
+from layerwise_bokeh.scenes._parallel import write_in_processes
 from layerwise_bokeh.scenes.generate import (
     MOTION_STREAMS,
     counted,
@@ -184,10 +185,22 @@ def _generate_into(
     bokeh: bool,
     progress: Progress,
     plan: Plan,
+    workers: int,
 ) -> int:
     n = request.frames
     plan([("sampling", 1), ("frames", n)] + ([("bokeh", n)] if bokeh else []))
     scene = _scene(library_root, request, progress)
+    if workers > 1:
+        write_in_processes(
+            work_dir,
+            scene,
+            request.seed,
+            workers,
+            bokeh_strength=request.bokeh_strength if bokeh else None,
+            progress=progress,
+        )
+        _write_meta(work_dir, library_id, request, len(scene.objects))
+        return len(scene.objects)
     rendered = iter_frames(
         scene, flow=True, flow_back=True, occlusion=True, occlusion_back=True
     )
@@ -197,19 +210,7 @@ def _generate_into(
     frames = counted(rendered, n, partial(progress, "frames"))
     write_sequence(work_dir, measured(frames, focus) if bokeh else frames, n)
     placed = len(scene.objects)
-    (work_dir / _META).write_text(
-        json.dumps(
-            {
-                "library_id": library_id,
-                "n_objects": placed,
-                "streams": list(VIDEO_STREAMS),
-                "created": datetime.now(UTC).isoformat(),
-                **asdict(request),
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    _write_meta(work_dir, library_id, request, placed)
     if bokeh:
         write_bokeh_stream(
             work_dir,
@@ -220,6 +221,24 @@ def _generate_into(
             report=partial(progress, "bokeh"),
         )
     return placed
+
+
+def _write_meta(
+    work_dir: Path, library_id: str, request: SequenceRequest, n_objects: int
+) -> None:
+    (work_dir / _META).write_text(
+        json.dumps(
+            {
+                "library_id": library_id,
+                "n_objects": n_objects,
+                "streams": list(VIDEO_STREAMS),
+                "created": datetime.now(UTC).isoformat(),
+                **asdict(request),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
 
 def _scene(library_root: Path, request: SequenceRequest, progress: Progress) -> Scene:
@@ -293,6 +312,7 @@ def ensure_sequence(
     bokeh: bool = False,
     progress: Progress = lambda step, done, total: None,
     plan: Plan = lambda steps: None,
+    workers: int = 1,
 ) -> SequenceResult:
     """Return the sequence for this request, generating it if it is not on disk yet.
 
@@ -300,7 +320,9 @@ def ensure_sequence(
     each forward and backward, written with it, or added to a cached one that lacks any.
     With ``bokeh``, which needs torch, it comes with its bokeh stream the same way.
     ``progress`` hears of each step as it goes, frame by frame, and ``plan`` of them all
-    before the first; a cached sequence that lacks nothing reports none.
+    before the first; a cached sequence that lacks nothing reports none. More than one
+    of ``workers`` writes a new sequence with that many processes; what a cached one
+    lacks is added by this process alone.
 
     Generation writes to a temporary directory beside the destination and renames it
     into place, so a sequence is either absent or complete. That is what makes a crashed
@@ -341,6 +363,7 @@ def ensure_sequence(
             bokeh,
             progress,
             plan,
+            workers,
         )
         try:
             os.replace(work_dir, dest)

@@ -78,6 +78,16 @@ def bokeh_device() -> torch.device:
     return select_device(os.environ.get(DEVICE_VARIABLE, "cpu"))
 
 
+def chunk_size() -> int:
+    """How many frames ``render_sequence`` renders at once, ``CHUNK`` unless
+    ``LAYERWISE_BOKEH_LAYERED_CHUNK`` says fewer.
+    """
+    size = int(os.environ.get(CHUNK_VARIABLE) or CHUNK)
+    if not 1 <= size <= CHUNK:
+        raise ValueError(f"{CHUNK_VARIABLE} must be between 1 and {CHUNK}")
+    return size
+
+
 def render_sequence(
     frames: Iterable[LayeredFrame],
     focus_disparity: Sequence[float],
@@ -85,14 +95,12 @@ def render_sequence(
     device: torch.device,
 ) -> Iterator[Image.Image]:
     """Each frame's bokeh as an RGB image, rendered up to ``CHUNK`` frames at a time."""
-    chunk_size = int(os.environ.get(CHUNK_VARIABLE) or CHUNK)
-    if not 1 <= chunk_size <= CHUNK:
-        raise ValueError(f"{CHUNK_VARIABLE} must be between 1 and {CHUNK}")
+    size = chunk_size()
     chunk: list[LayeredFrame] = []
     done = 0
     for frame in frames:
         chunk.append(frame)
-        if len(chunk) == chunk_size:
+        if len(chunk) == size:
             yield from _render_chunk(chunk, focus_disparity[done:], strength, device)
             done += len(chunk)
             chunk = []

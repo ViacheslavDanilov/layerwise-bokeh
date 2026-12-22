@@ -423,27 +423,38 @@ def write_sequence(
     paint_orders: list[list[int]] = []
     for fi, frame in enumerate(frames):
         stem = _frame_stem(fi, n_frames)
-        _save_frame(frame, stem, aif, alp, disp)
+        write_frame(seq_dir, stem, frame)
         if frame.layers is not None:
             if not paint_orders:
                 for name in _LAYER_DIRS:
                     (layer_root / name).mkdir(parents=True, exist_ok=True)
             _save_layers(frame.layers, frame.object_alphas, stem, layer_root)
             paint_orders.append(frame.layers.paint_order)
-        if frame.flow is not None:
-            flow_dir.mkdir(exist_ok=True)
-            write_flow_png(flow_dir / f"{stem}.png", frame.flow)
-        if frame.flow_back is not None:
-            flow_back_dir.mkdir(exist_ok=True)
-            write_flow_png(flow_back_dir / f"{stem}.png", frame.flow_back)
-        if frame.occlusion is not None:
-            occlusion_dir.mkdir(exist_ok=True)
-            write_mask_png(occlusion_dir / f"{stem}.png", frame.occlusion)
-        if frame.occlusion_back is not None:
-            occlusion_back_dir.mkdir(exist_ok=True)
-            write_mask_png(occlusion_back_dir / f"{stem}.png", frame.occlusion_back)
     if paint_orders:
         write_paint_order(layer_root / "paint_order.json", paint_orders)
+
+
+def write_frame(seq_dir: Path, stem: str, frame: RenderedFrame) -> None:
+    """Write one frame's file of every stream it has but the layers, into ``seq_dir``,
+    whose ``all_in_focus/``, ``alpha/`` and ``disparity/`` are already there.
+    """
+    _save_frame(
+        frame,
+        stem,
+        seq_dir / "all_in_focus",
+        seq_dir / "alpha",
+        seq_dir / "disparity",
+    )
+    motion = (
+        ("flow", frame.flow, write_flow_png),
+        ("flow_back", frame.flow_back, write_flow_png),
+        ("occlusion", frame.occlusion, write_mask_png),
+        ("occlusion_back", frame.occlusion_back, write_mask_png),
+    )
+    for stream, field, write in motion:
+        if field is not None:
+            (seq_dir / stream).mkdir(exist_ok=True)
+            write(seq_dir / stream / f"{stem}.png", field)
 
 
 def generate_dataset(

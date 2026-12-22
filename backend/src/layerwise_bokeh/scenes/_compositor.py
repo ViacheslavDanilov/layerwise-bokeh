@@ -360,6 +360,20 @@ def _visible_background_range(scene: Scene) -> tuple[float, float]:
     return source_range(np.concatenate(seen))
 
 
+#: The relief ranges of a scene: the background's, and each object's.
+type Relief = tuple[tuple[float, float], list[tuple[float, float]]]
+
+
+def relief_ranges(scene: Scene) -> Relief:
+    """The ranges each map's relief is stretched over, once per clip: a range taken from
+    each warped frame would change as an object scales, leaves the frame or is cropped.
+    An object's is its whole matte, the background's is the part of it any frame shows.
+    """
+    return _visible_background_range(scene), [
+        source_range(o.asset.depth, o.asset.alpha) for o in scene.objects
+    ]
+
+
 def _object_homography(scene: Scene, obj: ObjectTrack, t: float) -> np.ndarray:
     """An object's forward homography at time ``t`` in [0, 1]."""
     pose = obj.pose_start.lerp(obj.pose_end, EASING_FNS[obj.easing](t))
@@ -426,17 +440,24 @@ def iter_frames(
     flow_back: bool = False,
     occlusion: bool = False,
     occlusion_back: bool = False,
+    frames: range | None = None,
+    relief: Relief | None = None,
 ) -> Iterator[RenderedFrame]:
-    """``render_scene`` one frame at a time, so a writer never holds the whole clip."""
+    """``render_scene`` one frame at a time, so a writer never holds the whole clip.
+
+    ``frames`` composes that run of the clip's frames alone, each the same as in a whole
+    pass, and ``relief`` is ``relief_ranges(scene)`` for a caller that composes several
+    runs of one scene.
+    """
     size = scene.size
-    # The relief ranges, once per clip: a range taken from each warped frame would change
-    # as an object scales, leaves the frame or is cropped. An object's is its whole matte,
-    # the background's is the part of it any frame shows.
-    bg_range = _visible_background_range(scene)
-    object_ranges = [source_range(o.asset.depth, o.asset.alpha) for o in scene.objects]
+    bg_range, object_ranges = relief or relief_ranges(scene)
+    frames = range(scene.n_frames) if frames is None else frames
 
     prev_front = np.empty((0, 0), dtype=np.int16)
-    for i in range(scene.n_frames):
+    if occlusion_back and frames.start > 0:
+        # What a whole pass would have kept from the frame before the first one here.
+        prev_front = _front_map(scene, (frames.start - 1) / (scene.n_frames - 1))
+    for i in frames:
         t = 0.0 if scene.n_frames == 1 else i / (scene.n_frames - 1)
         # The next frame's time, when there is one and the flow toward it is wanted,
         # and the previous frame's likewise.
