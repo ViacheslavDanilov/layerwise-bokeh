@@ -311,5 +311,3 @@ rm "$HOME/layerwise-deploy-key" "$HOME/layerwise-deploy-key.pub"
 ```
 
 Put the printed public key in the line of step 2 in place of the old one, on the server.
-
-**The release has not run on GitHub yet.** The trigger, the build and the registry push have. The environment, its key and the SSH step are checked by the first release: fix this page where it differs.
