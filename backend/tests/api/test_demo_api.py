@@ -310,29 +310,34 @@ def test_videos_are_made_several_at_once(demo, monkeypatch):
     asyncio.run(check())
 
 
-def test_the_cache_is_pruned_only_between_lookups(demo, monkeypatch):
+def test_a_generation_prunes_the_cache_only_between_lookups(
+    demo, tmp_path, monkeypatch
+):
+    """One video in progress leaves slots free, and pruning must not make do with them."""
+    root = tmp_path / "sequences"
+    for index in range(7):
+        sequence = root / f"{index:016x}"
+        sequence.mkdir(parents=True)
+        os.utime(sequence, (index + 1, index + 1))
+    oldest = root / "0000000000000000"
+
     async def check():
         made = asyncio.Event()
 
         async def upstream(scope, receive, send):
-            await made.wait()
+            if scope["method"] == "GET":
+                await made.wait()
             await JSONResponse({"ok": True})(scope, receive, send)
 
         monkeypatch.setattr(demo, "_api", upstream)
-        video = _Call(demo.app, "GET", "/sequences/0000000000000000/bokeh.mp4")
+        video = _Call(demo.app, "GET", f"/sequences/{oldest.name}/bokeh.mp4")
+        generation = _Call(demo.app, "POST", "/sequences")
         await _quiet()
-        pruned = asyncio.Event()
-
-        async def prune():
-            async with demo._alone():
-                pruned.set()
-
-        pruning = asyncio.create_task(prune())
-        await _quiet()
-        assert not pruned.is_set()
+        assert oldest.is_dir()
         made.set()
-        await asyncio.wait_for(pruning, timeout=2)
         assert (await video.finished())[0]["status"] == 200
+        assert (await generation.finished())[0]["status"] == 200
+        assert not oldest.exists()
 
     asyncio.run(check())
 
