@@ -17,14 +17,14 @@ permissions:
 
 env:
   IMAGE: ghcr.io/viacheslavdanilov/layerwise-demo
-  # PLACEHOLDERS until the server and the domain exist. Replace all three together, in a pull
-  # request: the target and the host key from the server (the runbook says how to read the host
-  # key and check it), the site address with the public https address, or http://<the server's
-  # IP address> before a domain exists. While all three are placeholders the images are still
-  # built and pushed and nothing is released; with only some replaced the run fails.
-  DEPLOY_TARGET: deploy@203.0.113.10
-  DEPLOY_KNOWN_HOSTS: 203.0.113.10 ssh-ed25519 PLACEHOLDER-replace-with-the-servers-host-key
-  SITE_URL: https://layerwise.example.org
+  # The server and the site's address. Replace all three together, in a pull request: the target
+  # and the host key from the server (the runbook says how to read the host key and check it), the
+  # site address with the public https address. The values 203.0.113.*, example.org and
+  # PLACEHOLDER mean "no server": the images are built and pushed and nothing is released; with
+  # only some replaced the run fails.
+  DEPLOY_TARGET: ubuntu@185.211.6.167
+  DEPLOY_KNOWN_HOSTS: 185.211.6.167 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE6k1nWHLURzBbKgSJO8gfchkV8wwuR46400zPrenDdo
+  SITE_URL: https://layerwise-bokeh.com
 
 jobs:
   image:
