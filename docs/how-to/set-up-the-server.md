@@ -9,7 +9,7 @@ related: [deploy-the-demo]
 
 A fresh Contabo Cloud VPS 8 goes from its first root login to the running site in nine steps. You do them once, alone, from your computer. After that, one command updates the site and undoes an update that does not start, and [GitHub can run that command for you](#automatic-deploy) after every green `main`.
 
-**Not yet run on the real server.** This page was written before the server existed, so nothing here is claimed about Contabo's image, panel or firewall. Treat the first run as the test, and fix the page where the server differs.
+**Steps 4 and 5 have run on the real server.** The rest was written before the server existed, so it claims nothing about Contabo's panel or firewall. Treat its first run as the test, and fix the page where the server differs.
 
 ## What runs on the server
 
@@ -26,7 +26,7 @@ You need Docker, Python 3, Git, `ssh`, `rsync`, curl, jq, `dig` and the [demo li
 ```bash
 ip=203.0.113.10               # the server's IPv4 address, from Contabo
 domain=layerwise.example.org  # the site's address, without https://
-server=deploy@$ip
+server=ubuntu@$ip
 ```
 
 ## 1. Order the server
@@ -78,16 +78,16 @@ bash bootstrap.sh
 The script does these things, in this order:
 
 1. Updates the system and installs the packages it needs.
-2. Creates the `deploy` user and gives it the SSH keys that root has, which is the key from step 3. To give it another key instead, put that public key line in the variable `DEPLOY_SSH_KEY` in front of the command.
-3. Gives `deploy` passwordless `sudo`, so that a second run works after root login is off.
-4. Installs Docker Engine and the Compose plugin from Docker's apt repository, adds `deploy` to the `docker` group, and creates `/opt/layerwise-demo`, owned by `deploy`.
+2. Takes the `ubuntu` user that the image provides, or creates it, and gives it the SSH keys that root has, which is the key from step 3. To give it another key instead, put that public key line in the variable `DEPLOY_SSH_KEY` in front of the command. To set up another user, name it in the variable `DEPLOY_USER` the same way.
+3. Gives `ubuntu` passwordless `sudo`, so that a second run works after root login is off.
+4. Installs Docker Engine and the Compose plugin from Docker's apt repository, adds `ubuntu` to the `docker` group, and creates `/opt/layerwise-demo`, owned by `ubuntu`.
 5. Turns on the Ubuntu firewall for SSH, TCP 80 and TCP 443 only.
 6. Turns on automatic security updates. When one needs a reboot, the server reboots itself at 04:30 by its own clock, and the containers start again by themselves.
-7. Last, makes SSH take keys only and refuse root. It first checks that `deploy` has a key that works, validates the settings with `sshd -t`, and reloads SSH, which keeps your open session alive. Without a working key for `deploy`, it stops here with a message and leaves SSH as it was.
+7. Last, makes SSH take keys only and refuse root. It first checks that `ubuntu` is neither locked nor expired and has a key that works, validates the settings with `sshd -t`, and reloads SSH, which keeps your open session alive. If a check fails, it stops here with a message and leaves SSH as it was.
 
 It prints `ok` for what was already right and `changed` for what it changed. It never reboots the server. If the last line says a reboot is required, finish step 5 first.
 
-A second run is safe: it prints `ok` for what is already right and changes only what has drifted. Root login is off by then, so run it as `deploy`.
+A second run is safe: it prints `ok` for what is already right and changes only what has drifted. Root login is off by then, so run it as `ubuntu`. If you chose another user, set `DEPLOY_USER` on every run, after `sudo`, which drops variables set in front of it. Without it, the script sets up `ubuntu` and takes the passwordless `sudo` away from your user.
 
 ```bash
 scp deploy/demo/bootstrap.sh "$server:"
@@ -96,7 +96,7 @@ ssh "$server" sudo bash bootstrap.sh
 
 ## 5. Test a second login
 
-Keep the root session open. In a new terminal, with the same variables, log in as `deploy` and check that it has `sudo` and Docker rights. Then check that root is refused.
+Keep the root session open. In a new terminal, with the same variables, log in as `ubuntu` and check that it has `sudo` and Docker rights. Then check that root is refused.
 
 ```bash
 ssh "$server" 'sudo -n true && docker ps'
@@ -107,7 +107,7 @@ The first command prints an empty table of containers and no error. The second f
 
 Close the root session only when both behave this way. If the first command fails, stay in the root session. Deleting `/etc/ssh/sshd_config.d/00-layerwise.conf` and running `systemctl reload ssh` there puts the provider's own SSH settings back.
 
-If step 4 said a reboot is required, run `reboot` in the root session now, wait for the server, and log in as `deploy` again.
+If step 4 said a reboot is required, run `reboot` in the root session now, wait for the server, and log in as `ubuntu` again.
 
 ## 6. Put the files on the server
 
@@ -206,7 +206,7 @@ Open `/demo` on your domain in a browser, click **Generate sequence** and watch 
 
 ## Connect and read the logs
 
-Log in as `deploy` with your key, and run every `docker compose` command in `/opt/layerwise-demo`, the folder with `compose.yaml` and `.env`. The project is named `layerwise-demo`.
+Log in as `ubuntu` with your key, and run every `docker compose` command in `/opt/layerwise-demo`, the folder with `compose.yaml` and `.env`. The project is named `layerwise-demo`.
 
 ```bash
 ssh "$server"
@@ -284,7 +284,7 @@ Until the server exists, the workflow still builds and pushes the image. Its rel
 
    The two fingerprints must match. The line `ssh-keyscan` printed is the value for `DEPLOY_KNOWN_HOSTS`.
 
-4. In a pull request, replace the three placeholders in `.github/workflows/deploy.yaml`: `DEPLOY_TARGET` with `deploy@<the server's IP address>`, `DEPLOY_KNOWN_HOSTS` with the line from step 3, and `SITE_URL` with the public address, `https://` and the domain, or `http://` and the IP address before the domain exists. Replace all three: the run fails when only some are replaced. `SITE_URL` goes into the image, so changing it builds a new image.
+4. In a pull request, replace the three placeholders in `.github/workflows/deploy.yaml`: `DEPLOY_TARGET` with `ubuntu@<the server's IP address>`, `DEPLOY_KNOWN_HOSTS` with the line from step 3, and `SITE_URL` with the public address, `https://` and the domain, or `http://` and the IP address before the domain exists. Replace all three: the run fails when only some are replaced. `SITE_URL` goes into the image, so changing it builds a new image.
 
 5. Make the package public, once, after the workflow has pushed it for the first time: the repository's **Packages** list, `layerwise-demo`, **Package settings**, **Change visibility**. The server pulls without a login, and the image holds code only, never the library. GitHub does not let a public package go back to private.
 
