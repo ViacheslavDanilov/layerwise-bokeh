@@ -132,7 +132,7 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 | `SITE_ADDRESS` | your domain | Yours to set. Empty means plain HTTP, which a rehearsal wants. |
 | `LAYERWISE_DEMO_IMAGE` | `layerwise-demo:current` | Leave it. `release.sh` moves this tag. |
 | `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. |
-| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. With 6 workers, two generations at 512 px take about 5 GiB together, and one at 1024 px takes up to about 7 GiB. |
+| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. With 4 workers, two generations at 1024 px take about 6 GiB together. |
 | `LAYERWISE_DEMO_CONCURRENCY` | `2` | How many generations run at once. Others wait in a line. |
 | `LAYERWISE_DEMO_WORKERS` | `4` | How many processes one generation is split among. |
 | `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
