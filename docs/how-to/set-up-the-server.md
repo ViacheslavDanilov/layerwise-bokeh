@@ -134,11 +134,11 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 | `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. |
 | `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. With 6 workers, two generations at 512 px take about 5 GiB together, and one at 1024 px takes up to about 7 GiB. |
 | `LAYERWISE_DEMO_CONCURRENCY` | `2` | How many generations run at once. Others wait in a line. |
-| `LAYERWISE_DEMO_WORKERS` | `6` | How many processes one generation is split among. |
+| `LAYERWISE_DEMO_WORKERS` | `4` | How many processes one generation is split among. |
 | `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Change them only for a rehearsal, to move Caddy off these ports. |
 
-On a Cloud VPS 8, with 80 frames, one generation takes about 16 s at 512 px and 50 s at 1024 px with 6 workers, against 75 s and 3.5 minutes with 1. Two at once at 512 px take about 35 s each. More workers than cores make nothing faster. After a change of server, start a generation or two and watch `docker stats`.
+On a Cloud VPS 8, with 80 frames and 4 workers, one generation takes about 20 s at 512 px and 80 s at 1024 px, against 75 s and 3.5 minutes with 1. Two at once take about 35 s at 512 px and 2 minutes at 1024 px. 6 workers make one generation a few seconds faster and two at once slower. More workers than cores make nothing faster. After a change of server, start a generation or two and watch `docker stats`.
 
 Once the site runs, a change to `.env` takes effect when you run `docker compose up -d` in the folder. Compose then recreates `demo` with the new values.
 
