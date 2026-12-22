@@ -273,6 +273,118 @@ def test_stalled_video_allows_another_video_and_generation(demo, tmp_path, monke
     asyncio.run(check())
 
 
+def test_videos_are_made_several_at_once(demo, monkeypatch):
+    """The page asks for its videos together: one encode must not hold back the next."""
+
+    async def check():
+        made = asyncio.Event()
+        making = 0
+
+        async def upstream(scope, receive, send):
+            nonlocal making
+            making += 1
+            await made.wait()
+            making -= 1
+            await JSONResponse({"ok": True})(scope, receive, send)
+
+        monkeypatch.setattr(demo, "_api", upstream)
+        videos = [
+            _Call(demo.app, "GET", f"/sequences/0000000000000000/{stream}.mp4")
+            for stream in (
+                "all_in_focus",
+                "bokeh",
+                "disparity",
+                "alpha",
+                "flow",
+                "occlusion",
+                "flow_back",
+            )
+        ]
+        await _quiet()
+        # Six at once, and the seventh waits, so a visitor cannot start any number.
+        assert making == 6
+        made.set()
+        for video in videos:
+            assert (await video.finished())[0]["status"] == 200
+
+    asyncio.run(check())
+
+
+def test_grids_and_archives_are_made_one_at_a_time(demo, monkeypatch):
+    """Each takes gigabytes at 1024 px. One that waits must not hold a pane's slot."""
+
+    async def check():
+        made = asyncio.Event()
+        making = []
+
+        async def upstream(scope, receive, send):
+            making.append(scope["path"].rsplit("/", 1)[1])
+            await made.wait()
+            await JSONResponse({"ok": True})(scope, receive, send)
+
+        monkeypatch.setattr(demo, "_api", upstream)
+        downloads = [
+            _Call(demo.app, "GET", f"/sequences/{index:016x}/{name}")
+            for index in range(3)
+            for name in ("videos.zip", "grid.mp4")
+        ]
+        await _quiet()
+        assert making == ["videos.zip"]
+        panes = [
+            _Call(demo.app, "GET", f"/sequences/{index:016x}/bokeh.mp4")
+            for index in range(5)
+        ]
+        await _quiet()
+        assert making == ["videos.zip", *["bokeh.mp4"] * 5]
+        made.set()
+        for call in (*downloads, *panes):
+            assert (await call.finished())[0]["status"] == 200
+
+    asyncio.run(check())
+
+
+def test_a_generation_prunes_the_cache_only_between_lookups(
+    demo, tmp_path, monkeypatch
+):
+    """One grid in progress leaves slots free, and pruning must not make do with them.
+
+    Nor may it take a sequence whose grid is next in line and holds no slot yet.
+    """
+    root = tmp_path / "sequences"
+    for index in range(7):
+        sequence = root / f"{index:016x}"
+        sequence.mkdir(parents=True)
+        os.utime(sequence, (index + 1, index + 1))
+    oldest = root / "0000000000000000"
+
+    async def check():
+        made = asyncio.Event()
+
+        async def upstream(scope, receive, send):
+            status = 200
+            if scope["method"] == "GET":
+                await made.wait()
+                status = 200 if (root / scope["path"].split("/")[-2]).is_dir() else 404
+            await JSONResponse({}, status_code=status)(scope, receive, send)
+
+        monkeypatch.setattr(demo, "_api", upstream)
+        grids = [
+            _Call(demo.app, "GET", f"/sequences/{name}/grid.mp4")
+            for name in ("0000000000000006", oldest.name)
+        ]
+        await _quiet()
+        generation = _Call(demo.app, "POST", "/sequences")
+        await _quiet()
+        assert oldest.is_dir()
+        made.set()
+        for grid in grids:
+            assert (await grid.finished())[0]["status"] == 200
+        assert (await generation.finished())[0]["status"] == 200
+        assert not oldest.exists()
+
+    asyncio.run(check())
+
+
 @pytest.mark.parametrize("disconnect", [False, True], ids=["stalled", "disconnected"])
 def test_generation_releases_admission_after_failed_work(
     demo, tmp_path, monkeypatch, disconnect
@@ -346,7 +458,7 @@ def test_archive_waits_for_cache_pruning(demo, monkeypatch):
 
     async def check():
         monkeypatch.setattr(demo, "_api", upstream)
-        async with demo._video:
+        async with demo._alone():
             archive = asyncio.create_task(
                 _request(demo.app, "GET", "/sequences/0000000000000000/videos.zip")
             )

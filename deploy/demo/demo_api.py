@@ -12,7 +12,8 @@ import os
 import re
 import shutil
 from collections import deque
-from contextlib import AsyncExitStack
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
 
 from fastapi import HTTPException
@@ -54,7 +55,33 @@ _SLOTS = _slots()
 _CACHE_SIZE = max(6, 2 * _SLOTS)
 _settings = load_settings()
 _api = create_app(replace(_settings, cors_origins=()))
-_video = asyncio.Lock()
+# The page asks for its videos together, and one encode takes a few seconds, so several run
+# at once. Six is what the viewer shows at the most.
+_VIDEOS = 6
+_video = asyncio.Semaphore(_VIDEOS)
+_exclusive = asyncio.Lock()
+# The grid, which the zip holds too, takes about 3 GiB to encode at 1024 px, so those are
+# made one at a time.
+_grid = asyncio.Lock()
+
+
+@asynccontextmanager
+async def _alone() -> AsyncIterator[None]:
+    """Hold every video slot, so no request is looking a sequence up meanwhile.
+
+    The grids and zips already in line go first: they hold no slot while they wait, and
+    their sequences could be gone by their turn.
+    """
+    async with _exclusive, _grid:
+        held = 0
+        try:
+            for _ in range(_VIDEOS):
+                await _video.acquire()
+                held += 1
+            yield
+        finally:
+            for _ in range(held):
+                _video.release()
 
 
 class _Ticket:
@@ -355,9 +382,9 @@ async def _generate(scope: Scope, receive: Receive, send: Send) -> None:
                 await _api(scope, receive_until_body_complete, queue_response)
             finally:
                 # The render is done and its memory is free: the next visitor starts
-                # now, not after the video lock, which every encode in progress holds.
+                # now, not after the video slots, which the encodes in progress hold.
                 _gate.release()
-                async with _video:
+                async with _alone():
                     await asyncio.to_thread(_prune_cache)
         finally:
             if began and not answered:
@@ -404,6 +431,9 @@ def _error(status: int, body: bytes) -> dict[str, object]:
 
 async def _serve_video(scope: Scope, receive: Receive, send: Send) -> None:
     async with AsyncExitStack() as lookup:
+        if scope["path"].endswith(("/grid.mp4", ".zip")):
+            # Before the slot, so a download that waits here keeps no pane from its video.
+            await lookup.enter_async_context(_grid)
         await lookup.enter_async_context(_video)
         start = None
 
