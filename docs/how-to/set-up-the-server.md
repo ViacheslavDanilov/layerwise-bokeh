@@ -263,7 +263,7 @@ After a green `main`, GitHub builds the image, pushes it to `ghcr.io/viacheslavd
 
 Two things are already set in the repository settings: the environment `production`, which only `main` may use, and its secret `DEPLOY_SSH_KEY`, the private half of a key made for this and for nothing else. Do not use your own key here. A key that opens a shell is a full login for whoever holds the secret. This key can run one script, and that script accepts one thing: an image of this repository, by digest. Even a leaked key cannot open a shell, forward a port or release another image.
 
-Until the server exists, the workflow still builds and pushes the image. Its release job is skipped, because `DEPLOY_TARGET`, `DEPLOY_KNOWN_HOSTS` and `SITE_URL` at the top of the workflow are placeholders. When the server runs, do this once, from your computer, with the variables of [Before you start](#before-you-start):
+The workflow already names the current server. `DEPLOY_TARGET`, `DEPLOY_KNOWN_HOSTS` and `SITE_URL` at the top of the file hold its account and address, its host key and the site's address. To release to another server, do this once, from your computer, with the variables of [Before you start](#before-you-start):
 
 1. Upload `ci-deploy.sh` with the `rsync` of step 6, if the server was set up before it existed.
 
@@ -284,7 +284,7 @@ Until the server exists, the workflow still builds and pushes the image. Its rel
 
    The two fingerprints must match. The line `ssh-keyscan` printed is the value for `DEPLOY_KNOWN_HOSTS`.
 
-4. In a pull request, replace the three placeholders in `.github/workflows/deploy.yaml`: `DEPLOY_TARGET` with `ubuntu@<the server's IP address>`, `DEPLOY_KNOWN_HOSTS` with the line from step 3, and `SITE_URL` with the public address, `https://` and the domain, or `http://` and the IP address before the domain exists. Replace all three: the run fails when only some are replaced. `SITE_URL` goes into the image, so changing it builds a new image.
+4. In a pull request, replace the three values in `.github/workflows/deploy.yaml`: `DEPLOY_TARGET` with `ubuntu@<the server's IP address>`, `DEPLOY_KNOWN_HOSTS` with the line from step 3, and `SITE_URL` with the public address, `https://` and the domain, or `http://` and the IP address before the domain exists. Check all three yourself: the workflow notices a leftover placeholder, not a value left over from the old server. `SITE_URL` goes into the image, so changing it builds a new image.
 
 5. Make the package public, once, after the workflow has pushed it for the first time: the repository's **Packages** list, `layerwise-demo`, **Package settings**, **Change visibility**. The server pulls without a login, and the image holds code only, never the library. GitHub does not let a public package go back to private.
 
@@ -313,4 +313,4 @@ rm "$HOME/layerwise-deploy-key" "$HOME/layerwise-deploy-key.pub"
 
 Put the printed public key in the line of step 2 in place of the old one, on the server.
 
-**Not yet run on GitHub.** The registry push, the environment and the trigger are checked by the first run on `main`: fix this page where that run differs.
+**The release has not run on GitHub yet.** The trigger, the build and the registry push have. The environment, its key and the SSH step are checked by the first release: fix this page where it differs.
