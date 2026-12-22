@@ -112,8 +112,9 @@ docker stop "$container"
 
 `LAYERWISE_DEMO_CONCURRENCY` sets how many generations run at once, and defaults to 1. Each runs
 on one core unless `LAYERWISE_BOKEH_WORKERS` splits it among several processes, which write the
-same files. To try them, add `-e LAYERWISE_DEMO_CONCURRENCY=2 -e LAYERWISE_BOKEH_WORKERS=4` to the
-`docker run` in step 2.
+same files. To try them, add `-e LAYERWISE_DEMO_CONCURRENCY=2 -e LAYERWISE_BOKEH_WORKERS=2` to the
+`docker run` in step 2. Each process takes about 1 GiB at 1024 px, so raise `--cpus` and `--memory`
+before you raise either number.
 
 A visitor who arrives when every slot is taken waits in a first-in-first-out line, and the page
 says how many are ahead. The line holds twice as many visitors as there are slots, and the next

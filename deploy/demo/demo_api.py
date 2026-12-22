@@ -1,10 +1,9 @@
 """Admission and cache retention for the demo's single API worker.
 
-Several generations run at once, up to ``LAYERWISE_DEMO_CONCURRENCY``. A
-visitor who arrives when every slot is taken waits in a first-in-first-out line and is told
-how many are ahead. A render is held to 1024 px, about 1 GiB at its peak, so the memory
-stays far under the container's limit at any number of slots a machine this size has cores
-for.
+Several generations run at once, up to ``LAYERWISE_DEMO_CONCURRENCY``. A visitor who
+arrives when every slot is taken waits in a first-in-first-out line and is told how many are
+ahead. A render is held to 1024 px, where each of its processes takes about 1 GiB, so the
+container's limit has to hold that for the slots times ``LAYERWISE_BOKEH_WORKERS``.
 """
 
 import asyncio

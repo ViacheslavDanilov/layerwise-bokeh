@@ -132,7 +132,7 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 | `SITE_ADDRESS` | your domain | Yours to set. Empty means plain HTTP, which a rehearsal wants. |
 | `LAYERWISE_DEMO_IMAGE` | `layerwise-demo:current` | Leave it. `release.sh` moves this tag. |
 | `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. |
-| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. The demo used about 5 GiB at its peak. |
+| `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. With 6 workers, two generations at 512 px take about 5 GiB together, and one at 1024 px takes up to about 7 GiB. |
 | `LAYERWISE_DEMO_CONCURRENCY` | `2` | How many generations run at once. Others wait in a line. |
 | `LAYERWISE_DEMO_WORKERS` | `6` | How many processes one generation is split among. |
 | `LAYERWISE_DEMO_LIBRARY` | `/opt/layerwise-demo/library` | Where step 7 uploads the library. |
@@ -226,7 +226,7 @@ docker compose logs --tail 100 caddy
 
 With [automatic deploys](#automatic-deploy) set up, a green `main` updates the site by itself. By hand, build the new image as in step 8 and ship it with the same command. `release.sh` recreates `demo`, which clears its cache of generated sequences, and leaves Caddy and its certificate alone. If the new image does not answer, it restores the previous one and exits with code 1.
 
-When `compose.yaml`, `Caddyfile`, `release.sh` or `ci-deploy.sh` changes, upload them again with the first `rsync` of step 6. A changed `Caddyfile` does not reach the running Caddy by itself. After you upload it, run `docker compose restart caddy` in the folder.
+When `compose.yaml`, `Caddyfile`, `release.sh` or `ci-deploy.sh` changes, upload them again with the first `rsync` of step 6. When `.env.example` gains a setting, add it to the server's `.env` by hand and run `docker compose up -d`: a release does not touch that file. A changed `Caddyfile` does not reach the running Caddy by itself. After you upload it, run `docker compose restart caddy` in the folder.
 
 ## Roll back by hand
 
