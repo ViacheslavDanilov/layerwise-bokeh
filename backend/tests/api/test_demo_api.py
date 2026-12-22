@@ -273,6 +273,70 @@ def test_stalled_video_allows_another_video_and_generation(demo, tmp_path, monke
     asyncio.run(check())
 
 
+def test_videos_are_made_several_at_once(demo, monkeypatch):
+    """The page asks for its videos together: one encode must not hold back the next."""
+
+    async def check():
+        made = asyncio.Event()
+        making = 0
+
+        async def upstream(scope, receive, send):
+            nonlocal making
+            making += 1
+            await made.wait()
+            making -= 1
+            await JSONResponse({"ok": True})(scope, receive, send)
+
+        monkeypatch.setattr(demo, "_api", upstream)
+        videos = [
+            _Call(demo.app, "GET", f"/sequences/0000000000000000/{stream}.mp4")
+            for stream in (
+                "all_in_focus",
+                "bokeh",
+                "disparity",
+                "alpha",
+                "flow",
+                "occlusion",
+                "flow_back",
+            )
+        ]
+        await _quiet()
+        # Six at once, and the seventh waits, so a visitor cannot start any number.
+        assert making == 6
+        made.set()
+        for video in videos:
+            assert (await video.finished())[0]["status"] == 200
+
+    asyncio.run(check())
+
+
+def test_the_cache_is_pruned_only_between_lookups(demo, monkeypatch):
+    async def check():
+        made = asyncio.Event()
+
+        async def upstream(scope, receive, send):
+            await made.wait()
+            await JSONResponse({"ok": True})(scope, receive, send)
+
+        monkeypatch.setattr(demo, "_api", upstream)
+        video = _Call(demo.app, "GET", "/sequences/0000000000000000/bokeh.mp4")
+        await _quiet()
+        pruned = asyncio.Event()
+
+        async def prune():
+            async with demo._alone():
+                pruned.set()
+
+        pruning = asyncio.create_task(prune())
+        await _quiet()
+        assert not pruned.is_set()
+        made.set()
+        await asyncio.wait_for(pruning, timeout=2)
+        assert (await video.finished())[0]["status"] == 200
+
+    asyncio.run(check())
+
+
 @pytest.mark.parametrize("disconnect", [False, True], ids=["stalled", "disconnected"])
 def test_generation_releases_admission_after_failed_work(
     demo, tmp_path, monkeypatch, disconnect
@@ -346,7 +410,7 @@ def test_archive_waits_for_cache_pruning(demo, monkeypatch):
 
     async def check():
         monkeypatch.setattr(demo, "_api", upstream)
-        async with demo._video:
+        async with demo._alone():
             archive = asyncio.create_task(
                 _request(demo.app, "GET", "/sequences/0000000000000000/videos.zip")
             )
