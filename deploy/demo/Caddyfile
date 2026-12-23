@@ -3,6 +3,12 @@
 # SITE_ADDRESS is the domain, such as example.org: Caddy then gets and renews a certificate
 # by itself, and ports 80 and 443 must reach this machine. Left unset it is ":80", plain
 # HTTP, which is what a rehearsal on a laptop or the lab machine wants.
+# WWW_ADDRESS, such as www.example.org, is a second name that only sends visitors to
+# SITE_ADDRESS. Its default matches no request.
+{$WWW_ADDRESS:http://www.invalid} {
+	redir https://{$SITE_ADDRESS}{uri} permanent
+}
+
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 
