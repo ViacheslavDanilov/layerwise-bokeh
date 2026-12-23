@@ -45,6 +45,7 @@ services:
     - "0.0.0.0:${HTTPS_PORT:-443}:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      WWW_ADDRESS: ${WWW_ADDRESS:-http://www.invalid}
     volumes:
     - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Certificates survive a recreated container, so a redeploy does not ask for new ones.

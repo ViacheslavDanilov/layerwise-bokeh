@@ -38,16 +38,17 @@ server=ubuntu@$ip
 
 ## 2. Point the domain at the server
 
-Create an A record for the domain with the server's IPv4 address. Create no AAAA record, even though the server may have an IPv6 address. The compose file publishes ports on IPv4 only, because Docker's IPv6 proxy would hide each visitor's address, and the per-address limit would count all visitors as one.
+Create an A record for the domain with the server's IPv4 address, and a CNAME record for `www` that points at the domain. Create no AAAA record, even though the server may have an IPv6 address. The compose file publishes ports on IPv4 only, because Docker's IPv6 proxy would hide each visitor's address, and the per-address limit would count all visitors as one.
 
 Do this before the first release. Caddy asks for the certificate when it first starts, and it needs the name to reach the server by then.
 
 ```bash
 dig +short A "$domain"
 dig +short AAAA "$domain"
+dig +short CNAME "www.$domain"
 ```
 
-The first command prints the server's address. The second prints nothing.
+The first command prints the server's address, the second prints nothing and the third prints the domain.
 
 ## 3. Log in as root and change the password
 
@@ -118,10 +119,11 @@ rsync -a deploy/demo/compose.yaml deploy/demo/Caddyfile deploy/demo/release.sh d
 rsync -a deploy/demo/.env.example "$server:/opt/layerwise-demo/.env"
 ```
 
-Set the site address in `.env`, then check that Compose reads it.
+Set the site address and its `www` name in `.env`, then check that Compose reads it.
 
 ```bash
 ssh "$server" "sed -i 's/^SITE_ADDRESS=.*/SITE_ADDRESS=$domain/' /opt/layerwise-demo/.env"
+ssh "$server" "sed -i 's/^WWW_ADDRESS=.*/WWW_ADDRESS=www.$domain/' /opt/layerwise-demo/.env"
 ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -E "^[A-Z]" .env'
 ```
 
@@ -130,6 +132,7 @@ ssh "$server" 'cd /opt/layerwise-demo && docker compose config --quiet && grep -
 | Setting | Value | Status |
 |---|---|---|
 | `SITE_ADDRESS` | your domain | Yours to set. Empty means plain HTTP, which a rehearsal wants. |
+| `WWW_ADDRESS` | `www.` and your domain | Caddy sends its visitors to the domain. Empty means no second name. |
 | `LAYERWISE_DEMO_IMAGE` | `layerwise-demo:current` | Leave it. `release.sh` moves this tag. |
 | `LAYERWISE_DEMO_CPUS` | `7` | One core stays with the system, Caddy and the page. |
 | `LAYERWISE_DEMO_MEMORY` | `20g` | About 4 GB stay with the system. With 4 workers, two generations at 1024 px take about 6 GiB together. |
@@ -189,7 +192,10 @@ for path in / /demo /media/night-allinfocus.mp4 /api/libraries; do
   curl -fsS -o /dev/null -w "$path %{http_code}\n" "$url$path"
 done
 curl -fsS "$url/api/libraries" | jq -e 'select(length == 4) | map(.name)'
+curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\n" "https://www.$domain/demo"
 ```
+
+The last command prints `301` and the same page on the domain without `www`.
 
 Then check the limit on generations. In front of the API, nginx lets one address start three generations in a row and then one every twenty seconds. The API itself runs `LAYERWISE_DEMO_CONCURRENCY` generations at once and holds the rest in a line, so a stranger cannot hold the CPU. A refused start, from nginx or from a full line, answers HTTP 429 with a short message that the page shows. Page, video and progress requests are not limited. Six starts in a few seconds from one address answer 200, 200, 200 and then 429 for the rest.
 
